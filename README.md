@@ -17,3 +17,30 @@ uv sync                      # installs the project and dev dependencies from uv
 ```bash
 uv run pytest
 ```
+
+## Code quality
+
+```bash
+uv run ruff check .
+uv run ruff format --check .   # drop --check to reformat
+uv run pre-commit install      # once per clone; runs ruff lint + format on each commit
+uv run pre-commit run --all-files
+```
+
+CI (`.github/workflows/ci.yml`) runs `uv sync --locked`, ruff lint, ruff format check and pytest
+on every push to `main` and every pull request. It is CPU-only and needs no dataset.
+
+## Count HSS-IAD Casting images
+
+The script counts image files (without opening them) in `train/`, `test/good/`,
+and `test/defective/` for each Casting class:
+
+```bash
+uv run python -m project1.count_hssiad_images
+```
+
+To use a dataset directory elsewhere, pass its path:
+
+```bash
+uv run python -m project1.count_hssiad_images path/to/HSS-IAD
+```
