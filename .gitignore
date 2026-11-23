@@ -3,3 +3,14 @@ HSS-IAD/
 
 analyze_hssiad.py
 
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.ckpt
+*.pt
+*.pth
+mlruns/
+tmp/

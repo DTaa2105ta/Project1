@@ -7,7 +7,7 @@ General context: see [plan.md](plan.md) (v0.4). Each task below is small enough 
 ## 1. Set up an empty project with one passing test
 Goal: An empty Python project whose test command passes.
 
-Description: Create a Python 3.12 project managed with `uv` (with a lockfile), a minimal directory layout, and pytest with one simple test (for example, checking that the package imports) that passes. Add a `.gitignore` so the `HSS-IAD/` data directory, checkpoints and temporary files stay out of git, and document how to run the tests in a short README. Create the venv with `uv` and name it `project_1`. Do not install PyTorch or any deep-learning library at this step.
+Description: Create a Python 3.12 project managed with `uv` (with a lockfile), a minimal directory layout, and pytest with one simple test (for example, checking that the package imports) that passes. Add a `.gitignore` so the `HSS-IAD/` data directory, checkpoints and temporary files stay out of git, and document how to run the tests in a short README. Create the venv with `uv` and name it `project1`. Do not install PyTorch or any deep-learning library at this step.
 
 ## 2. Add quality checks and CPU-only CI
 Goal: Every commit and every pull request automatically runs ruff and pytest.
