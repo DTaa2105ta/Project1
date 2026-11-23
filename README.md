@@ -1,4 +1,4 @@
-# project_1: HSS-IAD x Dinomaly2
+# project1: HSS-IAD x Dinomaly2
 
 Detection of very small surface defects on cast parts (HSS-IAD, Casting 1-3) with Dinomaly2 as baseline.
 See `_docs/plan.md` for the plan and `_docs/tasks.md` for the backlog.

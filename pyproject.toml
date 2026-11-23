@@ -1,5 +1,5 @@
 [project]
-name = "project_1"
+name = "project1"
 version = "0.1.0"
 description = "HSS-IAD x Dinomaly2: detection of very small surface defects on cast parts"
 readme = "README.md"
