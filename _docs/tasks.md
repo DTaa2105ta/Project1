@@ -1,0 +1,200 @@
+# Backlog — HSS-IAD × Dinomaly2
+
+General context: see [plan.md](plan.md) (v0.4). Each task below is small enough for a single working session and stands on its own; wherever a task needs input from elsewhere, its description says what that input is. The numbering is only a suggested order, except that task 1 must come first.
+
+---
+
+## 1. Set up an empty project with one passing test
+Goal: An empty Python project whose test command passes.
+
+Description: Create a Python 3.12 project managed with `uv` (with a lockfile), a minimal directory layout, and pytest with one simple test (for example, checking that the package imports) that passes. Add a `.gitignore` so the `HSS-IAD/` data directory, checkpoints and temporary files stay out of git, and document how to run the tests in a short README. Create the venv with `uv` and name it `project_1`. Do not install PyTorch or any deep-learning library at this step.
+
+## 2. Add quality checks and CPU-only CI
+Goal: Every commit and every pull request automatically runs ruff and pytest.
+
+Description: On a Python project that uses `uv` and already has pytest, configure ruff (lint and format), pre-commit, and a GitHub Actions workflow that runs ruff and pytest on a CPU machine. No step may use a GPU or require the HSS-IAD data. The workflow must be green on the main branch.
+
+## 3. Write the config-loading and config-hashing module
+Goal: All frozen protocol parameters are read from a type-checked YAML file, and a function returns a stable hash of the configuration.
+
+Description: Use pydantic to define a schema containing: the list of resolutions (392/644/1022), the pixel-score aggregation methods (top 1%, top 0.1%, max), `fpr_targets` (default `[0.05]`), the dev/holdout split ratio (60/40), the seed, and the `selection.*` group (`metrics`, `weights`, `tie_handling`, `close_gap` = 0.5, `cost_tiebreak`). Write a function that computes the sha256 of the normalized configuration (same content gives the same hash, regardless of key order), with unit tests for loading valid input, rejecting invalid values, and hash stability.
+
+## 4. Freeze the round-0 config file
+Goal: A config file is committed together with its hash, recorded as the frozen state before training.
+
+Description: Fill the YAML file with exactly the values plan.md fixed in sections 7.1, 7.6 and O7, compute its sha256, and store the hash in a separate file next to the config. Add a test that fails when the config content no longer matches the recorded hash, so any later change has to go through the decision log (section 14 of the plan). If the config schema does not exist yet, only create the YAML file and a test that compares a raw sha256.
+
+## 5. Re-run the Casting data analysis (v2)
+Goal: A reproducible statistics report for the Casting 1–3 data, replacing table 4.3 of the plan, which came from the v1 script.
+
+Description: Write a local script (may need a GPU) that walks `HSS-IAD/Casting_class1..3`, counts train / test-good / test-defective images, pairs masks with defective images, and computes the median defect area, the median number of defect regions, the largest defect region expressed in 14px patches at 392/644/1022px, and the mean brightness of train versus test-good images. Write the results to `summary.json` and `report.md`, stating clearly which numbers differ from table 4.3 in the plan.
+
+## 6. Check for duplicate and near-duplicate images between train and test
+Goal: Know exactly which test images are duplicates or near-duplicates of train images or of other test images.
+
+Description: For the three Casting classes, compute the sha256 of every file and compare downscaled images (for example perceptual hashes or thumbnail distance) to find exact and near duplicates, in both train–test and test–test. Before implementing, brainstorm the method clearly or use product-grade standard libraries and frameworks. Export the near-duplicate groups to a file that the dev/holdout split step can reuse, and summarize the degree of leakage in the report.
+
+## 7. Investigate two unexplained count discrepancies
+Goal: Explain (or record as unexplained) why the dataset has 12,075 real images while the README says 8,580, and why class3 has only 95 foreground images for 341 train images.
+
+Description: Count images per subdirectory and file type (real image, mask, foreground), compare against the HSS-IAD README, and check whether the class3 images missing a foreground share anything in common (file name, capture date, related mask). Give a short conclusion with evidence; if it cannot be explained, say so and state the impact on training, if any.
+
+## 8. Create and freeze the dev/holdout split file
+Goal: A stratified, reproducible `split.json` with its hash. A standard library may be needed.
+
+Description: From the official test images of Casting 1–3, split 60% dev / 40% holdout stratified by class × (good/defective) with a fixed seed, put near-duplicate groups (if a group-list file is available) on the same side, and write `split.json` together with its sha256. Write tests checking the proportion of each stratum, no overlap, that the union covers the whole test set, and that re-running with the same seed gives the same hash.
+
+## 9. Write the image-level metrics module: I-AUROC and FNR at fixed FPR
+Goal: Two image-level metric functions with unit tests, shared by every model. A standard library may be needed.
+
+Description: From an array of image-level anomaly scores and binary labels (1 = defective), compute I-AUROC and the FNR at each FPR value in `fpr_targets`, handling tied scores and the case where the target FPR cannot be hit exactly (state the threshold convention in the docstring). Write tests with known answers: perfect separation, reversed, random guessing, and a few small hand-computed cases.
+
+## 10. Write the AU-PRO module at thresholds 0.05 and 0.30
+Goal: A verified AU-PRO function (pixel-level FPR-limited) at @0.05 and @0.30. A standard library may be needed.
+
+Description: From anomaly maps and binary masks, compute PRO (fraction of each defect region covered, averaged over connected regions) against pixel FPR and take the area under the curve up to 0.05 and 0.30, normalized to [0,1]. Cross-check once against public reference code (for example the implementation in the MVTec/Dinomaly repos) on small synthetic data and record the difference in the test.
+
+## 11. Write the secondary metrics module: P-AP and recall by defect size
+Goal: A P-AP function and a function that computes recall by defect-size group (in patches), both tested. A standard library may be needed.
+
+Description: P-AP is the average precision over all pixels of all images; recall by size assigns each connected defect region to a group by its number of 14px patches (for example <1, 1–2, 2–4, ≥4) and reports the fraction of regions detected at a given threshold. The function takes the image size and patch size as parameters so it works at every resolution.
+
+## 12. Write the bootstrap and paired-comparison module
+Goal: A function that gives the 95% confidence interval of a metric and of the paired difference between two configurations on the same image set. A standard library may be needed.
+
+Description: Take the scores of two configurations on the same list of images and a metric function, resample by image (stratified by good/defective label, fixed seed), and return percentile confidence intervals for each configuration and for their difference. Test with synthetic data with a known difference, checking that the interval contains/excludes 0 as expected and that results still come out when there are very few images.
+
+## 13. Write the mean-rank configuration selection module
+Goal: From the metrics table of the 9 combinations, a function returns the selected configuration exactly as the frozen rule in plan 7.6 prescribes.
+
+Description: Rank the combinations on each metric in `selection.metrics`, resolve ties with the average rank, take the weighted mean rank, and when two combinations differ by ≤ `close_gap` choose the cheaper one by latency, then VRAM. Add a mode that bootstraps the ranking over dev samples to report how often each combination is selected; test with a small hand-computed table that includes a tie case and a close-call case.
+
+## 14. Prepare the Modal account and put the data on a Volume
+Goal: The Casting 1–3 data sits on a Modal Volume and a small GPU job runs.
+
+Description: Set up Modal (login, workspace), create a Volume, upload `Casting_class1..3` and `split.json` to it (the data does not go into git), then write a "hello GPU" job that prints the GPU name and lists the number of files in the Volume to confirm. Document the steps in a short guide so they can be repeated, and estimate the GPU-hour cost of this job.
+
+## 15. Build the Modal image for Dinomaly2 with a pinned submodule
+Goal: Importing Dinomaly2 works inside a Modal container with a GPU, with a verified torch/CUDA version.
+
+Description: Add `guojiajeremy/Dinomaly2` as a git submodule pinned to a specific commit, determine the torch/CUDA versions the repo requires (the plan notes this is still unverified), and build the Modal image from the `uv` lockfile. The check job must import the Dinomaly2 code and download the DINOv2-with-registers weights, and record the places where the repo README warns of mismatches with the paper.
+
+## 16. Write the Casting data-loading class driven by split.json
+Goal: A PyTorch dataset that returns image, mask, label and image id for the train, dev and holdout sets at a configurable resolution.
+
+Description: Read Casting images and their masks, resize both image and mask to the requested resolution (392/644/1022), and filter by the split in `split.json` (train is all good images of the train set; dev/holdout are parts of the test set). Test with small synthetic images on CPU: correct count per set, all-zero masks for good images, and masks of defective images still having positive pixels after downscaling.
+
+## 17. Baseline smoke test at 392px: short training, measure VRAM and speed
+Goal: Confirm that Dinomaly2 trains and runs inference at 392px on Modal, and know the VRAM and speed.
+
+Description: On Modal, run one very short training (a few hundred steps) on the Casting data and one inference pass on a few test images, recording peak VRAM, time per step, inference time per image and GPU cost. The result is a short report with a proposed GPU and backbone choice (O4), stating clearly where the run differs from the repo README.
+
+## 18. Feasibility smoke test at 644px and 1022px
+Goal: Know whether 644 and 1022 run at all, and if so how much VRAM and time they take.
+
+Description: With the same smoke-test configuration as at 392px, run a few training steps and inference at 644 and 1022, checking that the positional encoding (RoPE or interpolation) works and the output is not NaN. Record a VRAM/speed table per resolution; if 1022 is not feasible, state the reason and write a proposal for a substitute level as a draft entry for section 14 of the plan, without silently changing anything.
+
+## 19. Log experiments with MLflow on a Modal Volume
+Goal: Every run logs its parameters, metrics, config/split hashes and cost to MLflow, and syncs back to the local machine.
+
+Description: Write a wrapper that logs MLflow into a directory on the Modal Volume, with each run storing the full config, the sha256 of the config and of `split.json`, the submodule commit, the seed, GPU-hours and estimated cost. Add instructions for using `modal volume get` to pull the data down and open it with a local `mlflow ui`; test the non-Modal parts using a temporary directory.
+
+## 20. Train the 392px baseline and save a checkpoint
+Goal: A multi-class Dinomaly2 model fully trained on the Casting 1–3 train images at 392px, with the checkpoint stored on the Volume.
+
+Description: Run the training job on Modal with the frozen config, log the run to MLflow, and save the checkpoint together with its run-id. Record every difference from the paper and the repo README (configurations that are not exactly as published, and so on) in the run report.
+
+## 21. Inference that saves scores and heatmaps for one checkpoint
+Goal: From one checkpoint and one resolution, produce the image-score file and heatmaps for every dev image, for all three score-aggregation methods.
+
+Description: Run inference once on dev images only (never touch the holdout), save the raw heatmaps and the image-level scores under top 1%, top 0.1% and max, plus latency and VRAM. Because score aggregation is applied after inference, the three methods share one heatmap; write a small test confirming that AU-PRO does not change with the aggregation method, an assumption the plan needs verified.
+
+## 22. Score and report one cell of the 9-combination table
+Goal: One command takes the score file of one (resolution, aggregation) pair and produces the metric set with confidence intervals.
+
+Description: Use the metric and bootstrap modules to compute I-AUROC, AU-PRO@0.05/@0.30, FNR@FPR, plus P-AP and recall by size on dev, pooled over the 3 classes and per class, with 95% confidence intervals. Log the results to MLflow and export a one-row-per-metric table so the aggregation step can stitch them together.
+
+## 23. Train the round-0 models at 644px and 1022px
+Goal: Checkpoints and dev score files for the other two round-0 resolutions.
+
+Description: Using the frozen config and the resolutions that passed the smoke test, train two multi-class models on Modal (at 1022 or the substitute level that was recorded), then run inference and save the dev scores for all three aggregation methods. Log GPU-hours and cost per run to MLflow.
+
+## 24. Assemble the 9-combination table and choose the starting configuration
+Goal: A round-0 report with all 9 combinations and the configuration chosen by the registered rule.
+
+Description: Combine the metrics of the 9 combinations (3 resolutions × 3 aggregation methods) into one table with confidence intervals, apply the mean-rank selection rule, and state the stability of the choice through bootstrapped ranks. The report must not only name the winning combination; its discussion answers RQ1 and RQ4, even when the result is negative or shows no evidence.
+
+## 25. Draft the kaizen-round registration template and register
+Goal: A form and a place to store it so every kaizen round is registered before it runs.
+
+Description: Create a template containing the hypothesis, the success criteria (naming the target metric and how multiple comparisons are handled), the evaluation method, the leakage / selection-bias risks and how to mitigate them; add a register with timestamps and the rule "do not change criteria after seeing results". Fill in one example for a hypothesis in gap A or B to show that the template is usable.
+
+## 26. Carry out one kaizen round from registration to conclusion
+Goal: One registered kaizen round has been run and has a keep-or-drop conclusion with reasons.
+
+Description: Take a complete registration (hypothesis, criteria, evaluation method), run the corresponding change on dev, compare paired against the baseline with the bootstrap module, and state the confidence interval on the target metric and whether any other primary metric got worse. This task repeats for at most 4 rounds, each round assigned separately.
+
+## 27. Calibrate the three-state thresholds OK / REVIEW / NG
+Goal: A function and a report that choose two shared thresholds for the 3 classes with confidence intervals.
+
+Description: From the image-level dev scores of one configuration, find the pair of thresholds such that the miss rate at the NG level and the REVIEW rate fall within target, and plot the miss-rate versus REVIEW-rate curve. Repeat over many re-splits of dev to show the distribution of the thresholds, and state plainly that the confidence interval is wide because there are only about 41 good images.
+
+## 28. Genba tool: comparison image grid for the wrong cases
+Goal: One command generates an image page for each missed and false-alarm case, with a place to attach a cause label.
+
+Description: From the score file and the chosen thresholds, list the missed and false-alarm cases on dev, and for each case output the original image, label mask, heatmap and score side by side, plus a label file (CSV or JSON) for filling in a 5-Why cause. Add a command that computes the share of cases that have a cause label and a comparison image (goal O3 of the plan).
+
+## 29. Export MLflow results to JSON/CSV for the public page
+Goal: A script turns the runs in MLflow into static JSON/CSV files without running an MLflow server.
+
+Description: Read the MLflow directory synced to the local machine and export the 9-combination table, the kaizen rounds, and the per-run information (config, hashes, cost) into static data files with a clear structure. Include a test that reads these files back from a small sample MLflow directory and checks that all fields are present.
+
+## 30. Build the Streamlit app in precomputed-results mode
+Goal: An app that runs locally and lets users view real images, heatmaps, scores and decisions.
+
+Description: A page that selects a dev image (or a holdout image once it is permitted) and shows the original image, label mask, heatmap from the precomputed file, the score, and the OK / REVIEW / NG decision from the calibrated thresholds, together with the dataset attribution. The input is heatmap/score files whose structure the implementer defines and documents in the app README (fake data can be used to build it first); neither Modal nor a GPU is needed.
+
+## 31. Add a threshold slider and a production-line simulation to the app
+Goal: Viewers drag the thresholds and see decisions and miss/false-alarm rates recompute instantly; there is a mode that plays images in a seeded order.
+
+Description: On the precomputed-mode Streamlit app, add a slider for the two thresholds that recomputes from the existing scores, and a production-line simulation page that plays test images in a seeded order with running OK / REVIEW / NG counts. Only precomputed data is needed; no real conveyor belt.
+
+## 32. Build the static results page in the app
+Goal: The app has a page showing the 9-combination table, the kaizen rounds and the run information from static JSON/CSV files.
+
+Description: Read the JSON/CSV files exported from MLflow and display the 9-combination table with confidence intervals, each kaizen round (hypothesis, conclusion, before/after on the hard cases), and the GPU cost. Sample data can be used to build it before real results exist.
+
+## 33. Build the live-inference endpoint on Modal
+Goal: A Modal endpoint that takes an image and returns the heatmap, score and decision from a checkpoint pinned to a run-id.
+
+Description: Write a Modal service that loads a trained checkpoint (pinned run-id and calibrated resolution), accepts an uploaded image, and returns the heatmap, image-level score and decision; it scales to zero when idle, limits upload size and image dimensions and concurrency, and neither stores images nor writes them to logs. Measure and record cold and warm latency (RQ4).
+
+## 34. Integrate live mode into the app with fallback and warnings
+Goal: The app calls the endpoint when it is ready and keeps working normally when the endpoint is down.
+
+Description: Add an upload mode that calls the Modal endpoint, with clear messages and a fall back to precomputed mode when the endpoint is off, out of credit or cold-starting, plus per-user rate limiting. The interface must warn that results on images outside the casting dataset's distribution are meaningless, and show the run-id and resolution in use.
+
+## 35. Deploy the app to Hugging Face Spaces
+Goal: The app has a public link that opens immediately.
+
+Description: Package the Streamlit app with the precomputed data, sample images and dataset attribution, push it to an HF Space and check that the pages load. Document how to configure secrets (the Modal endpoint token) and the procedure for hiding the image collection if the dataset authors object.
+
+## 36. Generate GIFs for the README
+Goal: A script that generates illustrative GIFs from precomputed results.
+
+Description: Use Pillow/imageio and gifsicle to assemble frames of the original image, heatmap and decision for a few representative cases (and before/after kaizen if available) into lightweight GIFs. The script can be re-run from the precomputed files and places the GIFs in the README.
+
+## 37. Open the holdout once and score the whole test set for comparison with the paper
+Goal: The final holdout result, reported with the right statistical caveats, and a reference comparison table against the paper.
+
+Description: With the final frozen configuration, run inference on the holdout exactly once (record and count the number of times it is opened), and report the metrics with wide confidence intervals and the 95% upper bound of the miss rate per 7.3. Then score the entire official test set once to compare with the paper's numbers, stating clearly that these are reference numbers and not used for selection.
+
+## 38. Write the architecture, methodology and results documentation
+Goal: A set of documents sufficient for an outsider to understand and reproduce the results.
+
+Description: Write the architecture document (module structure, the data contracts between training, evaluation and demo, and the production MLflow model, described but not built), the methodology, the trade-offs, the results including negative ones, and the generalization-to-factory section per section 15 of the plan. Update sections 11 and 14 of plan.md to reflect the real architecture decisions.
+
+## 39. Reproduction check by an outsider
+Goal: Someone who did not take part in the project can reproduce the main results from the documentation alone.
+
+Description: Give the documentation to a person (or a clean session without context) and have them install, run the tests, and rebuild at least one cell of the round-0 table from the score files or a checkpoint. Record every place they got stuck and fix the documentation until it runs smoothly.
