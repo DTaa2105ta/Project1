@@ -1,0 +1,42 @@
+{
+  "distance": "mean abs diff of 32x32 BOX grayscale thumbnails (gray levels)",
+  "format_version": 1,
+  "groups": [
+    {
+      "group_id": "g001",
+      "members": [
+        {
+          "class": "class2",
+          "id": "Casting_class2/train/good/2022-02-18_13_15_25_223_1_1.jpg",
+          "split": "train"
+        },
+        {
+          "class": "class2",
+          "id": "Casting_class2/train/good/2022-02-18_13_19_23_144_1_1.jpg",
+          "split": "train"
+        }
+      ],
+      "type": "near"
+    },
+    {
+      "group_id": "g002",
+      "members": [
+        {
+          "class": "class2",
+          "id": "Casting_class2/train/good/2022-02-18_13_15_25_223_1_2.jpg",
+          "split": "train"
+        },
+        {
+          "class": "class2",
+          "id": "Casting_class2/train/good/2022-02-18_13_19_23_144_1_2.jpg",
+          "split": "train"
+        }
+      ],
+      "type": "near"
+    }
+  ],
+  "id_root": "relative to the dataset root (e.g. Casting_class1/train/good/x.jpg)",
+  "n_images": 2183,
+  "n_unreadable": 0,
+  "near_threshold": 1.0
+}

@@ -1,0 +1,89 @@
+{
+  "classes": {
+    "class1": {
+      "brightness_test_good": 47.1024,
+      "brightness_train": 33.6421,
+      "foreground_files": 440,
+      "masks_paired": 19,
+      "masks_unpaired": 0,
+      "median_area_pct": 0.605,
+      "median_largest_1022": 3.0153,
+      "median_largest_392": 0.4388,
+      "median_largest_644": 1.2041,
+      "median_regions": 14.0,
+      "share_lt1_1022": 0.0,
+      "share_lt1_392": 89.4737,
+      "share_lt1_644": 5.2632,
+      "test_defective": 19,
+      "test_good": 12,
+      "train_good": 440
+    },
+    "class2": {
+      "brightness_test_good": 44.4008,
+      "brightness_train": 41.358,
+      "foreground_files": 1242,
+      "masks_paired": 49,
+      "masks_unpaired": 0,
+      "median_area_pct": 0.3534,
+      "median_largest_1022": 2.9031,
+      "median_largest_392": 0.4235,
+      "median_largest_644": 1.1582,
+      "median_regions": 9.0,
+      "share_lt1_1022": 2.0408,
+      "share_lt1_392": 77.551,
+      "share_lt1_644": 28.5714,
+      "test_defective": 49,
+      "test_good": 39,
+      "train_good": 1242
+    },
+    "class3": {
+      "brightness_test_good": 36.075,
+      "brightness_train": 33.5622,
+      "foreground_files": 95,
+      "masks_paired": 23,
+      "masks_unpaired": 0,
+      "median_area_pct": 0.2734,
+      "median_largest_1022": 3.9643,
+      "median_largest_392": 0.5816,
+      "median_largest_644": 1.5612,
+      "median_regions": 6.0,
+      "share_lt1_1022": 8.6957,
+      "share_lt1_392": 91.3043,
+      "share_lt1_644": 13.0435,
+      "test_defective": 23,
+      "test_good": 18,
+      "train_good": 341
+    },
+    "pooled": {
+      "brightness_test_good": 42.6987,
+      "brightness_train": 38.3657,
+      "foreground_files": 1777,
+      "masks_paired": 91,
+      "masks_unpaired": 0,
+      "median_area_pct": 0.3566,
+      "median_largest_1022": 3.0153,
+      "median_largest_392": 0.4439,
+      "median_largest_644": 1.199,
+      "median_regions": 10.0,
+      "share_lt1_1022": 3.2967,
+      "share_lt1_392": 83.5165,
+      "share_lt1_644": 19.7802,
+      "test_defective": 91,
+      "test_good": 69,
+      "train_good": 2023
+    }
+  },
+  "definitions": {
+    "brightness": "mean of grayscale (convert L) per image, then mean over images",
+    "mask_threshold": "> 127",
+    "patch_px": 14,
+    "region_connectivity": 8,
+    "resize_interpolation": "PIL BILINEAR on float mask, re-binarised at >= 0.5",
+    "resolutions": [
+      392,
+      644,
+      1022
+    ]
+  },
+  "issues": []
+}
