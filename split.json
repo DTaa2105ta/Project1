@@ -1,0 +1,890 @@
+{
+  "classes": [
+    "Casting_class1",
+    "Casting_class2",
+    "Casting_class3"
+  ],
+  "config_sha256": "fe2b1e76505ff71b118fee246040cb3b6ff95cb4870cd5d3b43e1b5eed994529",
+  "deviations": [],
+  "format_version": 1,
+  "group_list": {
+    "n_groups_with_2plus_test_images": 0,
+    "sha256": "ab4d80f7054b26a74089f9f97fbf486a893af5ded439fc09d81af7698da6e633",
+    "used": true
+  },
+  "id_root": "relative to the dataset root, forward slashes (e.g. Casting_class1/test/good/x.jpg)",
+  "images": {
+    "Casting_class1": [
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_13_15_19_383-2_1_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_13_15_19_383-2_1_3.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_13_15_19_383-2_2_3.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_13_16_17_524-2_1_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_13_16_17_524-2_1_3.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_13_16_17_524-2_2_3.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_14_21_05_656-1_1_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_14_21_05_656-1_1_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_14_21_05_656-1_2_3.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_14_22_04_577-1_1_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_14_22_04_577-1_1_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_14_22_04_577-1_2_3.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_14_35_18_399-1_2_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_14_35_30_213-1_2_3.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_15_03_46_791-2_2_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_15_30_35_476-3_1_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_15_30_35_476-3_1_3.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_15_30_35_476-3_2_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/defective/2022-02-23_15_38_57_373-3_2_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/good/2022-02-23_09_37_07_294-1_1_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/good/2022-02-23_09_37_07_294-1_1_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class1/test/good/2022-02-23_09_37_07_294-1_2_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class1/test/good/2022-02-23_09_41_21_512-1_2_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class1/test/good/2022-02-23_09_47_13_746-2_2_3.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/good/2022-02-23_09_51_38_391-2_1_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/good/2022-02-23_09_51_38_391-2_1_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class1/test/good/2022-02-23_09_51_38_391-2_2_3.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/good/2022-02-23_10_00_06_350-3_1_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/good/2022-02-23_10_00_06_350-3_1_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class1/test/good/2022-02-23_10_00_06_350-3_2_3.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class1/test/good/2022-02-23_10_02_14_060-3_2_3.jpg",
+        "label": "good",
+        "set": "dev"
+      }
+    ],
+    "Casting_class2": [
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_13_15_19_383-2_1_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_13_15_19_383-2_2_1.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_13_15_19_383-2_2_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_13_16_17_524-2_1_1.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_13_16_17_524-2_2_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_13_16_17_524-2_2_2.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_21_05_656-1_1_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_21_05_656-1_2_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_21_05_656-1_2_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_22_04_577-1_1_1.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_22_04_577-1_2_1.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_22_04_577-1_2_2.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_28_33_913-1_1_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_28_33_913-1_1_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_28_33_913-1_1_3.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_32_14_792-1_1_1.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_32_14_792-1_1_2.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_32_14_792-1_1_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_35_18_399-1_1_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_35_30_213-1_1_3.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_38_56_218-1_1_1.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_38_56_218-1_1_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_38_56_218-1_2_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_38_56_218-1_2_2.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_59_11_171-2_1_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_59_11_171-2_1_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_14_59_11_171-2_1_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_00_51_072-2_1_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_00_51_072-2_1_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_00_51_072-2_1_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_03_46_791-2_1_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_06_02_441-2_1_1.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_06_02_441-2_1_2.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_06_02_441-2_2_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_06_02_441-2_2_2.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_30_35_476-3_1_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_30_35_476-3_2_1.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_30_35_476-3_2_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_32_50_712-3_1_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_32_50_712-3_1_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_32_50_712-3_1_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_33_59_940-3_1_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_33_59_940-3_1_2.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_33_59_940-3_1_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_38_57_373-3_1_3.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_41_36_475-3_1_1.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_41_36_475-3_1_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_41_36_475-3_2_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/defective/2022-02-23_15_41_36_475-3_2_2.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_37_07_294-1_1_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_37_07_294-1_2_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_37_07_294-1_2_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_39_47_068-1_1_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_39_47_068-1_1_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_39_47_068-1_2_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_39_47_068-1_2_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_41_21_512-1_1_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_43_42_199-1_1_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_43_42_199-1_1_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_43_42_199-1_1_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_45_52_466-2_1_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_45_52_466-2_1_2.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_45_52_466-2_1_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_47_13_746-2_1_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_51_38_391-2_1_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_51_38_391-2_2_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_51_38_391-2_2_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_53_23_300-2_1_1.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_53_23_300-2_1_2.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_53_23_300-2_2_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_53_23_300-2_2_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_55_04_226-3_1_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_55_04_226-3_1_2.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_55_04_226-3_2_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_09_55_04_226-3_2_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_10_00_06_350-3_1_1.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_10_00_06_350-3_2_1.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_10_00_06_350-3_2_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_10_02_14_060-3_1_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_10_03_58_831-3_1_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_10_03_58_831-3_1_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_10_03_58_831-3_1_3.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_10_05_24_337-3_1_1.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_10_05_24_337-3_1_2.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_10_05_24_337-3_1_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_10_06_39_252-3_1_1.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_10_06_39_252-3_1_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class2/test/good/2022-02-23_10_06_39_252-3_1_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      }
+    ],
+    "Casting_class3": [
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_13_15_19_383-2_0_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_13_16_17_524-2_0_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_14_21_05_656-1_0_2.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_14_22_04_577-1_0_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_14_35_18_399-1_2_1.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_14_35_18_399-1_3_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_14_35_18_399-1_3_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_14_35_30_213-1_2_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_14_35_30_213-1_3_2.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_14_35_30_213-1_3_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_15_03_46_791-2_3_2.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_15_03_46_791-2_3_3.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_15_30_35_476-3_0_2.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_15_38_57_373-3_2_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_15_38_57_373-3_3_2.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_15_38_57_373-3_3_3.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_16_02_55_070-1_2_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_16_02_55_070-1_3_1.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_16_06_32_056-2_2_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_16_06_32_056-2_3_1.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_16_09_21_080-3_3_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_16_11_45_153-3_2_1.jpg",
+        "label": "defective",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/defective/2022-02-23_16_11_45_153-3_3_1.jpg",
+        "label": "defective",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-19_09_27_47_914_2_1.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-19_09_27_47_914_3_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-19_10_26_59_003_2_1.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-19_10_26_59_003_3_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-19_15_52_47_861_2_1.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-19_15_52_47_861_3_1.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-23_09_37_07_294-1_0_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-23_09_41_21_512-1_2_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-23_09_41_21_512-1_3_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-23_09_41_21_512-1_3_3.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-23_09_47_13_746-2_2_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-23_09_47_13_746-2_3_2.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-23_09_47_13_746-2_3_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-23_09_51_38_391-2_0_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-23_10_00_06_350-3_0_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-23_10_02_14_060-3_2_1.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-23_10_02_14_060-3_3_2.jpg",
+        "label": "good",
+        "set": "dev"
+      },
+      {
+        "id": "Casting_class3/test/good/2022-02-23_10_02_14_060-3_3_3.jpg",
+        "label": "good",
+        "set": "holdout"
+      }
+    ]
+  },
+  "labels": [
+    "good",
+    "defective"
+  ],
+  "n_images": 160,
+  "ratio": {
+    "dev": 0.6,
+    "holdout": 0.4
+  },
+  "rounding": "n_dev = floor(n * ratio_dev + 0.5) per class x label stratum; rest holdout",
+  "seed": 42,
+  "sets": [
+    "dev",
+    "holdout"
+  ],
+  "sha256": "f3047971aa9a1e478bc2c75253d079a7fa61dd47952604728c95a880187c3caf",
+  "strata": [
+    {
+      "class": "Casting_class1",
+      "dev": 11,
+      "holdout": 8,
+      "label": "defective",
+      "n": 19,
+      "target_dev": 11
+    },
+    {
+      "class": "Casting_class1",
+      "dev": 7,
+      "holdout": 5,
+      "label": "good",
+      "n": 12,
+      "target_dev": 7
+    },
+    {
+      "class": "Casting_class2",
+      "dev": 29,
+      "holdout": 20,
+      "label": "defective",
+      "n": 49,
+      "target_dev": 29
+    },
+    {
+      "class": "Casting_class2",
+      "dev": 23,
+      "holdout": 16,
+      "label": "good",
+      "n": 39,
+      "target_dev": 23
+    },
+    {
+      "class": "Casting_class3",
+      "dev": 14,
+      "holdout": 9,
+      "label": "defective",
+      "n": 23,
+      "target_dev": 14
+    },
+    {
+      "class": "Casting_class3",
+      "dev": 11,
+      "holdout": 7,
+      "label": "good",
+      "n": 18,
+      "target_dev": 11
+    }
+  ]
+}

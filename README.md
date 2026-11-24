@@ -63,3 +63,31 @@ are committed; the dataset is not.
 Report on the 12,075 vs 8,580 image count and the class3 foreground gap (95 vs 341):
 [reports/discrepancies/report.md](reports/discrepancies/report.md). Reproduce with
 `uv run python -m project1.count_discrepancies --data HSS-IAD --out reports/discrepancies`.
+
+## Dev/holdout split (task #8)
+
+`split.json` (committed, frozen) splits the 160 official test images of `Casting_class1..3` into
+60% dev / 40% holdout, stratified by class x (good/defective). Ratio and seed (`split.seed`, 42)
+come from `configs/round0.yaml`; near-duplicate groups from `reports/duplicates/` (task #6) are kept
+on one side. Only file names and labels are used; no image is read.
+
+```bash
+uv run python -m project1.split --data HSS-IAD --config configs/round0.yaml \
+    --groups reports/duplicates/near_duplicate_groups.json --out split.json
+```
+
+- Image id: path relative to the dataset root, forward slashes (`Casting_class1/test/good/x.jpg`).
+  Sets `dev` / `holdout`; labels `good` / `defective`. Train images are not in the file.
+- Per-stratum rounding: `n_dev = floor(n * 0.6 + 0.5)`. Result: dev 54 defective / 41 good,
+  holdout 37 defective / 28 good (plan 7.2 says about 55/41 and 36/27: the plan's figures are
+  approximate; per-stratum rounding of 19, 49, 23 defective gives 11 + 29 + 14 = 54).
+- **sha256**: hash of the canonical JSON (`sort_keys`, compact separators, ASCII) of the document
+  without its `sha256` key, stored in the `sha256` key of the file itself. The file is written with
+  sorted keys and LF endings, so it is identical on Windows and Linux. `split.json` also records
+  the seed and the sha256 of the config (`config_sha256`).
+- The script refuses to overwrite a `split.json` that would change: the split is never regenerated
+  after results exist (plan 7.2). Without a group list it fails unless `--no-group-list` is given
+  (recorded in the file).
+- Group rule: a group with >= 2 test images goes wholly to one side (smaller overshoot of the stratum
+  targets); deviations are listed in `deviations`. The #6 groups contain no test images, so none
+  applies to the committed file.
