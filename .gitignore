@@ -1,5 +1,7 @@
 HSS-IAD/
-/_docs/
+/_docs/team/
+/_docs/process.md
+/_docs/task-template.md
 
 analyze_hssiad.py
 
@@ -8,6 +10,7 @@ analyze_hssiad.py
 __pycache__/
 *.pyc
 .pytest_cache/
+.pytest_tmp/
 .ruff_cache/
 *.ckpt
 *.pt
@@ -15,6 +18,3 @@ __pycache__/
 mlruns/
 tmp/
 .mypy_cache/
-
-
-CLAUDE.md
