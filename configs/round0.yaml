@@ -1,0 +1,21 @@
+# FROZEN round-0 protocol config (plan 7.1, 7.2, 7.6, 8). Task #4.
+# Any change to a value needs a plan section 14 entry and must NOT be used to re-pick the
+# chosen configuration. The sha256 of the validated config is in round0.sha256.
+# Training seeds are per-run parameters and deliberately not part of this file.
+resolutions: [392, 644, 1022]
+# Order matters: it is the `aggregation_order` final tie-break.
+aggregations: [top_1pct, top_0.1pct, max]
+fpr_targets: [0.05]
+split:
+  ratio: {dev: 0.6, holdout: 0.4}
+  seed: 42  # dev/holdout split only
+selection:
+  metrics: [I-AUROC, AU-PRO@0.05, AU-PRO@0.30, FNR@FPR]
+  weights: [1, 1, 1, 1]
+  tie_handling: average_rank
+  close_gap: 0.5
+  cost_tiebreak: [latency, vram]
+  close_set_rule: within_gap_of_best
+  final_tiebreak: [mean_rank, aggregation_order]
+recall_by_size:
+  pixel_fpr_targets: [0.05, 0.01]
