@@ -5,13 +5,18 @@ out point by point. A curve point is (FPR, PRO) for one threshold t (flagged = s
 curve starts at (0, 0) for t above every score.
 """
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 from scipy import ndimage
 
+from project1.config import load_config
 from project1.metrics.aupro import au_pro
 
-LIMITS = (0.05, 0.30)
+LIMITS = (0.05, 0.30)  # the limits asked of au_pro; parameters of the function, not config values
+ROUND0_CONFIG = Path(__file__).resolve().parents[2] / "configs" / "round0.yaml"
+RESOLUTIONS = load_config(ROUND0_CONFIG).resolutions  # frozen values are read, never hard-coded
 
 
 def _stack(maps, masks):
@@ -202,7 +207,7 @@ def test_inputs_are_not_modified():
     assert np.array_equal(masks, masks_copy)
 
 
-@pytest.mark.parametrize("size", [392, 644, 1022])
+@pytest.mark.parametrize("size", RESOLUTIONS)
 def test_works_at_every_resolution(size):
     # Square sizes of the three resolutions and a non-square shape: nothing assumes a size.
     mask = np.zeros((2, size, size), dtype=np.uint8)
