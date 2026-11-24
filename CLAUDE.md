@@ -10,7 +10,7 @@ Negative results are valid deliverables if measured correctly and explained.
 
 ## Sources of truth (read before acting)
 
-1. `_docs/plan.md` (v0.7, written in Vietnamese): problem, frozen protocol (§7), metrics (§8), success criteria (§9), roadmap (§10), tech stack (§11), decision log (§14).
+1. `_docs/plan.md` (v0.8, written in Vietnamese): problem, frozen protocol (§7), metrics (§8), success criteria (§9), roadmap (§10), tech stack (§11), decision log (§14).
 2. `_docs/tasks.md`: backlog of small tasks, numbered 1:1 with the 48 GitHub issues. **Do one task per session.** Task 1 comes first; the rest are loosely ordered. Read the task's own description plus the plan sections it references.
 
 If code, tasks and plan disagree, **the plan wins**. Never silently resolve a conflict: report it and, if a plan change is needed, draft an entry for plan §14.

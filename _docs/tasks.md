@@ -1,6 +1,6 @@
 # Backlog — HSS-IAD × Dinomaly2
 
-General context: see [plan.md](plan.md) (v0.7). Each task below is small enough for a single working session and stands on its own; wherever a task needs input from elsewhere, its description says what that input is. The numbering is only a suggested order, except that task 1 must come first, task 48 must come before task 9, and tasks 48 then 47 (data contracts) must come before task 21.
+General context: see [plan.md](plan.md) (v0.7). Each task below is small enough for a single working session and stands on its own; wherever a task needs input from elsewhere, its description says what that input is. The numbering is only a suggested order, except that task 1 must come first, task 48 must come before task 9, and tasks 48 then 47 (data contracts) must come before task 21. Since backlog grooming, the GitHub issues (numbered 1:1 with these tasks) are the source of truth for acceptance criteria; this file is an index.
 
 ---
 
@@ -198,6 +198,31 @@ Description: Write the architecture document (module structure, the data contrac
 Goal: Someone who did not take part in the project can reproduce the main results from the documentation alone.
 
 Description: Give the documentation to a person (or a clean session without context) and have them install, run the tests, and rebuild at least one cell of the round-0 table from the score files or a checkpoint. Record every place they got stuck and fix the documentation until it runs smoothly.
+
+## 40. Train-per-class experiment (gap D, optional)
+Goal: An optional, independent experiment (plan gap D) that answers: does training one model per class (3 models) beat the shared multi-class model on the dev set, at the starting configuration chosen in #24?
+
+Description: See issue #40; the groomed GitHub issue is the source of truth for the acceptance criteria.
+
+## 41. Carry out kaizen round 2
+Goal: A second pre-registered kaizen round has been run, with a keep-or-drop conclusion backed by a paired CI.
+
+Description: See issue #41; the groomed GitHub issue is the source of truth for the acceptance criteria.
+
+## 42. Carry out kaizen round 3
+Goal: A third pre-registered kaizen round has been run, with a keep-or-drop conclusion backed by a paired CI.
+
+Description: See issue #42; the groomed GitHub issue is the source of truth for the acceptance criteria.
+
+## 43. Carry out kaizen round 4 (cut first if late)
+Goal: A fourth and last pre-registered kaizen round has been run (only if schedule allows), with a keep-or-drop conclusion backed by a paired CI.
+
+Description: See issue #43; the groomed GitHub issue is the source of truth for the acceptance criteria.
+
+## 44. Label missed and false-alarm cases with 5-Why causes (genba walk)
+Goal: Every missed and false-alarm case on dev has been looked at (genba) and carries a 5-Why cause label, so plan goal O3 and Definition of Done item 5 are met.
+
+Description: See issue #44; the groomed GitHub issue is the source of truth for the acceptance criteria.
 
 ## 45. Run threshold calibration on the round-0 dev scores
 Goal: The calibration of task 27 is run on the dev scores of the configuration chosen in round 0, with the curve, the threshold distribution and a plain statement that the confidence interval is wide because there are only about 41 good dev images.
