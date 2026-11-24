@@ -142,7 +142,7 @@ Ghi chú:
 - Chia ảnh **test chính thức** thành **dev 60% / holdout 40%**.
 - Ảnh train (chỉ ảnh tốt) dùng để train model; không tham gia chia này.
 - Phân tầng theo class **và theo nhãn (tốt/lỗi)**; hạt giống cố định; file chia được lưu và gắn mã băm (hash) vào mọi run.
-- **Seed chia dữ liệu = 42** (khóa cấu hình `split.seed: 42`). Seed này **chỉ dùng cho việc chia dev/holdout**, không dùng cho việc gì khác. Seed huấn luyện là các giá trị cấu hình riêng (không thuộc `split`), để vẫn đo được dao động giữa các lần chạy (O4). Không thử seed khác và không chia lại sau khi đã thấy kết quả; mọi thay đổi phải ghi ở mục 14.
+- **Seed chia dữ liệu = 42** (khóa cấu hình `split.seed: 42`). Seed này **chỉ dùng cho việc chia dev/holdout**, không dùng cho việc gì khác. Seed huấn luyện là tham số của từng run (tham số job), được ghi vào metadata của run, và **nằm ngoài** cấu hình đóng băng cũng như `config_hash`, nên hash cấu hình bằng nhau với mọi seed và vẫn đo được dao động giữa các lần chạy (O4). Không thử seed khác và không chia lại sau khi đã thấy kết quả; mọi thay đổi phải ghi ở mục 14.
 - Ảnh gần trùng nhau (nếu P0 phát hiện) phải nằm cùng một phía của split (xem 7.6, O2).
 - Số lượng xấp xỉ: dev ≈ 55 ảnh lỗi và ≈ 41 ảnh tốt; holdout ≈ 36 ảnh lỗi và ≈ 27 ảnh tốt (gộp 3 class). Ở từng class, holdout chỉ vài ảnh (class1 ≈ 7 lỗi / 5 tốt), nên **chỉ số gộp mới có ý nghĩa thống kê**.
 
@@ -360,6 +360,7 @@ Chủ dự án chọn thêm suy luận sống. Đây là phần tốn kém và d
 | 2026-11-23 | Phiên bản v0.6 | Gộp các quyết định hiệu chuẩn ba trạng thái |
 | 2026-11-23 | **Hợp đồng dữ liệu định nghĩa trước (mục 11):** phát hiện không task nào định nghĩa định dạng file giữa #21 (ghi điểm, bản đồ) và #22, #28, #29, #30, #33, #45 (đọc). Thêm #48 (chỉ tài liệu: quy ước chung về chiều điểm, nhãn, id ảnh, tên, ý nghĩa `run_id`, khối nguồn gốc) và #47 (định dạng file, mã hóa +∞ của file ngưỡng, bố cục lưu trữ, phiên bản schema, module `contracts.py`, kiểm tra chỉ-dev dùng chung). #48 chặn #9; #47 chặn #21, #22, #27, #28, #30, #31, #33, #37, #45, #46. Mỗi hợp đồng có đúng một task chủ sở hữu (`split.json` #8, cấu hình #3, bảng chỉ số #22, ngưỡng #27). Không đổi giá trị nào của protocol đóng băng | Chủ dự án yêu cầu (owner decision); phạm vi tối thiểu và việc tách #48 khỏi #47 để #9 không phải chờ là đề xuất của ta |
 | 2026-11-23 | Phiên bản v0.7 | Gộp quyết định hợp đồng dữ liệu |
+| 2026-11-24 | **Seed huấn luyện là tham số của từng run, nằm ngoài cấu hình đóng băng:** schema không có khóa seed huấn luyện (`extra="forbid"`), không nằm trong `config_hash`; mỗi run nhận seed qua tham số job và ghi vào metadata của run (trường `seed`). Lý do: nếu nằm trong cấu hình bị hash thì đổi seed làm đổi hash, và kiểm tra "hash của run bằng hash đóng băng" sẽ thất bại. Thay thế cách diễn đạt "giá trị cấu hình riêng" ở 7.2 và dòng 2026-11-23 | Quyết định của chủ dự án (owner decision), chốt khi làm #3 |
 
 ---
 
