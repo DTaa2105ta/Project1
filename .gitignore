@@ -21,3 +21,6 @@ tmp/
 
 # Task 6: pair montages contain dataset images
 reports/duplicates/pairs/
+
+# Retired architecture docs, archived locally
+/_docs/archive/

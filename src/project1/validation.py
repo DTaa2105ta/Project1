@@ -1,6 +1,6 @@
 """Input checks shared by every metric: raise ``ValueError`` naming the parameter (task #9).
 
-Conventions (``_docs/architecture.md``, "Defined once"): a score array is 1-D, finite, and
+Conventions: a score array is 1-D, finite, and
 higher means more anomalous; a label array is 1-D with ``1`` = defective and ``0`` = good.
 Nothing here reads a file or the config.
 """
