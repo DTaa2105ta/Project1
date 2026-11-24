@@ -1,0 +1,17 @@
+# Example configuration used only by tests. NOT the frozen protocol config (that is task #4).
+resolutions: [392, 644, 1022]
+aggregations: [top_1pct, top_0.1pct, max]
+fpr_targets: [0.05]
+split:
+  ratio: {dev: 0.6, holdout: 0.4}
+  seed: 42
+selection:
+  metrics: [I-AUROC, AU-PRO@0.05, AU-PRO@0.30, FNR@FPR]
+  weights: [1, 1, 1, 1]
+  tie_handling: average_rank
+  close_gap: 0.5
+  cost_tiebreak: [latency, vram]
+  close_set_rule: within_gap_of_best
+  final_tiebreak: [mean_rank, aggregation_order]
+recall_by_size:
+  pixel_fpr_targets: [0.05, 0.01]

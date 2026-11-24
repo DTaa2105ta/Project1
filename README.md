@@ -44,3 +44,19 @@ To use a dataset directory elsewhere, pass its path:
 ```bash
 uv run python -m project1.count_hssiad_images path/to/HSS-IAD
 ```
+
+## Frozen configuration
+
+All frozen protocol parameters are read from one YAML file through `project1.config`:
+
+```python
+from project1.config import config_hash, load_config
+
+cfg = load_config("path/to/config.yaml")  # validated pydantic object
+print(config_hash(cfg))  # sha256 of the validated, normalized config
+```
+
+The hash is over the validated configuration (sorted keys, schema defaults filled in), not the
+file bytes, so comments, key order and line endings do not change it. The normalization rule and
+supported values are documented in the `project1/config.py` docstring. The real frozen values are
+filled in by task #4; `tests/fixtures/config_example.yaml` is a test-only example.
