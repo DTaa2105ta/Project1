@@ -6,6 +6,8 @@ import pytest
 from project1.validation import (
     as_label_array,
     as_score_array,
+    check_maps_and_masks,
+    check_positive_rate,
     check_rate,
     check_scores_labels,
 )
@@ -75,3 +77,55 @@ def test_rate_accepts_values_in_range(value):
 def test_rate_rejects_everything_else(value):
     with pytest.raises(ValueError, match="fpr_target"):
         check_rate(value, "fpr_target")
+
+
+# --- check_positive_rate and check_maps_and_masks (task #10) ---------------------------------
+
+
+def test_positive_rate_accepts_open_zero_closed_one():
+    assert check_positive_rate(0.05, "x") == 0.05
+    assert check_positive_rate(1, "x") == 1.0
+    assert check_positive_rate(np.float32(0.5), "x") == 0.5
+
+
+@pytest.mark.parametrize("bad", [0, 0.0, -0.1, 1.5, float("nan"), float("inf"), True, None, "0.1"])
+def test_positive_rate_rejects_others_and_names_the_parameter(bad):
+    with pytest.raises(ValueError, match="fpr_limit"):
+        check_positive_rate(bad, "fpr_limit")
+
+
+def test_maps_and_masks_returns_bool_masks_and_keeps_float32():
+    maps = np.zeros((2, 3, 4), dtype=np.float32)
+    masks = np.zeros((2, 3, 4), dtype=np.uint8)
+    masks[0, 1, 1] = 1
+    out_maps, out_masks = check_maps_and_masks(maps, masks)
+    assert out_maps.dtype == np.float32
+    assert out_masks.dtype == bool
+    assert out_masks.sum() == 1
+
+
+def test_maps_and_masks_widens_float16_and_accepts_bool_masks():
+    maps = np.zeros((1, 2, 2), dtype=np.float16)
+    masks = np.zeros((1, 2, 2), dtype=bool)
+    out_maps, out_masks = check_maps_and_masks(maps, masks)
+    assert out_maps.dtype == np.float32
+    assert out_masks is masks
+
+
+def test_maps_and_masks_rejects_bad_input_naming_the_argument():
+    maps = np.zeros((1, 2, 2))
+    masks = np.zeros((1, 2, 2), dtype=int)
+    with pytest.raises(ValueError, match="my_maps"):
+        check_maps_and_masks(maps[0], masks, maps_name="my_maps")
+    with pytest.raises(ValueError, match="my_masks"):
+        check_maps_and_masks(maps, masks[:, :1], masks_name="my_masks")
+    bad = masks.copy()
+    bad[0, 0, 0] = 3
+    with pytest.raises(ValueError, match="my_masks"):
+        check_maps_and_masks(maps, bad, masks_name="my_masks")
+    nan_maps = maps.copy()
+    nan_maps[0, 0, 0] = np.nan
+    with pytest.raises(ValueError, match="my_maps"):
+        check_maps_and_masks(nan_maps, masks, maps_name="my_maps")
+    with pytest.raises(ValueError, match="my_masks"):
+        check_maps_and_masks(maps, masks.astype(str), masks_name="my_masks")
