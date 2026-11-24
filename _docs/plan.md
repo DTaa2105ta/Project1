@@ -1,6 +1,6 @@
 # PLAN.md — HSS-IAD × Dinomaly2: kiểm tra phát hiện lỗi nhỏ trên chi tiết đúc
 
-> Phiên bản: v0.7 (thêm hợp đồng dữ liệu định nghĩa trước, #47 và #48, mục 11 và 14; v0.6: chốt O1, O2, O3, O5, O6, O7; chọn tech stack mục 11; chốt quy tắc chọn cấu hình 7.6; seed chia dữ liệu = 42, quy tắc tập "sát nhau" và phá thế hòa cuối, định nghĩa "phát hiện được" cho recall theo kích thước; định nghĩa bỏ sót và cách dựng cặp ngưỡng OK/XEM LẠI/NG với ba mục tiêu đặt sau baseline, 9.1) · Ngày: 2026-11-23 · Trạng thái: MVP planning
+> Phiên bản: v0.8 (seed huấn luyện tách khỏi cấu hình đóng băng, ngân sách GPU trần $50 và seed baseline = 9 (v0.8, mục 14); v0.7: thêm hợp đồng dữ liệu định nghĩa trước, #47 và #48, mục 11 và 14; v0.6: chốt O1, O2, O3, O5, O6, O7; chọn tech stack mục 11; chốt quy tắc chọn cấu hình 7.6; seed chia dữ liệu = 42, quy tắc tập "sát nhau" và phá thế hòa cuối, định nghĩa "phát hiện được" cho recall theo kích thước; định nghĩa bỏ sót và cách dựng cặp ngưỡng OK/XEM LẠI/NG với ba mục tiêu đặt sau baseline, 9.1) · Ngày: 2026-11-23 · Trạng thái: MVP planning
 > Tài liệu này thống nhất **vấn đề, phạm vi, giao thức thực nghiệm, tiêu chí hoàn thành** của MVP.
 > Tech stack đã chọn ở mục 11; **architecture chi tiết chưa chốt**. Mọi thay đổi ghi vào mục 14.
 
@@ -361,6 +361,8 @@ Chủ dự án chọn thêm suy luận sống. Đây là phần tốn kém và d
 | 2026-11-23 | **Hợp đồng dữ liệu định nghĩa trước (mục 11):** phát hiện không task nào định nghĩa định dạng file giữa #21 (ghi điểm, bản đồ) và #22, #28, #29, #30, #33, #45 (đọc). Thêm #48 (chỉ tài liệu: quy ước chung về chiều điểm, nhãn, id ảnh, tên, ý nghĩa `run_id`, khối nguồn gốc) và #47 (định dạng file, mã hóa +∞ của file ngưỡng, bố cục lưu trữ, phiên bản schema, module `contracts.py`, kiểm tra chỉ-dev dùng chung). #48 chặn #9; #47 chặn #21, #22, #27, #28, #30, #31, #33, #37, #45, #46. Mỗi hợp đồng có đúng một task chủ sở hữu (`split.json` #8, cấu hình #3, bảng chỉ số #22, ngưỡng #27). Không đổi giá trị nào của protocol đóng băng | Chủ dự án yêu cầu (owner decision); phạm vi tối thiểu và việc tách #48 khỏi #47 để #9 không phải chờ là đề xuất của ta |
 | 2026-11-23 | Phiên bản v0.7 | Gộp quyết định hợp đồng dữ liệu |
 | 2026-11-24 | **Seed huấn luyện là tham số của từng run, nằm ngoài cấu hình đóng băng:** schema không có khóa seed huấn luyện (`extra="forbid"`), không nằm trong `config_hash`; mỗi run nhận seed qua tham số job và ghi vào metadata của run (trường `seed`). Lý do: nếu nằm trong cấu hình bị hash thì đổi seed làm đổi hash, và kiểm tra "hash của run bằng hash đóng băng" sẽ thất bại. Thay thế cách diễn đạt "giá trị cấu hình riêng" ở 7.2 và dòng 2026-11-23 | Quyết định của chủ dự án (owner decision), chốt khi làm #3 |
+| 2026-11-24 | **Ngân sách GPU và seed baseline:** trần tổng $50 (30 miễn phí + 20 nạp thêm); mỗi issue GPU có trần riêng ghi ở Constraints; quỹ dự phòng $12 chỉ xả khi chủ dự án duyệt và ghi vào sổ chi tiêu; trần của #20 và #23 chỉ có hiệu lực sau khi #17 và #18 báo chi phí đo được, nếu vượt trần thì ghi lý do và đề xuất mức thay thế (không thay âm thầm). Seed huấn luyện baseline = 9 (tham số của run, ngoài cấu hình đóng băng; `split.seed` vẫn là 42) | Quyết định của chủ dự án (owner decision) |
+| 2026-11-24 | Phiên bản v0.8 | Gộp quyết định seed huấn luyện, ngân sách GPU và seed baseline |
 
 ---
 
