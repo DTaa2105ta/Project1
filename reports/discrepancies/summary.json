@@ -1,0 +1,171 @@
+{
+  "gap": {
+    "class1": {
+      "class": "class1",
+      "foreground_matching_test_image": 0,
+      "foreground_without_train_match": 0,
+      "profile_with": {
+        "brightness_max": 79.13,
+        "brightness_mean": 33.64,
+        "brightness_min": 17.13,
+        "bytes_max": 96445,
+        "bytes_mean": 60313,
+        "bytes_min": 36495,
+        "dates": {
+          "2022-02-15": 37,
+          "2022-02-16": 6,
+          "2022-02-17": 29,
+          "2022-02-18": 228,
+          "2022-02-19": 140
+        },
+        "distinct_stamps": 202,
+        "mtime_span_s": 2.8,
+        "n": 440,
+        "sizes": {
+          "1024x1024": 440
+        },
+        "stamp_first": "2022-02-15_13_27_33_995",
+        "stamp_last": "2022-02-19_13_19_02_211",
+        "suffix": {
+          "_1_2": 123,
+          "_1_3": 122,
+          "_2_3": 195
+        },
+        "with_exif": 0
+      },
+      "profile_without": {},
+      "runs_in_sorted_name_order": 1,
+      "stamps_all_with": 202,
+      "stamps_all_without": 0,
+      "stamps_mixed": 0,
+      "train": 440,
+      "with_foreground": 440,
+      "without_foreground": 0
+    },
+    "class2": {
+      "class": "class2",
+      "foreground_matching_test_image": 0,
+      "foreground_without_train_match": 0,
+      "profile_with": {
+        "brightness_max": 105.58,
+        "brightness_mean": 41.36,
+        "brightness_min": 9.62,
+        "bytes_max": 156616,
+        "bytes_mean": 61594,
+        "bytes_min": 24822,
+        "dates": {
+          "2022-02-15": 161,
+          "2022-02-16": 214,
+          "2022-02-17": 174,
+          "2022-02-18": 523,
+          "2022-02-19": 170
+        },
+        "distinct_stamps": 454,
+        "mtime_span_s": 7.5,
+        "n": 1242,
+        "sizes": {
+          "1024x1024": 1242
+        },
+        "stamp_first": "2022-02-15_13_27_33_995",
+        "stamp_last": "2022-02-19_13_19_02_211",
+        "suffix": {
+          "_1_1": 342,
+          "_1_2": 238,
+          "_1_3": 189,
+          "_2_1": 238,
+          "_2_2": 235
+        },
+        "with_exif": 0
+      },
+      "profile_without": {},
+      "runs_in_sorted_name_order": 1,
+      "stamps_all_with": 454,
+      "stamps_all_without": 0,
+      "stamps_mixed": 0,
+      "train": 1242,
+      "with_foreground": 1242,
+      "without_foreground": 0
+    },
+    "class3": {
+      "class": "class3",
+      "foreground_matching_test_image": 0,
+      "foreground_without_train_match": 0,
+      "profile_with": {
+        "brightness_max": 70.56,
+        "brightness_mean": 32.96,
+        "brightness_min": 13.36,
+        "bytes_max": 98673,
+        "bytes_mean": 50712,
+        "bytes_min": 29974,
+        "dates": {
+          "2022-02-15": 39,
+          "2022-02-16": 4,
+          "2022-02-17": 8,
+          "2022-02-18": 28,
+          "2022-02-19": 16
+        },
+        "distinct_stamps": 78,
+        "mtime_span_s": 2.0,
+        "n": 95,
+        "sizes": {
+          "1024x1024": 95
+        },
+        "stamp_first": "2022-02-15_13_33_54_137",
+        "stamp_last": "2022-02-19_13_07_32_226",
+        "suffix": {
+          "_0_2": 30,
+          "_2_1": 23,
+          "_3_1": 4,
+          "_3_2": 18,
+          "_3_3": 20
+        },
+        "with_exif": 0
+      },
+      "profile_without": {
+        "brightness_max": 72.77,
+        "brightness_mean": 33.8,
+        "brightness_min": 9.4,
+        "bytes_max": 96759,
+        "bytes_mean": 52009,
+        "bytes_min": 28478,
+        "dates": {
+          "2022-02-15": 58,
+          "2022-02-16": 13,
+          "2022-02-17": 26,
+          "2022-02-18": 104,
+          "2022-02-19": 45
+        },
+        "distinct_stamps": 193,
+        "mtime_span_s": 2.1,
+        "n": 246,
+        "sizes": {
+          "1024x1024": 246
+        },
+        "stamp_first": "2022-02-15_13_27_33_995",
+        "stamp_last": "2022-02-19_13_19_02_211",
+        "suffix": {
+          "_0_2": 93,
+          "_2_1": 75,
+          "_3_1": 16,
+          "_3_2": 30,
+          "_3_3": 32
+        },
+        "with_exif": 0
+      },
+      "runs_in_sorted_name_order": 133,
+      "stamps_all_with": 44,
+      "stamps_all_without": 159,
+      "stamps_mixed": 34,
+      "train": 341,
+      "with_foreground": 95,
+      "without_foreground": 246
+    }
+  },
+  "gap_to_plan_total": 9892,
+  "real_images_by_class": {
+    "class1": 471,
+    "class2": 1330,
+    "class3": 382
+  },
+  "real_images_total": 2183
+}

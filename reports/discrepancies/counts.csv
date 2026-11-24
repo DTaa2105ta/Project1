@@ -1,0 +1,16 @@
+class,subdir,kind,ext,count
+class1,train/good,real,.jpg,440
+class1,test/good,real,.jpg,12
+class1,test/defective,real,.jpg,19
+class1,ground_truth/defective,mask,.png,19
+class1,DISthresh/good,foreground,.png,440
+class2,train/good,real,.jpg,1242
+class2,test/good,real,.jpg,39
+class2,test/defective,real,.jpg,49
+class2,ground_truth/defective,mask,.png,49
+class2,DISthresh/good,foreground,.png,1242
+class3,train/good,real,.jpg,341
+class3,test/good,real,.jpg,18
+class3,test/defective,real,.jpg,23
+class3,ground_truth/defective,mask,.png,23
+class3,DISthresh/good,foreground,.png,95
