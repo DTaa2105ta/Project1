@@ -11,7 +11,7 @@ Negative results are valid deliverables if measured correctly and explained.
 ## Sources of truth (read before acting)
 
 1. `_docs/plan.md` (v0.8, written in Vietnamese): problem, frozen protocol (§7), metrics (§8), success criteria (§9), roadmap (§10), tech stack (§11), decision log (§14).
-2. `_docs/tasks.md`: backlog of small tasks, numbered 1:1 with the 48 GitHub issues. **Do one task per session.** Task 1 comes first; the rest are loosely ordered. Read the task's own description plus the plan sections it references.
+2. `_docs/tasks.md`: backlog of small tasks, numbered 1:1 with GitHub issues #1–#48 (#55 is the GPU spend ledger and has no task). **Do one task per session.** Task 1 comes first; the rest are loosely ordered. Read the task's own description plus the plan sections it references.
 
 If code, tasks and plan disagree, **the plan wins**. Never silently resolve a conflict: report it and, if a plan change is needed, draft an entry for plan §14.
 
@@ -20,7 +20,7 @@ If code, tasks and plan disagree, **the plan wins**. Never silently resolve a co
 - **Holdout:** never load, score, or inspect holdout images except in task 37, and only once. Dev work uses dev images only. Log and count every holdout open.
 - **Frozen config:** resolutions `392/644/1022`; pixel-score aggregation `top 1% / top 0.1% / max`; `fpr_targets=[0.05]`; dev/holdout split 60/40, stratified by class × (good/defective), fixed seed; `selection.*` (metrics, weights equal, `tie_handling=average_rank`, `close_gap=0.5`, `cost_tiebreak=latency then VRAM`). All of these are read from the YAML config, **never hard-coded**. The config is hashed (sha256) into every run. Changing a frozen value after results exist requires a plan §14 entry and must not be used to re-pick the chosen configuration. The training seed is a per-run parameter, logged per run; it is not a config key and not part of the config hash (only `split.seed` is).
 - **Split:** `split.json` carries its sha256. Near-duplicate image groups must sit on the same side of the split.
-- **One evaluation module** (same metric code) for every model. No ad-hoc metric re-implementations in notebooks or scripts.
+- **One evaluation module** (`src/project1/metrics/`, same metric code) for every model. No ad-hoc metric re-implementations in notebooks or scripts.
 - **Co-primary metrics (equal rank):** I-AUROC, AU-PRO@0.05, AU-PRO@0.30, FNR@FPR. Secondary (report only, never used to select): P-AP, recall by defect size, latency/VRAM/cost.
 - **Always report all 9 round-0 combinations** (3 resolutions × 3 aggregations), not just the winner. Only 3 trainings are needed since aggregation is post-inference.
 - **Statistics:** report 95% bootstrap CIs; compare configurations **paired** on the same images. "Evidence of improvement" = paired-difference CI excludes 0 on the metric(s) the round pre-registered, with no clear degradation elsewhere. Pooled 3-class numbers are the meaningful ones; per-class numbers are descriptive only (very few images).
@@ -44,14 +44,13 @@ If code, tasks and plan disagree, **the plan wins**. Never silently resolve a co
 - MLflow on a Modal Volume, synced locally (`modal volume get`) for `mlflow ui`. Public results are **static JSON/CSV** rendered in the Streamlit app. Never expose an MLflow server publicly.
 - Config: YAML + pydantic. Quality: ruff, pytest, pre-commit, GitHub Actions.
 - Demo: Streamlit on HF Spaces. **Precomputed mode is the base; live Modal inference is an add-on** and the app must degrade gracefully (endpoint off, no credit, cold start). Live endpoint pins a run-id, scales to zero, limits upload size/rate, never stores or logs uploaded images, and the UI warns that out-of-distribution images are meaningless.
-- Module layout is **not decided yet**; do not invent a large structure up front. Keep modules small (task 38 consolidates the architecture).
-- **Data contracts are the exception:** files that cross task boundaries (anomaly maps, score files, run metadata, thresholds file) are defined once in `_docs/data-contracts.md` (tasks 47, 48) and read/written only through `src/project1/contracts.py`. Do not invent a format in your own task; if a contract is missing or wrong, comment on the owning issue.
+- **Data contracts are the exception:** files that cross task boundaries (anomaly maps, score files, run metadata, thresholds file) are defined once in `_docs/data-contracts.md` (tasks 47, 48) and read/written only through `src/project1/contracts/`. Do not invent a format in your own task; if a contract is missing or wrong, comment on the owning issue.
 
 ## Data and licensing
 
 - The `HSS-IAD/` dataset, checkpoints and temp files are **never committed** (`.gitignore`). Dataset is used non-commercially with attribution; keep attribution in the demo.
-- Known unexplained facts: 12,075 real images vs README's 8,580; class3 has 95 foreground images vs 341 train images (task 7). Don't assume either is explained.
-- Don't treat the plan's [M] table (§4.3) as final; it comes from the v1 script and is replaced by task 5.
+- Open facts (task 7, `reports/discrepancies/report.md`): 12,075 real images vs README's 8,580 is unexplained; class3 has 95 foreground images vs 341 train images, which is partly explained (what, not why). Don't assume either is fully explained.
+- The plan's [M] table (§4.3) comes from the v1 script and is superseded by `reports/casting_stats/report.md` (task 5); cite the report, not §4.3.
 
 ## Commands
 
@@ -71,7 +70,7 @@ uv run pytest tests/test_frozen_config.py
 
 Run tests from the repo root with `uv run pytest`. The pytest temp dir is `.pytest_tmp` (set in pyproject, inside the repo, wiped on every run). Do not run tests or the agent from an elevated (admin) shell.
 
-Do not install PyTorch or other DL libraries in task 1. Network for package installs may be restricted in some sandboxes; if an install is refused, say so rather than working around it.
+Do not add PyTorch or other DL libraries to the default dependencies or to CI; they belong to the `dl` group, added by the first issue that needs it. Network for package installs may be restricted in some sandboxes; if an install is refused, say so rather than working around it.
 
 ## Working style
 
@@ -81,9 +80,11 @@ Do not install PyTorch or other DL libraries in task 1. Network for package inst
 - Prefer standard, well-known libraries (numpy/scipy/sklearn, imagehash, etc.) over hand-rolled algorithms; for AU-PRO, cross-check once against public reference code.
 - If a requirement is ambiguous or the plan seems wrong, **ask or flag it**; do not guess and proceed silently.
 - Commit messages and code in English; all discussion, code and edits in English; `plan.md` stays Vietnamese. Terms: *kaizen* = pre-registered improvement round, *genba* = inspecting actual failure cases.
+- Commit and PR text use `Refs #N`, never `Closes #N`; only the owner closes an issue.
 - Final reply for a task: what was done, what was verified, any plan deviations or open questions. No step-by-step recap.
 
 ## Documents
 
 - `_docs/plan.md` - the plan (Vietnamese): protocol, metrics, roadmap, decision log
 - `_docs/tasks.md` - the task backlog
+- `_docs/process.md`, `_docs/task-template.md`, `_docs/team/` - flow, issue template, and the PM / engineer / ML / QA / architect role files with their session prompts

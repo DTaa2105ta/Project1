@@ -1,6 +1,6 @@
 """Image-level metrics: I-AUROC and FNR at a fixed FPR (task #9).
 
-Score and label conventions (``_docs/architecture.md``): a higher score is more anomalous,
+Score and label conventions: a higher score is more anomalous,
 label 1 = defective, 0 = good, one entry per image. Results never depend on image order and are
 the same for numpy arrays and Python lists. The FPR target is a parameter: the caller reads
 ``fpr_targets`` from the frozen config; nothing here reads the config or hard-codes an FPR.
