@@ -25,6 +25,7 @@ If code, tasks and plan disagree, **the plan wins**. Never silently resolve a co
 - **Always report all 9 round-0 combinations** (3 resolutions × 3 aggregations), not just the winner. Only 3 trainings are needed since aggregation is post-inference.
 - **Statistics:** report 95% bootstrap CIs; compare configurations **paired** on the same images. "Evidence of improvement" = paired-difference CI excludes 0 on the metric(s) the round pre-registered, with no clear degradation elsewhere. Pooled 3-class numbers are the meaningful ones; per-class numbers are descriptive only (very few images).
 - **Kaizen rounds (max 4):** register hypothesis, success criteria (target metric, multiple-comparison handling), evaluation method, and leakage risks **before running**. Never change criteria after seeing results.
+- **GPU spend:** total project cap $50 (30 free credit + 20 top-up). Each GPU issue states its own cap in Constraints; a job stops at its cap (set the Modal job timeout from cap / price per hour); a rerun beyond the cap needs the owner's approval from the reserve, logged in the spend ledger issue.
 - **No quantitative targets** until the baseline is reproduced and scored on dev.
 - **1022px infeasible?** Do not silently substitute. Record the reason and draft a plan §14 entry.
 - **Never invent numbers.** Numbers from the paper/repo are [P], our measurements are [M], hypotheses [H], assumptions [A]. Keep these labels when writing docs/reports, and state which numbers differ from plan §4.3.
@@ -65,6 +66,8 @@ uv run ruff check . && uv run ruff format --check .
 uv run pre-commit install   # once per clone; hooks run ruff lint + format
 uv run pre-commit run --all-files
 ```
+
+Run tests from the repo root with `uv run pytest`. The pytest temp dir is `.pytest_tmp` (set in pyproject, inside the repo, wiped on every run). Do not run tests or the agent from an elevated (admin) shell.
 
 Do not install PyTorch or other DL libraries in task 1. Network for package installs may be restricted in some sandboxes; if an install is refused, say so rather than working around it.
 
