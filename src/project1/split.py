@@ -242,9 +242,9 @@ def main(argv: list[str] | None = None) -> None:
     except (ValueError, FileNotFoundError) as e:
         sys.exit(f"error: {e}")
     text = render(doc)
-    existing = args.out.read_bytes().decode("utf-8").replace("
-", "
-") if args.out.exists() else None
+    existing = None
+    if args.out.exists():
+        existing = args.out.read_bytes().decode("utf-8").replace("\r\n", "\n")
     if existing is not None and existing != text:
         sys.exit(
             f"error: {args.out} exists and differs from the new result. The split is frozen "
