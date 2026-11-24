@@ -242,7 +242,10 @@ def main(argv: list[str] | None = None) -> None:
     except (ValueError, FileNotFoundError) as e:
         sys.exit(f"error: {e}")
     text = render(doc)
-    if args.out.exists() and args.out.read_bytes().decode("utf-8") != text:
+    existing = args.out.read_bytes().decode("utf-8").replace("
+", "
+") if args.out.exists() else None
+    if existing is not None and existing != text:
         sys.exit(
             f"error: {args.out} exists and differs from the new result. The split is frozen "
             "(plan 7.2): never regenerate it after results exist; changes need a plan 14 entry."
