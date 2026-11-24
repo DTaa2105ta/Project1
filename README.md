@@ -30,21 +30,6 @@ uv run pre-commit run --all-files
 CI (`.github/workflows/ci.yml`) runs `uv sync --locked`, ruff lint, ruff format check and pytest
 on every push to `main` and every pull request. It is CPU-only and needs no dataset.
 
-## Count HSS-IAD Casting images
-
-The script counts image files (without opening them) in `train/`, `test/good/`,
-and `test/defective/` for each Casting class:
-
-```bash
-uv run python -m project1.count_hssiad_images
-```
-
-To use a dataset directory elsewhere, pass its path:
-
-```bash
-uv run python -m project1.count_hssiad_images path/to/HSS-IAD
-```
-
 ## Frozen configuration
 
 All frozen protocol parameters are read from one YAML file through `project1.config`:
