@@ -1,6 +1,6 @@
 # PLAN.md — HSS-IAD × Dinomaly2: kiểm tra phát hiện lỗi nhỏ trên chi tiết đúc
 
-> Phiên bản: v0.4 (chốt O1, O2, O3, O5, O6, O7; chọn tech stack mục 11; chốt quy tắc chọn cấu hình 7.6) · Ngày: 2026-11-23 · Trạng thái: MVP planning
+> Phiên bản: v0.7 (thêm hợp đồng dữ liệu định nghĩa trước, #47 và #48, mục 11 và 14; v0.6: chốt O1, O2, O3, O5, O6, O7; chọn tech stack mục 11; chốt quy tắc chọn cấu hình 7.6; seed chia dữ liệu = 42, quy tắc tập "sát nhau" và phá thế hòa cuối, định nghĩa "phát hiện được" cho recall theo kích thước; định nghĩa bỏ sót và cách dựng cặp ngưỡng OK/XEM LẠI/NG với ba mục tiêu đặt sau baseline, 9.1) · Ngày: 2026-11-23 · Trạng thái: MVP planning
 > Tài liệu này thống nhất **vấn đề, phạm vi, giao thức thực nghiệm, tiêu chí hoàn thành** của MVP.
 > Tech stack đã chọn ở mục 11; **architecture chi tiết chưa chốt**. Mọi thay đổi ghi vào mục 14.
 
@@ -142,6 +142,7 @@ Ghi chú:
 - Chia ảnh **test chính thức** thành **dev 60% / holdout 40%**.
 - Ảnh train (chỉ ảnh tốt) dùng để train model; không tham gia chia này.
 - Phân tầng theo class **và theo nhãn (tốt/lỗi)**; hạt giống cố định; file chia được lưu và gắn mã băm (hash) vào mọi run.
+- **Seed chia dữ liệu = 42** (khóa cấu hình `split.seed: 42`). Seed này **chỉ dùng cho việc chia dev/holdout**, không dùng cho việc gì khác. Seed huấn luyện là các giá trị cấu hình riêng (không thuộc `split`), để vẫn đo được dao động giữa các lần chạy (O4). Không thử seed khác và không chia lại sau khi đã thấy kết quả; mọi thay đổi phải ghi ở mục 14.
 - Ảnh gần trùng nhau (nếu P0 phát hiện) phải nằm cùng một phía của split (xem 7.6, O2).
 - Số lượng xấp xỉ: dev ≈ 55 ảnh lỗi và ≈ 41 ảnh tốt; holdout ≈ 36 ảnh lỗi và ≈ 27 ảnh tốt (gộp 3 class). Ở từng class, holdout chỉ vài ảnh (class1 ≈ 7 lỗi / 5 tốt), nên **chỉ số gộp mới có ý nghĩa thống kê**.
 
@@ -173,7 +174,8 @@ Sau chạy: ghi kết quả, quyết định giữ hay bỏ và lý do. Không �
 - **Quy tắc chọn cấu hình xuất phát từ 9 tổ hợp (hệ quả của việc chốt cả nhóm chỉ số):** vì không còn một chỉ số duy nhất để xếp hạng, xếp hạng 9 tổ hợp theo từng chỉ số co-primary trên dev rồi lấy **trung bình hạng** (có trọng số, mặc định bằng nhau); tổ hợp có trung bình hạng thấp nhất được chọn. Chi tiết:
   - **Điểm bằng nhau lấy hạng trung bình.** AU-PRO tính từ bản đồ nhiệt nên, nếu gộp điểm áp dụng sau suy luận như 7.1 giả định, ba cách gộp ở cùng một độ phân giải có cùng AU-PRO; khi đó cách gộp điểm chỉ do các chỉ số mức ảnh (I-AUROC, FNR@FPR) quyết định, còn độ phân giải do cả bốn chỉ số quyết định. Điều này cần xác minh ở P1 **[A]**. FNR@FPR cũng thô nên hay bằng nhau.
   - **Trọng số mặc định bằng nhau theo từng chỉ số** (hai chỉ số khoanh vùng AU-PRO@0.05 và @0.30 cùng hai chỉ số mức ảnh), nên khoanh vùng chiếm một nửa trọng số. Đây là hệ quả của việc chốt "dùng tất cả" ở O1; có thể đổi qua cấu hình (xem dưới) nhưng phải đổi trước khi train.
-  - **Thế nào là "sát nhau":** chênh trung bình hạng **≤ 0,5** (heuristic của ta, chưa có cơ sở thực nghiệm **[A]**). Khi sát nhau, ghi cả hai và chọn tổ hợp rẻ hơn, theo thứ tự độ trễ rồi VRAM.
+  - **Thế nào là "sát nhau":** chênh trung bình hạng **≤ 0,5** (heuristic của ta, chưa có cơ sở thực nghiệm **[A]**). **Tập sát nhau** (`selection.close_set_rule: within_gap_of_best`) gồm mọi tổ hợp có trung bình hạng có trọng số chênh **không quá `selection.close_gap`** so với tổ hợp **tốt nhất** (neo vào tổ hợp tốt nhất, không bắc cầu). Ghi cả tập này, rồi chọn trong tập tổ hợp rẻ nhất, theo thứ tự độ trễ rồi VRAM.
+  - **Phá thế hòa cuối cùng (có tính xác định):** chi phí chỉ phụ thuộc độ phân giải, nên ba cách gộp điểm ở cùng một độ phân giải có chi phí giống hệt nhau và quy tắc chi phí không tách được chúng. Vì vậy thêm bước cuối `selection.final_tiebreak: [mean_rank, aggregation_order]`: (1) trung bình hạng có trọng số thô thấp nhất; (2) thứ tự cách gộp cố định top 1% > top 0,1% > max (thứ tự này là thứ tự các phần tử của danh sách `aggregations` trong file cấu hình).
   - **Báo cáo thêm, không dùng để chọn:** bootstrap lại xếp hạng trên các mẫu dev để cho thấy cấu hình được chọn ổn định đến đâu. Việc này chạy trên CPU từ điểm đã lưu.
 - **Cơ chế file cấu hình cho quy tắc chọn:** mọi tham số của quy tắc trên nằm trong file cấu hình (cùng file với `fpr_targets`), không gắn cứng trong code:
 
@@ -184,6 +186,10 @@ Sau chạy: ghi kết quả, quyết định giữ hay bỏ và lý do. Không �
   | `selection.tie_handling` | `average_rank` | Cách xử lý điểm bằng nhau |
   | `selection.close_gap` | `0.5` | Ngưỡng chênh trung bình hạng để coi là sát nhau |
   | `selection.cost_tiebreak` | độ trễ, VRAM | Thứ tự phá thế hòa theo chi phí |
+  | `selection.close_set_rule` | `within_gap_of_best` | Tập "sát nhau" = mọi tổ hợp trong khoảng `close_gap` so với tổ hợp tốt nhất |
+  | `selection.final_tiebreak` | `[mean_rank, aggregation_order]` | Phá thế hòa cuối khi chi phí cũng bằng nhau; thứ tự cách gộp lấy theo danh sách `aggregations` |
+  | `split.seed` | `42` | Seed chỉ dùng cho việc chia dev/holdout (7.2) |
+  | `recall_by_size.pixel_fpr_targets` | `[0.05, 0.01]` | Các mức FPR mức pixel để chọn ngưỡng pixel cho recall theo kích thước; phần tử đầu là chính (mục 8) |
   | `fpr_targets` | `[0.05]` | Giá trị FPR cho FNR@FPR (O7) |
 
   Quy tắc đóng băng áp dụng cho **toàn bộ** các tham số này: chốt trước khi train, hash cùng cấu hình trong mỗi run, đổi sau khi đã thấy kết quả phải ghi ở mục 14 và không được dùng để chọn lại cấu hình đã chọn. Mỗi run phải ghi lại giá trị thực tế của chúng.
@@ -202,6 +208,8 @@ Sau chạy: ghi kết quả, quyết định giữ hay bỏ và lý do. Không �
 | Recall theo kích thước lỗi | Bỏ sót nhiều ở lỗi cỡ nào | Chia nhóm theo số patch | Phụ (chẩn đoán) |
 | Độ trễ, VRAM, chi phí | Giá phải trả của mỗi cấu hình | Đo mỗi run; dùng làm tiêu chí phá thế hòa | Phụ (chi phí) |
 
+**Định nghĩa "phát hiện được" cho recall theo kích thước:** một vùng lỗi (thành phần liên thông của mask) được coi là phát hiện được khi và chỉ khi **điểm bất thường lớn nhất trong vùng ≥ ngưỡng pixel**. Ngưỡng pixel chính là ngưỡng cho **FPR mức pixel = 5%**, tính **chỉ trên các ảnh TỐT của dev**; báo thêm biến thể chặt hơn ở FPR mức pixel = 1%. Các mức này nằm trong cấu hình (`recall_by_size.pixel_fpr_targets: [0.05, 0.01]`, phần tử đầu là chính) và đóng băng trước khi chấm vòng 0. Đây là FPR **mức pixel**, không phải FPR mức ảnh của O7. Recall theo kích thước vẫn chỉ là chỉ số phụ, chẩn đoán, **không dùng để chọn cấu hình**.
+
 **Chỉ số chính cho vòng 0: đã chốt (O1)**: toàn bộ nhóm "Chính" ở trên, đồng hạng. Cách xếp hạng và chọn xem 7.6. Lưu ý thống kê khi dùng nhiều chỉ số chính: xem 9.1.
 
 ---
@@ -212,6 +220,7 @@ Sau chạy: ghi kết quả, quyết định giữ hay bỏ và lý do. Không �
 - Chưa đặt target định lượng cho đến khi **baseline được tái tạo và chấm trên dev**. Target đặt sau thí nghiệm sơ bộ.
 - Một cải tiến được coi là **có bằng chứng** khi chênh lệch ghép cặp so với baseline có khoảng tin cậy 95% không chứa 0 trên dev (gộp 3 class), và không làm kết quả tệ đi rõ rệt ở class nào. Chênh lệch nằm trong khoảng tin cậy ghi là "chưa có bằng chứng".
 - Chọn giữa các tổ hợp/cải tiến theo quy tắc đã đăng ký trước (7.6 cho vòng 0; đăng ký riêng cho từng vòng kaizen, nêu rõ chỉ số nhắm tới); các chỉ số còn lại báo cáo, không dùng để lách.
+- **Hiệu chuẩn ngưỡng OK / XEM LẠI / NG: định nghĩa và mục tiêu.** Quy tắc quyết định: điểm < `t_review` là OK; `t_review` ≤ điểm < `t_ng` là XEM LẠI; điểm ≥ `t_ng` là NG. **Bỏ sót (miss)** = ảnh lỗi bị quyết định là **OK** (điểm < `t_review`); ảnh lỗi rơi vào XEM LẠI **không** phải bỏ sót vì có người xem. Khóa `ng_miss_rate_target` giữ nguyên tên nhưng ràng buộc tỉ lệ bỏ sót này. Ba mục tiêu do chủ dự án đặt **sau khi baseline được chấm trên dev** và ghi ở mục 14 **trước khi chạy hiệu chuẩn** (chưa đặt giá trị số nào bây giờ): `ng_miss_rate_target` (tỉ lệ bỏ sót tối đa), `good_ng_rate_cap` (tỉ lệ tối đa các ảnh **tốt** của dev bị quyết định NG) và `review_rate_cap` (trần tỉ lệ XEM LẠI, tính **chỉ trên ảnh tốt của dev**, vì dev có ≈ 57% ảnh lỗi nên tỉ lệ trên mọi ảnh không áp dụng được cho dây chuyền ít lỗi; tỉ lệ trên mọi ảnh và chỉ trên ảnh lỗi vẫn được báo cáo để tham khảo). Cách dựng cặp ngưỡng: `t_review` = ngưỡng **cao nhất** có tỉ lệ bỏ sót ≤ `ng_miss_rate_target`; `t_ng` = ngưỡng **thấp nhất** có tỉ lệ ảnh tốt bị NG ≤ `good_ng_rate_cap`; nếu hai ngưỡng cắt nhau thì dải XEM LẠI rỗng và `t_ng = t_review`; sau đó mới kiểm tra `review_rate_cap`, nếu vượt thì kết quả là `infeasible` và nêu rõ ràng buộc nào không đạt (không nới mục tiêu âm thầm). Một mục tiêu được coi là đạt khi tỉ lệ đo được ≤ mục tiêu. Mục tiêu mịn hơn độ phân giải của chỉ số là vô nghĩa: bước nhảy FPR ≈ 2,4% (≈ 41 ảnh tốt dev) và bước nhảy FNR ≈ 1,8% (≈ 55 ảnh lỗi dev). Phân phối ngưỡng được vẽ bằng bootstrap phân tầng **bên trong dev** với seed riêng (không dùng `split.seed`, không chia lại, không chạm holdout); ngưỡng của mỗi mẫu được chấm lại trên toàn dev và ghi rõ là lạc quan.
 - **Nhiều chỉ số chính (hệ quả của O1):** tuyên bố "có bằng chứng" chỉ tính trên (các) chỉ số mà vòng đó đã đăng ký là mục tiêu. Nếu tuyên bố trên nhiều chỉ số cùng lúc, hoặc ghi rõ đã hiệu chỉnh đa so sánh (ví dụ Bonferroni), hoặc ghi rõ chưa hiệu chỉnh. Một chỉ số chính khác tệ đi rõ rệt (CI không chứa 0, theo hướng xấu) phải được nêu cùng kết luận. **[A]**
 
 ### 9.2 MVP hoàn thành khi (Definition of Done)
@@ -232,7 +241,7 @@ Mỗi giai đoạn có cổng ra; chưa gắn công nghệ.
 
 | Giai đoạn | Nội dung | Cổng ra |
 |---|---|---|
-| **P0. Khởi động và kiểm tra dữ liệu** (đầu tuần 1) | Chạy lại script phân tích bản v2; xác nhận ảnh trùng và foreground (ánh xạ class đã xác nhận ở O5); đóng băng file chia dev/holdout; O1, O2, O3, O7 và quy tắc chọn cấu hình (7.6) đã chốt, **còn đóng băng file cấu hình (gồm `fpr_targets` và `selection.*`) trước khi train** | Split đóng băng + hash; báo cáo dữ liệu xác nhận; cấu hình đóng băng + hash |
+| **P0. Khởi động và kiểm tra dữ liệu** (đầu tuần 1) | Chạy lại script phân tích bản v2; xác nhận ảnh trùng và foreground (ánh xạ class đã xác nhận ở O5); đóng băng file chia dev/holdout; O1, O2, O3, O7 và quy tắc chọn cấu hình (7.6) đã chốt, **còn đóng băng file cấu hình (gồm `fpr_targets`, `selection.*` kể cả `close_set_rule` và `final_tiebreak`, `split.seed`, `recall_by_size.pixel_fpr_targets`) trước khi train** | Split đóng băng + hash; báo cáo dữ liệu xác nhận; cấu hình đóng băng + hash |
 | **P1. Baseline và smoke test** (tuần 1) | Tái tạo Dinomaly2 ở 392px; đo VRAM, tốc độ; kiểm tra khả thi 644/1022 | Baseline chạy; số liệu tốc độ; quyết định 1022 hay thay thế |
 | **P2. Vòng 0** (cuối tuần 1 – giữa tuần 2) | 3 lần train × 3 cách gộp điểm; chấm dev; báo cáo 9 tổ hợp | Bảng 9 tổ hợp có khoảng tin cậy; chọn cấu hình xuất phát |
 | **P3. Kaizen** (tuần 2–3) | Tối đa 4 vòng đăng ký trước, ưu tiên từ gap A/B rồi C, D, E | Mỗi vòng: giữ/bỏ có lý do |
@@ -253,7 +262,8 @@ Mỗi giai đoạn có cổng ra; chưa gắn công nghệ.
 
 ## 11. Điều chưa quyết (cố ý để mở)
 
-- **Architecture chi tiết** (cấu trúc module, hợp đồng dữ liệu giữa train, eval, demo): chưa chốt.
+- **Architecture chi tiết** (cấu trúc module): chưa chốt; tài liệu kiến trúc (task 38) gộp lại sau.
+- **Hợp đồng dữ liệu** giữa các task (bản đồ bất thường, file điểm, siêu dữ liệu run, file ngưỡng): **đã chốt phải định nghĩa trước**, một lần, trong `_docs/data-contracts.md` (task 48: quy ước chung; task 47: định dạng file và module đọc/ghi). Xem mục 14.
 - **Backbone** (ViT-S/B/L): chưa chốt; chốt sau smoke test (O4).
 - **GPU cho từng độ phân giải:** chốt sau smoke test (P1).
 
@@ -269,7 +279,7 @@ Mục tiêu dẫn đường của chủ dự án: **dự án phải demo và sho
 | Dữ liệu / split | Modal Volume + `split.json` trong git kèm sha256 | Dataset không vào git (O6) |
 | Dinomaly2 | Git submodule ghim commit + adapter mỏng | Không sửa trực tiếp repo gốc. Chuyển sang fork chỉ khi kaizen cần sửa sâu model |
 | Đánh giá | Module tự viết (numpy/scipy/sklearn) + unit test | Một bộ đánh giá duy nhất (7.5). Đối chiếu chéo AU-PRO với mã tham chiếu một lần |
-| Cấu hình | YAML + dataclass/pydantic | Log toàn bộ vào MLflow. Các giá trị mà protocol đóng băng (độ phân giải, cách gộp điểm, `fpr_targets`, tham số `selection.*` của quy tắc chọn ở 7.6, tỉ lệ chia, seed) đọc từ file này, không gắn cứng trong code |
+| Cấu hình | YAML + dataclass/pydantic | Log toàn bộ vào MLflow. Các giá trị mà protocol đóng băng (độ phân giải, cách gộp điểm, `fpr_targets`, tham số `selection.*` của quy tắc chọn ở 7.6 gồm cả `selection.close_set_rule` và `selection.final_tiebreak`, tỉ lệ chia, `split.seed`, `recall_by_size.pixel_fpr_targets`) đọc từ file này, không gắn cứng trong code |
 | Demo web | **Streamlit, deploy HF Spaces**, hai chế độ: (a) kết quả tính sẵn, (b) **suy luận sống qua endpoint Modal** | Xem 11.2 |
 | GIF README | Script sinh khung hình (Pillow/imageio + gifsicle) | Sinh từ cùng kết quả tính sẵn |
 | Chất lượng | ruff + pytest + pre-commit; CI GitHub Actions chỉ CPU | Không CI chạy GPU |
@@ -335,6 +345,21 @@ Chủ dự án chọn thêm suy luận sống. Đây là phần tốn kém và d
 | 2026-11-23 | **Quy tắc chọn cấu hình (7.6) chốt:** trung bình hạng có trọng số, điểm bằng nhau lấy hạng trung bình, "sát nhau" = chênh ≤ 0,5 hạng rồi chọn rẻ hơn, báo cáo thêm độ ổn định bằng bootstrap. Mọi tham số nằm trong file cấu hình (`selection.*`) và đóng băng cùng `fpr_targets` trước khi train | Quyết định của chủ dự án. Ngưỡng 0,5 và trọng số mặc định bằng nhau là heuristic của ta **[A]**; giả định AU-PRO không đổi theo cách gộp điểm cần xác minh ở P1 |
 | 2026-11-23 | Phiên bản v0.4 | Gộp O2, O3 và quy tắc chọn cấu hình |
 | 2026-11-23 | **O7:** FNR@FPR báo tại **FPR = 5%**, đặt trong file cấu hình (`fpr_targets`) để đổi về sau; đóng băng trước khi train | Quyết định của chủ dự án (bỏ mức 10% ta từng đề xuất). Quy tắc đóng băng là do ta thêm |
+| 2026-11-23 | **Seed chia dữ liệu = 42** (`split.seed`), chỉ dùng cho việc chia dev/holdout; seed huấn luyện là giá trị cấu hình riêng; không thử seed khác, không chia lại sau khi thấy kết quả (7.2) | Quyết định của chủ dự án (owner decision). Việc tách seed huấn luyện khỏi seed chia là do ta đề xuất, chủ dự án chấp nhận |
+| 2026-11-23 | **Quy tắc tập "sát nhau" (7.6):** tập gồm mọi tổ hợp có trung bình hạng chênh ≤ `selection.close_gap` (0,5, vẫn là **[A]**) so với tổ hợp **tốt nhất**, neo vào tổ hợp tốt nhất, không bắc cầu; trong tập chọn tổ hợp rẻ nhất (độ trễ rồi VRAM). Khóa mới `selection.close_set_rule: within_gap_of_best` | Quyết định của chủ dự án (owner decision), chấp nhận đề xuất của ta |
+| 2026-11-23 | **Phá thế hòa cuối (7.6):** chi phí chỉ phụ thuộc độ phân giải nên không tách được ba cách gộp điểm cùng độ phân giải; thêm `selection.final_tiebreak: [mean_rank, aggregation_order]` (hạng trung bình thô thấp nhất, rồi thứ tự top 1% > top 0,1% > max theo danh sách `aggregations`) | Quyết định của chủ dự án (owner decision), chấp nhận đề xuất của ta; lỗ hổng do ta phát hiện |
+| 2026-11-23 | **Định nghĩa "phát hiện được" cho recall theo kích thước (mục 8):** điểm lớn nhất trong vùng ≥ ngưỡng pixel; ngưỡng ứng với FPR mức pixel 5% (chính) và 1% (chặt hơn), tính trên ảnh tốt của dev; khóa `recall_by_size.pixel_fpr_targets: [0.05, 0.01]`, đóng băng trước khi chấm vòng 0; vẫn là chỉ số phụ, không dùng để chọn | Quyết định của chủ dự án (owner decision), chấp nhận đề xuất của ta |
+| 2026-11-23 | **Mục tiêu XEM LẠI / NG (9.1):** không đặt số bây giờ; `ng_miss_rate_target` và `review_rate_cap` do chủ dự án đặt sau khi baseline được chấm trên dev, ghi ở mục 14 trước khi hiệu chuẩn | Quyết định của chủ dự án (owner decision) |
+| 2026-11-23 | **GPU cho phân tích dữ liệu (task 5):** chỉ dùng CPU, bỏ "có thể cần GPU" (khớp 11.1: không có GPU cục bộ dùng được) | Quyết định của chủ dự án (owner decision) |
+| 2026-11-23 | Phiên bản v0.5 | Gộp các quyết định trên |
+| 2026-11-23 | **Định nghĩa "bỏ sót" cho hiệu chuẩn ba trạng thái (9.1):** bỏ sót = ảnh lỗi bị quyết định là **OK** (điểm < `t_review`); ảnh lỗi ở XEM LẠI không phải bỏ sót vì có người xem. Khóa `ng_miss_rate_target` giữ tên, định nghĩa ghi trong docstring và trong issue #27, #45, #46 | Quyết định của chủ dự án (owner decision), chọn cách hiểu B trong hai cách hiểu ta nêu |
+| 2026-11-23 | **Thêm đầu vào thứ ba `good_ng_rate_cap`** (tỉ lệ tối đa ảnh tốt của dev bị NG) và quy tắc dựng cặp ngưỡng: `t_review` = ngưỡng cao nhất có tỉ lệ bỏ sót ≤ `ng_miss_rate_target`; `t_ng` = ngưỡng thấp nhất có tỉ lệ ảnh tốt bị NG ≤ `good_ng_rate_cap`; nếu cắt nhau thì dải XEM LẠI rỗng và `t_ng = t_review`; kiểm `review_rate_cap` sau cùng, vượt thì `infeasible` và nêu ràng buộc không đạt. Cả ba mục tiêu ghi ở mục 14 trước khi hiệu chuẩn | Quyết định của chủ dự án (owner decision). Hai mục tiêu ban đầu không xác định được cặp ngưỡng (phát hiện của ta), đầu vào thứ ba là đề xuất của ta, chủ dự án chấp nhận và viết quy tắc dựng cặp |
+| 2026-11-23 | **Mẫu số của `review_rate_cap` là ảnh TỐT của dev** (dev có ≈ 57% ảnh lỗi nên tỉ lệ trên mọi ảnh không áp dụng được cho dây chuyền ít lỗi); báo thêm tỉ lệ trên mọi ảnh và trên ảnh lỗi để tham khảo | Quyết định của chủ dự án (owner decision) |
+| 2026-11-23 | **Chấp nhận ba giả định hiệu chuẩn:** mục tiêu đạt khi tỉ lệ ≤ mục tiêu, không đạt được thì `infeasible`; "chia lại dev" là bootstrap phân tầng bên trong dev với seed riêng (không dùng `split.seed`); ngưỡng của mẫu được chấm lại trên toàn dev và ghi rõ là lạc quan | Quyết định của chủ dự án (owner decision), chấp nhận giả định của ta |
+| 2026-11-23 | **Tách task hiệu chuẩn:** #27 là hàm hiệu chuẩn (engineer); #45 chạy hiệu chuẩn trên điểm dev của cấu hình chọn ở vòng 0, dừng và bình luận nếu cả ba mục tiêu chưa được ghi ở mục 14; #46 chạy lại nếu một vòng kaizen đổi cấu hình. Ngưỡng cho endpoint (#33) và holdout (#37) lấy từ #45 (hoặc #46) | Quy trình: ta đề xuất, chủ dự án chấp nhận |
+| 2026-11-23 | Phiên bản v0.6 | Gộp các quyết định hiệu chuẩn ba trạng thái |
+| 2026-11-23 | **Hợp đồng dữ liệu định nghĩa trước (mục 11):** phát hiện không task nào định nghĩa định dạng file giữa #21 (ghi điểm, bản đồ) và #22, #28, #29, #30, #33, #45 (đọc). Thêm #48 (chỉ tài liệu: quy ước chung về chiều điểm, nhãn, id ảnh, tên, ý nghĩa `run_id`, khối nguồn gốc) và #47 (định dạng file, mã hóa +∞ của file ngưỡng, bố cục lưu trữ, phiên bản schema, module `contracts.py`, kiểm tra chỉ-dev dùng chung). #48 chặn #9; #47 chặn #21, #22, #27, #28, #30, #31, #33, #37, #45, #46. Mỗi hợp đồng có đúng một task chủ sở hữu (`split.json` #8, cấu hình #3, bảng chỉ số #22, ngưỡng #27). Không đổi giá trị nào của protocol đóng băng | Chủ dự án yêu cầu (owner decision); phạm vi tối thiểu và việc tách #48 khỏi #47 để #9 không phải chờ là đề xuất của ta |
+| 2026-11-23 | Phiên bản v0.7 | Gộp quyết định hợp đồng dữ liệu |
 
 ---
 

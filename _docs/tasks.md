@@ -1,6 +1,6 @@
 # Backlog — HSS-IAD × Dinomaly2
 
-General context: see [plan.md](plan.md) (v0.4). Each task below is small enough for a single working session and stands on its own; wherever a task needs input from elsewhere, its description says what that input is. The numbering is only a suggested order, except that task 1 must come first.
+General context: see [plan.md](plan.md) (v0.7). Each task below is small enough for a single working session and stands on its own; wherever a task needs input from elsewhere, its description says what that input is. The numbering is only a suggested order, except that task 1 must come first, task 48 must come before task 9, and tasks 48 then 47 (data contracts) must come before task 21.
 
 ---
 
@@ -17,17 +17,17 @@ Description: On a Python project that uses `uv` and already has pytest, configur
 ## 3. Write the config-loading and config-hashing module
 Goal: All frozen protocol parameters are read from a type-checked YAML file, and a function returns a stable hash of the configuration.
 
-Description: Use pydantic to define a schema containing: the list of resolutions (392/644/1022), the pixel-score aggregation methods (top 1%, top 0.1%, max), `fpr_targets` (default `[0.05]`), the dev/holdout split ratio (60/40), the seed, and the `selection.*` group (`metrics`, `weights`, `tie_handling`, `close_gap` = 0.5, `cost_tiebreak`). Write a function that computes the sha256 of the normalized configuration (same content gives the same hash, regardless of key order), with unit tests for loading valid input, rejecting invalid values, and hash stability.
+Description: Use pydantic to define a schema containing: the list of resolutions (392/644/1022), the pixel-score aggregation methods (top 1%, top 0.1%, max), `fpr_targets` (default `[0.05]`), the dev/holdout split ratio (60/40), `split.seed` (used only for the split; training seeds are separate config values), the `selection.*` group (`metrics`, `weights`, `tie_handling`, `close_gap` = 0.5, `cost_tiebreak`, `close_set_rule`, `final_tiebreak`), and `recall_by_size.pixel_fpr_targets` (default `[0.05, 0.01]`). Write a function that computes the sha256 of the normalized configuration (same content gives the same hash, regardless of key order, and line endings are normalized so CRLF and LF give the same hash), with unit tests for loading valid input, rejecting invalid values, and hash stability.
 
 ## 4. Freeze the round-0 config file
 Goal: A config file is committed together with its hash, recorded as the frozen state before training.
 
-Description: Fill the YAML file with exactly the values plan.md fixed in sections 7.1, 7.6 and O7, compute its sha256, and store the hash in a separate file next to the config. Add a test that fails when the config content no longer matches the recorded hash, so any later change has to go through the decision log (section 14 of the plan). If the config schema does not exist yet, only create the YAML file and a test that compares a raw sha256.
+Description: Fill the YAML file with exactly the values plan.md fixed in sections 7.1, 7.2, 7.6, 8 and O7 (including `split.seed: 42`, `selection.close_set_rule`, `selection.final_tiebreak` and `recall_by_size.pixel_fpr_targets: [0.05, 0.01]`), compute its sha256, and store the hash in a separate file next to the config. Add a test that fails when the config content no longer matches the recorded hash, so any later change has to go through the decision log (section 14 of the plan); the test must not depend on Windows/Linux line endings. If the config schema does not exist yet, only create the YAML file and a test that compares a raw sha256 of the content after normalizing CRLF/LF.
 
 ## 5. Re-run the Casting data analysis (v2)
 Goal: A reproducible statistics report for the Casting 1–3 data, replacing table 4.3 of the plan, which came from the v1 script.
 
-Description: Write a local script (may need a GPU) that walks `HSS-IAD/Casting_class1..3`, counts train / test-good / test-defective images, pairs masks with defective images, and computes the median defect area, the median number of defect regions, the largest defect region expressed in 14px patches at 392/644/1022px, and the mean brightness of train versus test-good images. Write the results to `summary.json` and `report.md`, stating clearly which numbers differ from table 4.3 in the plan.
+Description: Write a local script (CPU only) that walks `HSS-IAD/Casting_class1..3`, counts train / test-good / test-defective images, pairs masks with defective images, and computes the median defect area, the median number of defect regions, the largest defect region expressed in 14px patches at 392/644/1022px, and the mean brightness of train versus test-good images. Write the results to `summary.json` and `report.md`, stating clearly which numbers differ from table 4.3 in the plan.
 
 ## 6. Check for duplicate and near-duplicate images between train and test
 Goal: Know exactly which test images are duplicates or near-duplicates of train images or of other test images.
@@ -42,12 +42,12 @@ Description: Count images per subdirectory and file type (real image, mask, fore
 ## 8. Create and freeze the dev/holdout split file
 Goal: A stratified, reproducible `split.json` with its hash. A standard library may be needed.
 
-Description: From the official test images of Casting 1–3, split 60% dev / 40% holdout stratified by class × (good/defective) with a fixed seed, put near-duplicate groups (if a group-list file is available) on the same side, and write `split.json` together with its sha256. Write tests checking the proportion of each stratum, no overlap, that the union covers the whole test set, and that re-running with the same seed gives the same hash.
+Description: From the official test images of Casting 1–3, split 60% dev / 40% holdout stratified by class × (good/defective) with the seed `split.seed` read from the config, put near-duplicate groups (if a group-list file is available) on the same side, and write `split.json` together with its sha256. Write tests checking the proportion of each stratum, no overlap, that the union covers the whole test set, and that re-running with the same seed gives the same hash. This task owns the exact image-id string (relative path, forward slashes) and the names `dev`, `holdout`, `Casting_class1..3`, which task 48 records.
 
 ## 9. Write the image-level metrics module: I-AUROC and FNR at fixed FPR
 Goal: Two image-level metric functions with unit tests, shared by every model. A standard library may be needed.
 
-Description: From an array of image-level anomaly scores and binary labels (1 = defective), compute I-AUROC and the FNR at each FPR value in `fpr_targets`, handling tied scores and the case where the target FPR cannot be hit exactly (state the threshold convention in the docstring). Write tests with known answers: perfect separation, reversed, random guessing, and a few small hand-computed cases.
+Description: From an array of image-level anomaly scores and binary labels (1 = defective), compute I-AUROC and the FNR at each FPR value in `fpr_targets`, handling tied scores and the case where the target FPR cannot be hit exactly (state the threshold convention in the docstring). Write tests with known answers: perfect separation, reversed, random guessing, and a few small hand-computed cases. Follows the shared conventions written in task 48 (score direction, labels).
 
 ## 10. Write the AU-PRO module at thresholds 0.05 and 0.30
 Goal: A verified AU-PRO function (pixel-level FPR-limited) at @0.05 and @0.30. A standard library may be needed.
@@ -57,7 +57,7 @@ Description: From anomaly maps and binary masks, compute PRO (fraction of each d
 ## 11. Write the secondary metrics module: P-AP and recall by defect size
 Goal: A P-AP function and a function that computes recall by defect-size group (in patches), both tested. A standard library may be needed.
 
-Description: P-AP is the average precision over all pixels of all images; recall by size assigns each connected defect region to a group by its number of 14px patches (for example <1, 1–2, 2–4, ≥4) and reports the fraction of regions detected at a given threshold. The function takes the image size and patch size as parameters so it works at every resolution.
+Description: P-AP is the average precision over all pixels of all images; recall by size assigns each connected defect region to a group by its number of 14px patches (for example <1, 1–2, 2–4, ≥4) and reports the fraction of regions detected at a given threshold. A region counts as detected iff the maximum anomaly score inside the region is >= the pixel threshold. The primary pixel threshold is the one giving 5% pixel-FPR, computed on the dev GOOD images only (stated in the docstring as pixel-level FPR, not the image-level FPR of O7); a stricter variant at 1% pixel-FPR is reported next to it. The levels come from `recall_by_size.pixel_fpr_targets: [0.05, 0.01]` in the config (first = primary), frozen before round-0 scoring. This stays a secondary/diagnostic metric, never used for selection. The function takes the image size and patch size as parameters so it works at every resolution.
 
 ## 12. Write the bootstrap and paired-comparison module
 Goal: A function that gives the 95% confidence interval of a metric and of the paired difference between two configurations on the same image set. A standard library may be needed.
@@ -67,7 +67,7 @@ Description: Take the scores of two configurations on the same list of images an
 ## 13. Write the mean-rank configuration selection module
 Goal: From the metrics table of the 9 combinations, a function returns the selected configuration exactly as the frozen rule in plan 7.6 prescribes.
 
-Description: Rank the combinations on each metric in `selection.metrics`, resolve ties with the average rank, take the weighted mean rank, and when two combinations differ by ≤ `close_gap` choose the cheaper one by latency, then VRAM. Add a mode that bootstraps the ranking over dev samples to report how often each combination is selected; test with a small hand-computed table that includes a tie case and a close-call case.
+Description: Rank the combinations on each metric in `selection.metrics`, resolve ties with the average rank, take the weighted mean rank, and form the close set (`selection.close_set_rule: within_gap_of_best`): every combination whose weighted mean rank is within `close_gap` of the BEST combination (anchored to the best, no chaining). Within the close set choose the cheapest by latency, then VRAM. Cost depends only on resolution, so the three aggregations at one resolution cost the same; a final deterministic tiebreak (`selection.final_tiebreak: [mean_rank, aggregation_order]`) applies: (1) lowest raw weighted mean rank, then (2) fixed aggregation order top 1% > top 0.1% > max, taken from the order of the `aggregations` list in the config. Add a mode that bootstraps the ranking over dev samples to report how often each combination is selected; test with a small hand-computed table that includes a tie case, a close-call case, and a case where the cost tiebreak is itself tied.
 
 ## 14. Prepare the Modal account and put the data on a Volume
 Goal: The Casting 1–3 data sits on a Modal Volume and a small GPU job runs.
@@ -82,7 +82,7 @@ Description: Add `guojiajeremy/Dinomaly2` as a git submodule pinned to a specifi
 ## 16. Write the Casting data-loading class driven by split.json
 Goal: A PyTorch dataset that returns image, mask, label and image id for the train, dev and holdout sets at a configurable resolution.
 
-Description: Read Casting images and their masks, resize both image and mask to the requested resolution (392/644/1022), and filter by the split in `split.json` (train is all good images of the train set; dev/holdout are parts of the test set). Test with small synthetic images on CPU: correct count per set, all-zero masks for good images, and masks of defective images still having positive pixels after downscaling.
+Description: Read Casting images and their masks, resize both image and mask to the requested resolution (392/644/1022), and filter by the split in `split.json` (train is all good images of the train set; dev/holdout are parts of the test set). Test with small synthetic images on CPU: correct count per set, all-zero masks for good images, and masks of defective images still having positive pixels after downscaling. Follows task 48 for image-id and class/subset names; this loader is the only place that opens holdout images (explicit flag, access log), while the task 47 dev-only check covers per-image result files.
 
 ## 17. Baseline smoke test at 392px: short training, measure VRAM and speed
 Goal: Confirm that Dinomaly2 trains and runs inference at 392px on Modal, and know the VRAM and speed.
@@ -107,12 +107,12 @@ Description: Run the training job on Modal with the frozen config, log the run t
 ## 21. Inference that saves scores and heatmaps for one checkpoint
 Goal: From one checkpoint and one resolution, produce the image-score file and heatmaps for every dev image, for all three score-aggregation methods.
 
-Description: Run inference once on dev images only (never touch the holdout), save the raw heatmaps and the image-level scores under top 1%, top 0.1% and max, plus latency and VRAM. Because score aggregation is applied after inference, the three methods share one heatmap; write a small test confirming that AU-PRO does not change with the aggregation method, an assumption the plan needs verified.
+Description: Run inference once on dev images only (never touch the holdout), save the raw heatmaps and the image-level scores under top 1%, top 0.1% and max, plus latency and VRAM, all through the file formats and writers of task 47 (no format is chosen here). Because score aggregation is applied after inference, the three methods share one heatmap; write a small test confirming that AU-PRO does not change with the aggregation method, an assumption the plan needs verified.
 
 ## 22. Score and report one cell of the 9-combination table
 Goal: One command takes the score file of one (resolution, aggregation) pair and produces the metric set with confidence intervals.
 
-Description: Use the metric and bootstrap modules to compute I-AUROC, AU-PRO@0.05/@0.30, FNR@FPR, plus P-AP and recall by size on dev, pooled over the 3 classes and per class, with 95% confidence intervals. Log the results to MLflow and export a one-row-per-metric table so the aggregation step can stitch them together.
+Description: Read the score and heatmap files through the task 47 readers, and use the metric and bootstrap modules to compute I-AUROC, AU-PRO@0.05/@0.30, FNR@FPR, plus P-AP and recall by size on dev, pooled over the 3 classes and per class, with 95% confidence intervals. Recall by size uses the task 11 definition and both pixel-FPR thresholds from `recall_by_size.pixel_fpr_targets` (5% primary, 1% stricter). Log the results to MLflow and export a one-row-per-metric table so the aggregation step can stitch them together.
 
 ## 23. Train the round-0 models at 644px and 1022px
 Goal: Checkpoints and dev score files for the other two round-0 resolutions.
@@ -134,30 +134,30 @@ Goal: One registered kaizen round has been run and has a keep-or-drop conclusion
 
 Description: Take a complete registration (hypothesis, criteria, evaluation method), run the corresponding change on dev, compare paired against the baseline with the bootstrap module, and state the confidence interval on the target metric and whether any other primary metric got worse. This task repeats for at most 4 rounds, each round assigned separately.
 
-## 27. Calibrate the three-state thresholds OK / REVIEW / NG
-Goal: A function and a report that choose two shared thresholds for the 3 classes with confidence intervals.
+## 27. Calibrate the three-state thresholds OK / REVIEW / NG (the calibration function)
+Goal: A function that chooses two shared thresholds for the 3 classes from image-level dev scores, plus the data for the miss-rate versus REVIEW-rate curve and a resampling mode that shows the distribution of the thresholds.
 
-Description: From the image-level dev scores of one configuration, find the pair of thresholds such that the miss rate at the NG level and the REVIEW rate fall within target, and plot the miss-rate versus REVIEW-rate curve. Repeat over many re-splits of dev to show the distribution of the thresholds, and state plainly that the confidence interval is wide because there are only about 41 good images.
+Description: Inputs are image-level dev scores, labels and three explicit targets, set by the owner only after the baseline is scored on dev and logged in plan §14 before calibration runs: `ng_miss_rate_target`, `good_ng_rate_cap` and `review_rate_cap`. A **miss** is a defective image decided OK (score < `t_review`); a defective image decided REVIEW is not a miss. `review_rate_cap` is measured on GOOD dev images only (the all-images and defective-only rates are reported as information). Pair construction: `t_review` = the highest threshold with miss rate <= `ng_miss_rate_target`; `t_ng` = the lowest threshold with good-NG rate <= `good_ng_rate_cap`; if the two thresholds cross, the REVIEW band is empty and `t_ng = t_review`; the review cap is checked afterwards and, if it fails, the result is `infeasible` and says which constraint failed. The resampling mode is a stratified bootstrap inside dev with its own seed (never `split.seed`, never a re-split, never the holdout); resampled thresholds are scored on full dev and labelled optimistic. The thresholds file carries the provenance block and the +infinity encoding defined in task 47, and the dev-only check comes from task 47. Running this on real scores is task 45.
 
 ## 28. Genba tool: comparison image grid for the wrong cases
 Goal: One command generates an image page for each missed and false-alarm case, with a place to attach a cause label.
 
-Description: From the score file and the chosen thresholds, list the missed and false-alarm cases on dev, and for each case output the original image, label mask, heatmap and score side by side, plus a label file (CSV or JSON) for filling in a 5-Why cause. Add a command that computes the share of cases that have a cause label and a comparison image (goal O3 of the plan).
+Description: From the score file (read through the task 47 readers) and the chosen thresholds, list the missed and false-alarm cases on dev, and for each case output the original image, label mask, heatmap and score side by side, plus a label file (CSV or JSON) for filling in a 5-Why cause. Add a command that computes the share of cases that have a cause label and a comparison image (goal O3 of the plan).
 
 ## 29. Export MLflow results to JSON/CSV for the public page
 Goal: A script turns the runs in MLflow into static JSON/CSV files without running an MLflow server.
 
-Description: Read the MLflow directory synced to the local machine and export the 9-combination table, the kaizen rounds, and the per-run information (config, hashes, cost) into static data files with a clear structure. Include a test that reads these files back from a small sample MLflow directory and checks that all fields are present.
+Description: Read the MLflow directory synced to the local machine and export the 9-combination table, the kaizen rounds, and the per-run information (config, hashes, cost) into static data files with a clear structure, spelling run-id, resolution, aggregation and the config/split hashes exactly as in the task 47 provenance block. Include a test that reads these files back from a small sample MLflow directory and checks that all fields are present.
 
 ## 30. Build the Streamlit app in precomputed-results mode
 Goal: An app that runs locally and lets users view real images, heatmaps, scores and decisions.
 
-Description: A page that selects a dev image (or a holdout image once it is permitted) and shows the original image, label mask, heatmap from the precomputed file, the score, and the OK / REVIEW / NG decision from the calibrated thresholds, together with the dataset attribution. The input is heatmap/score files whose structure the implementer defines and documents in the app README (fake data can be used to build it first); neither Modal nor a GPU is needed.
+Description: A page that selects a dev image (or a holdout image once it is permitted) and shows the original image, label mask, heatmap from the precomputed file, the score, and the OK / REVIEW / NG decision from the calibrated thresholds, together with the dataset attribution. The input is the heatmap, score, run-metadata and thresholds files defined by the task 47 contract (the app defines no second format; fake data written with the task 47 writers can be used to build it first); neither Modal nor a GPU is needed.
 
 ## 31. Add a threshold slider and a production-line simulation to the app
 Goal: Viewers drag the thresholds and see decisions and miss/false-alarm rates recompute instantly; there is a mode that plays images in a seeded order.
 
-Description: On the precomputed-mode Streamlit app, add a slider for the two thresholds that recomputes from the existing scores, and a production-line simulation page that plays test images in a seeded order with running OK / REVIEW / NG counts. Only precomputed data is needed; no real conveyor belt.
+Description: On the precomputed-mode Streamlit app, add a slider for the two thresholds that recomputes from the existing scores, and a production-line simulation page that plays test images in a seeded order with running OK / REVIEW / NG counts. Only precomputed data is needed; no real conveyor belt. Reads thresholds and scores through the task 47 readers and defines no second format; also blocked by task 47.
 
 ## 32. Build the static results page in the app
 Goal: The app has a page showing the 9-combination table, the kaizen rounds and the run information from static JSON/CSV files.
@@ -167,7 +167,7 @@ Description: Read the JSON/CSV files exported from MLflow and display the 9-comb
 ## 33. Build the live-inference endpoint on Modal
 Goal: A Modal endpoint that takes an image and returns the heatmap, score and decision from a checkpoint pinned to a run-id.
 
-Description: Write a Modal service that loads a trained checkpoint (pinned run-id and calibrated resolution), accepts an uploaded image, and returns the heatmap, image-level score and decision; it scales to zero when idle, limits upload size and image dimensions and concurrency, and neither stores images nor writes them to logs. Measure and record cold and warm latency (RQ4).
+Description: Write a Modal service that loads a trained checkpoint (pinned run-id and calibrated resolution), accepts an uploaded image, and returns the heatmap, image-level score and decision; it checks that the thresholds file and run metadata (task 47 provenance block) match the checkpoint; it scales to zero when idle, limits upload size and image dimensions and concurrency, and neither stores images nor writes them to logs. Measure and record cold and warm latency (RQ4).
 
 ## 34. Integrate live mode into the app with fallback and warnings
 Goal: The app calls the endpoint when it is ready and keeps working normally when the endpoint is down.
@@ -187,7 +187,7 @@ Description: Use Pillow/imageio and gifsicle to assemble frames of the original 
 ## 37. Open the holdout once and score the whole test set for comparison with the paper
 Goal: The final holdout result, reported with the right statistical caveats, and a reference comparison table against the paper.
 
-Description: With the final frozen configuration, run inference on the holdout exactly once (record and count the number of times it is opened), and report the metrics with wide confidence intervals and the 95% upper bound of the miss rate per 7.3. Then score the entire official test set once to compare with the paper's numbers, stating clearly that these are reference numbers and not used for selection.
+Description: With the final frozen configuration, run inference on the holdout exactly once (record and count the number of times it is opened), and report the metrics with wide confidence intervals and the 95% upper bound of the miss rate per 7.3. Then score the entire official test set once to compare with the paper's numbers, stating clearly that these are reference numbers and not used for selection. The thresholds file comes from task 45/46 and is read through the task 47 readers; holdout result files carry the task 47 provenance block and a visible `holdout` flag; also blocked by task 47.
 
 ## 38. Write the architecture, methodology and results documentation
 Goal: A set of documents sufficient for an outsider to understand and reproduce the results.
@@ -198,3 +198,23 @@ Description: Write the architecture document (module structure, the data contrac
 Goal: Someone who did not take part in the project can reproduce the main results from the documentation alone.
 
 Description: Give the documentation to a person (or a clean session without context) and have them install, run the tests, and rebuild at least one cell of the round-0 table from the score files or a checkpoint. Record every place they got stuck and fix the documentation until it runs smoothly.
+
+## 45. Run threshold calibration on the round-0 dev scores
+Goal: The calibration of task 27 is run on the dev scores of the configuration chosen in round 0, with the curve, the threshold distribution and a plain statement that the confidence interval is wide because there are only about 41 good dev images.
+
+Description: CPU only (GPU budget 0). Blocked by task 27, by the round-0 selection (task 24) and by the owner logging all three targets (`ng_miss_rate_target`, `good_ng_rate_cap`, `review_rate_cap`) in plan §14; it must stop and comment if any is missing. Reads the dev scores through the task 47 readers. Produces the thresholds file (task 27 schema with the task 47 provenance block) bound to the run-id and resolution, the curve (miss rate versus REVIEW rate on good dev images), and the resampled distribution of both thresholds. The thresholds for the endpoint (task 33) and the holdout run (task 37) come from here.
+
+## 46. Re-run threshold calibration if a kaizen round changes the configuration
+Goal: The thresholds belong to the final configuration that the app, the endpoint and the holdout run use.
+
+Description: CPU only. Blocked by task 45 and the last kaizen round run. Same stop condition and procedure as task 45; compares the new thresholds with the round-0 ones and marks the older file superseded. Uses the same file formats as task 45 (scores read through the task 47 readers, thresholds file with the task 47 provenance block); the superseded file keeps its content and is only marked; also blocked by task 47.
+
+## 47. Define data contracts for files shared between tasks
+Goal: One document and a small tested module fix the files that cross task boundaries, so the tasks that write and read them agree without guessing.
+
+Description: Extend `_docs/data-contracts.md` (started in task 48) with the provenance block (`schema_version`, `run_id`, `resolution`, `aggregation`, `config_hash`, `split_hash`), the anomaly maps, the score file and the run metadata (all written by task 21), the provenance and +infinity encoding of the thresholds file (schema owned by task 27), an index of contracts owned by other tasks, the storage layout on the Modal Volume and the local mirror, and the versioning rule. Add `src/project1/contracts.py` with pydantic models, writers and readers that fail with the file and field named, and a shared `assert_dev_only` check so no task re-implements the holdout refusal. Tests are CPU-only on synthetic data. Blocked by task 48; blocks tasks 21, 22, 27, 28, 30, 33 and 45. Role: engineer. This is the exception to "document contracts as they appear" in `CLAUDE.md`.
+
+## 48. Write the shared conventions section of the data contracts
+Goal: The conventions every score-handling task must follow are written down once, so metric code and everything after it agree.
+
+Description: Create `_docs/data-contracts.md` with a "Shared conventions" section: score direction (higher = more anomalous), labels (1 = defective), `score >= threshold` decisions, image id (the `split.json` relative path, owned by task 8), exact class, subset and aggregation names, `run_id` meaning, the provenance field names, and the dev-only rule. Document only, no code; list any conflict with tasks 8, 9, 16 and 27 instead of resolving it silently. Blocks task 9 and task 47. Role: engineer.

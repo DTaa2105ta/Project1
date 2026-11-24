@@ -1,5 +1,5 @@
 HSS-IAD/
-
+/_docs/
 
 analyze_hssiad.py
 
@@ -15,3 +15,6 @@ __pycache__/
 mlruns/
 tmp/
 .mypy_cache/
+
+
+CLAUDE.md

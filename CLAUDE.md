@@ -43,7 +43,8 @@ If code, tasks and plan disagree, **the plan wins**. Never silently resolve a co
 - MLflow on a Modal Volume, synced locally (`modal volume get`) for `mlflow ui`. Public results are **static JSON/CSV** rendered in the Streamlit app. Never expose an MLflow server publicly.
 - Config: YAML + pydantic. Quality: ruff, pytest, pre-commit, GitHub Actions.
 - Demo: Streamlit on HF Spaces. **Precomputed mode is the base; live Modal inference is an add-on** and the app must degrade gracefully (endpoint off, no credit, cold start). Live endpoint pins a run-id, scales to zero, limits upload size/rate, never stores or logs uploaded images, and the UI warns that out-of-distribution images are meaningless.
-- Architecture (module layout, data contracts) is **not decided yet**; do not invent a large structure up front. Keep modules small and document contracts as they appear (task 38 consolidates).
+- Module layout is **not decided yet**; do not invent a large structure up front. Keep modules small (task 38 consolidates the architecture).
+- **Data contracts are the exception:** files that cross task boundaries (anomaly maps, score files, run metadata, thresholds file) are defined once in `_docs/data-contracts.md` (tasks 47, 48) and read/written only through `src/project1/contracts.py`. Do not invent a format in your own task; if a contract is missing or wrong, comment on the owning issue.
 
 ## Data and licensing
 
@@ -61,6 +62,8 @@ uv sync
 uv run pytest
 # After task 2:
 uv run ruff check . && uv run ruff format --check .
+uv run pre-commit install   # once per clone; hooks run ruff lint + format
+uv run pre-commit run --all-files
 ```
 
 Do not install PyTorch or other DL libraries in task 1. Network for package installs may be restricted in some sandboxes; if an install is refused, say so rather than working around it.
@@ -74,3 +77,7 @@ Do not install PyTorch or other DL libraries in task 1. Network for package inst
 - If a requirement is ambiguous or the plan seems wrong, **ask or flag it**; do not guess and proceed silently.
 - Commit messages and code in English; all discussion, code and edits in English; `plan.md` stays Vietnamese. Terms: *kaizen* = pre-registered improvement round, *genba* = inspecting actual failure cases.
 - Final reply for a task: what was done, what was verified, any plan deviations or open questions. No step-by-step recap.
+
+## Documents
+
+- `_docs/process.md` - how work is organized
