@@ -65,6 +65,8 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check .
 uv run pre-commit install   # once per clone; hooks run ruff lint + format
 uv run pre-commit run --all-files
+# After task 4 (frozen round-0 config guard; fails if configs/round0.yaml stops matching configs/round0.sha256):
+uv run pytest tests/test_frozen_config.py
 ```
 
 Run tests from the repo root with `uv run pytest`. The pytest temp dir is `.pytest_tmp` (set in pyproject, inside the repo, wiped on every run). Do not run tests or the agent from an elevated (admin) shell.
