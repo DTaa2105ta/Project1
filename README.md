@@ -57,3 +57,9 @@ uv run python -m project1.casting_stats --data HSS-IAD --out reports/casting_sta
 Rewrites `reports/casting_stats/summary.json` (byte-identical across runs) and `report.md`
 (definitions, plan 4.3 comparison, unchecked claims, data issues). Both hold aggregates only and
 are committed; the dataset is not.
+
+## Count discrepancies (task #7)
+
+Report on the 12,075 vs 8,580 image count and the class3 foreground gap (95 vs 341):
+[reports/discrepancies/report.md](reports/discrepancies/report.md). Reproduce with
+`uv run python -m project1.count_discrepancies --data HSS-IAD --out reports/discrepancies`.
