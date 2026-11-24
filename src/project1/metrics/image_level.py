@@ -48,12 +48,13 @@ def fnr_at_fpr(scores: object, labels: object, fpr_target: float) -> FnrAtFpr:
     """False-negative rate of the images at the operating point for ``fpr_target``.
 
     Convention (defined once in :mod:`project1.metrics.operating_point`): an image is predicted
-    defective when ``score >= threshold``. The threshold is built from the good images only and
-    is the one giving the **largest achievable FPR that does not exceed** ``fpr_target``; tied
-    scores always flip together, so a threshold never splits a tie. When the target cannot be
-    hit exactly (10 good images, target 0.05: FPR steps are 0.1, so FPR 0 is used) the
-    conservative point is returned and ``fpr`` is below the target. A target of 0 flags no good
-    image.
+    defective when ``score >= threshold``. The achieved FPR is the **largest achievable FPR that
+    does not exceed** ``fpr_target``; tied scores always flip together, so a threshold never
+    splits a tie. Of the thresholds with that FPR the lowest is used, so the result is the ROC
+    curve (``sklearn.metrics.roc_curve``) at the achieved FPR: ``FNR = 1 - TPR``, consistent
+    with :func:`i_auroc`. When the target cannot be hit exactly (10 good images, target 0.05:
+    FPR steps are 0.1, so FPR 0 is used) the conservative point is returned and ``fpr`` is below
+    the target. A target of 0 flags no good image; a target of 1 flags every image.
 
     ``FNR = (defective images with score < threshold) / (defective images)``.
     Returns :class:`FnrAtFpr` (``fnr``, achieved ``fpr``, ``threshold``). Raises ``ValueError``
@@ -61,7 +62,7 @@ def fnr_at_fpr(scores: object, labels: object, fpr_target: float) -> FnrAtFpr:
     """
     target = check_rate(fpr_target, "fpr_target")
     s, y = check_scores_labels(scores, labels)
-    point = threshold_at_fpr(s[y == 0], target)
     defective = s[y == 1]
+    point = threshold_at_fpr(s[y == 0], target, other_scores=defective)
     fnr = float(np.count_nonzero(defective < point.threshold)) / defective.size
     return FnrAtFpr(fnr=fnr, fpr=point.fpr, threshold=point.threshold)

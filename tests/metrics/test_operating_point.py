@@ -87,3 +87,29 @@ def test_invalid_target(target):
 def test_invalid_good_scores(bad):
     with pytest.raises(ValueError, match="good_scores"):
         threshold_at_fpr(bad, 0.5)
+
+
+def test_other_scores_lower_the_threshold_but_not_the_fpr():
+    # goods [1, 2, 3], target 1/3: the top good (3) is flagged, FPR 1/3. With a defective at 2.5
+    # the lowest threshold with that FPR is 2.5 (the smallest observed score above good 2).
+    assert threshold_at_fpr([1.0, 2.0, 3.0], 1 / 3) == OperatingPoint(3.0, 1 / 3)
+    assert threshold_at_fpr([1.0, 2.0, 3.0], 1 / 3, other_scores=[2.5, 0.1]) == OperatingPoint(
+        2.5, 1 / 3
+    )
+
+
+def test_other_scores_at_fpr_zero_and_one():
+    # FPR 0: smallest observed score above the highest good (3) is the defective at 3.5.
+    assert threshold_at_fpr([1.0, 2.0, 3.0], 0.0, other_scores=[3.5, 9.0]) == OperatingPoint(
+        3.5, 0.0
+    )
+    # FPR 0 with every defective below the goods: nothing can be flagged -> next float above 3.
+    point = threshold_at_fpr([1.0, 2.0, 3.0], 0.0, other_scores=[0.5])
+    assert point == OperatingPoint(float(np.nextafter(3.0, np.inf)), 0.0)
+    # FPR 1: everything flagged, threshold is the lowest observed score.
+    assert threshold_at_fpr([1.0, 2.0, 3.0], 1.0, other_scores=[0.5]) == OperatingPoint(0.5, 1.0)
+
+
+def test_invalid_other_scores():
+    with pytest.raises(ValueError, match="other_scores"):
+        threshold_at_fpr([1.0, 2.0], 0.5, other_scores=[float("nan")])
