@@ -10,6 +10,7 @@ dependencies = [
     "pillow>=13.0.0",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.4",
+    "scikit-learn>=1.9.1",
     "scipy>=1.18.1",
 ]
 
