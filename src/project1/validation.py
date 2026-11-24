@@ -86,3 +86,70 @@ def check_rate(value: object, name: str) -> float:
     if not 0.0 <= rate <= 1.0:  # False for NaN too
         raise ValueError(f"{name} must be in [0, 1], got {rate}")
     return rate
+
+
+def check_positive_rate(value: object, name: str) -> float:
+    """Return ``value`` as a float in (0, 1]; ``ValueError`` naming ``name`` otherwise.
+
+    Used for limits where 0 is meaningless (an AU-PRO FPR limit). NaN, booleans and non-numbers
+    are rejected.
+    """
+    if isinstance(value, bool) or not isinstance(value, int | float | np.integer | np.floating):
+        raise ValueError(f"{name} must be a number in (0, 1], got {value!r}")
+    rate = float(value)
+    if not 0.0 < rate <= 1.0:  # False for NaN too
+        raise ValueError(f"{name} must be in (0, 1], got {rate}")
+    return rate
+
+
+def check_maps_and_masks(
+    anomaly_maps: object,
+    masks: object,
+    maps_name: str = "anomaly_maps",
+    masks_name: str = "masks",
+) -> tuple[np.ndarray, np.ndarray]:
+    """Validate a stack of anomaly maps with its stack of masks; return ``(maps, bool masks)``.
+
+    Both are ``(N, H, W)`` with the same shape, ``N, H, W >= 1``; ``H`` and ``W`` are free (the
+    stack works at any resolution). Maps are numeric and finite (higher = more anomalous); their
+    dtype is kept (a float below 32 bits is widened to float32) so a large stack is not copied
+    to float64. Masks hold only 0 and 1 (booleans accepted); ``True`` = defect. Whether the masks
+    contain a defect pixel is not checked here: that depends on the metric.
+
+    Raises ``ValueError`` naming the argument for non-numeric input, a shape other than 3-D,
+    mismatched shapes, an empty stack, NaN/inf in a map, or a mask value other than 0 and 1.
+    """
+    maps = _as_numeric_stack(anomaly_maps, maps_name)
+    if maps.dtype.kind == "f":
+        if maps.dtype.itemsize < 4:
+            maps = maps.astype(np.float32)
+        if not np.isfinite(maps).all():
+            raise ValueError(f"{maps_name} must be finite (found NaN or inf)")
+    raw = _as_numeric_stack(masks, masks_name, allow_bool=True)
+    if raw.shape != maps.shape:
+        raise ValueError(
+            f"{maps_name} and {masks_name} must have the same shape, "
+            f"got {maps.shape} and {raw.shape}"
+        )
+    if raw.dtype.kind == "b":
+        return maps, raw
+    binary = raw == 1
+    if not (binary | (raw == 0)).all():  # also False for NaN
+        raise ValueError(f"{masks_name} must contain only 0 (background) and 1 (defect)")
+    return maps, binary
+
+
+def _as_numeric_stack(values: object, name: str, allow_bool: bool = False) -> np.ndarray:
+    """Return ``values`` as a non-empty 3-D numeric array, or raise ``ValueError``."""
+    try:
+        arr = np.asarray(values)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a numeric array, got {type(values).__name__}") from exc
+    kinds = "biuf" if allow_bool else "iuf"
+    if arr.dtype.kind not in kinds:
+        raise ValueError(f"{name} must be numeric (dtype {arr.dtype} is not)")
+    if arr.ndim != 3:
+        raise ValueError(f"{name} must be a 3-D array (N, H, W), got shape {arr.shape}")
+    if arr.size == 0:
+        raise ValueError(f"{name} must not be empty, got shape {arr.shape}")
+    return arr
