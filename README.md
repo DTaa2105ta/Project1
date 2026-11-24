@@ -45,3 +45,15 @@ The hash is over the validated configuration (sorted keys, schema defaults fille
 file bytes, so comments, key order and line endings do not change it. The normalization rule and
 supported values are documented in the `project1/config.py` docstring. The real frozen values are
 filled in by task #4; `tests/fixtures/config_example.yaml` is a test-only example.
+
+## Casting data statistics (task #5)
+
+CPU-only image statistics for `HSS-IAD/Casting_class1..3`. Replaces plan 4.3 (v1 script).
+
+```bash
+uv run python -m project1.casting_stats --data HSS-IAD --out reports/casting_stats
+```
+
+Rewrites `reports/casting_stats/summary.json` (byte-identical across runs) and `report.md`
+(definitions, plan 4.3 comparison, unchecked claims, data issues). Both hold aggregates only and
+are committed; the dataset is not.
