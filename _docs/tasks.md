@@ -245,3 +245,6 @@ Description: Create `_docs/data-contracts.md` with the shared conventions (moved
 Goal: The conventions every score-handling task must follow are written down once, so metric code and everything after it agree.
 
 Description: Create `_docs/data-contracts.md` with a "Shared conventions" section: score direction (higher = more anomalous), labels (1 = defective), `score >= threshold` decisions, image id (the `split.json` relative path, owned by task 8), exact class, subset and aggregation names, `run_id` meaning, the provenance field names, and the dev-only rule. Document only, no code; list any conflict with tasks 8, 9, 16 and 27 instead of resolving it silently. Blocked task 9 and task 47 (now: task 47 carries this content). Role: engineer.
+
+## Retest of 1022 px (no task number; GitHub issue #77)
+Goal: One L40S smoke run at the largest frozen resolution with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, judged by the gate in the plan section 14 row of 2026-11-25. Cap 1.00 USD, one launch; its PASS is a precondition of #20 and #23. Role: ml.
