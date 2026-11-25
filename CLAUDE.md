@@ -73,6 +73,10 @@ uv run modal run modal_jobs/dinomaly2_check.py   # GPU check job, ~$0.003; Windo
 uv run modal run modal_jobs/smoke_392.py --gpu L4 --backbone dinov2reg_vit_small_14
 uv run python -m project1.smoke_test reports/smoke_392/results   # table of all smoke runs
 uv run python -m project1.smoke_report reports/smoke_392/results reports/smoke_392/report.md   # regenerate the whole report (+ prints draft plan rows)
+# After task 18 (644/1022px smoke tests: 4 jobs, issue cap $4; each job refuses to start unless launch_check passes):
+uv run python -m project1.smoke_highres_report --estimate   # [H] cost estimate, posted on #18 before the first job
+uv run modal run modal_jobs/smoke_highres.py --gpu <L4|L40S> --resolution <644|1022> --seed 9   # one job at a time, in the order of smoke_highres.jobs(); Windows: PYTHONUTF8=1
+uv run python -m project1.smoke_highres_report reports/smoke_highres/results reports/smoke_highres/report.md   # regenerate the whole report (+ prints the #55 ledger text)
 ```
 
 Run tests from the repo root with `uv run pytest`. The pytest temp dir is `.pytest_tmp` (set in pyproject, inside the repo, wiped on every run). Do not run tests or the agent from an elevated (admin) shell.

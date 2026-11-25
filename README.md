@@ -157,3 +157,25 @@ files by the `smoke_report` command above (every number and data-dependent sente
 by hand; a test fails if it is stale); it holds the findings, the owner decisions, the projected
 costs and the list of differences from the Dinomaly2 README/paper.
 The adapter around the upstream code is `src/project1/dinomaly2_adapter.py`.
+
+## Smoke tests at 644 px and 1022 px (task #18)
+
+The same smoke test as #17 (300 steps, batch 16, the small backbone, seed 9, 12 dev images), as four
+fixed jobs, one at a time and in this order: (644 px, L4), (1022 px, L4), (644 px, L40S),
+(1022 px, L40S). A job that runs out of memory or times out is a recorded result, not a reason to
+change the setup. No checkpoint is saved, no metric is computed, the holdout is not opened.
+
+```bash
+uv run python -m project1.smoke_highres_report --estimate   # [H] cost estimate (posted on #18 before the first job)
+uv run modal run modal_jobs/smoke_highres.py --gpu <L4|L40S> --resolution <644|1022> --seed 9   # Windows: PYTHONUTF8=1
+uv run python -m project1.smoke_highres_report reports/smoke_highres/results reports/smoke_highres/report.md   # the whole report
+```
+
+The job refuses to start (`project1.smoke_highres.launch_check`) unless it is one of the four jobs, all
+earlier jobs have a result, it is not done (one rerun is allowed only after an `error`, never for
+`oom` or `timeout`), the seed is 9, and the issue's $4 cap would not be exceeded. Each job's Modal
+timeout is floor($1 / price per second). Each run writes `reports/smoke_highres/results/<run-id>.json`
+(failed runs included); `reports/smoke_highres/report.md` is **generated** from those files (do not
+edit it by hand; a test fails if it is stale) and holds the table, the checks per run, the GPU and cost
+comparison, a draft plan section 14 entry if 1022 px does not run on the L40S, and the differences
+from the Dinomaly2 README/paper.
