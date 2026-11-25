@@ -43,8 +43,8 @@ print(config_hash(cfg))  # sha256 of the validated, normalized config
 
 The hash is over the validated configuration (sorted keys, schema defaults filled in), not the
 file bytes, so comments, key order and line endings do not change it. The normalization rule and
-supported values are documented in the `project1/config.py` docstring. The real frozen values are
-filled in by task #4; `tests/fixtures/config_example.yaml` is a test-only example.
+supported values are documented in the `project1/config.py` docstring. The real frozen values are in `configs/round0.yaml` (task #4);
+`tests/fixtures/config_example.yaml` is a test-only example.
 
 ## Casting data statistics (task #5)
 
