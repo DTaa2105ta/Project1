@@ -1,0 +1,75 @@
+{
+  "backbone": "dinov2reg_vit_small_14",
+  "build_seconds": 2.2453892460000002,
+  "config_sha256": "fe2b1e76505ff71b118fee246040cb3b6ff95cb4870cd5d3b43e1b5eed994529",
+  "cost_usd_in_container": 0.00348297870504896,
+  "cost_usd_upper": 0.11998242880000037,
+  "data": {
+    "dev_images_total": 95,
+    "dev_images_used": 12,
+    "dev_per_class_label": 2,
+    "resolution": 1022,
+    "split_sha256": "f3047971aa9a1e478bc2c75253d079a7fa61dd47952604728c95a880187c3caf",
+    "train_images": 2023
+  },
+  "gpu": "L4",
+  "gpu_hours": 0.0031217542744444446,
+  "gpu_total_mib": 22614.1875,
+  "mlflow": "not logged: MLflow wrapper (#19) is not done",
+  "model": {
+    "backbone": "dinov2reg_vit_small_14",
+    "encoder_params": 22058112,
+    "trainable_params": 15279232
+  },
+  "nvidia_smi": "NVIDIA L4, 23034 MiB, 620.70.06",
+  "ok": false,
+  "params": {
+    "attempt": 1,
+    "backbone": "dinov2reg_vit_small_14",
+    "gpu": "L4",
+    "per_group": 2,
+    "resolution": 1022,
+    "run_id": "smoke1022-20261125T133211Z-l4-small",
+    "seed": 9,
+    "split_file_sha256": "b9b9b8d3731e52ac701c0890e6ab6d761fe6ea51cde5de6109943a9ebb45c39b",
+    "steps": 300
+  },
+  "positions": {
+    "encoder_token_count": 5329,
+    "has_interpolate_pos_encoding": true,
+    "interpolate_antialias": false,
+    "interpolate_offset": 0.1,
+    "pos_embed_shape": [
+      1,
+      1370,
+      384
+    ],
+    "prefix_token_count": 5,
+    "rope_module_names": []
+  },
+  "problems": [
+    "CUDA out of memory during training: CUDA out of memory. Tried to allocate 10.18 GiB. GPU 0 has a total capacity of 22.08 GiB of which 58.06 MiB is free. Process 1 has 22.02 GiB memory in use. Of the allocated memory 11.61 GiB is allocated by PyTorch, and 10.19 GiB is reserved by PyTorch but unallocated. If reserved but unallocated mem"
+  ],
+  "project_git_commit": "53f9e23225139a4423041c74c6355636ad100e16",
+  "project_git_dirty": false,
+  "run_id": "smoke1022-20261125T133211Z-l4-small",
+  "seconds": 11.238315388,
+  "split_file_sha256": "b9b9b8d3731e52ac701c0890e6ab6d761fe6ea51cde5de6109943a9ebb45c39b",
+  "submodule_commit": "d03187ac76e167e81d4711dc0c4ae3bb0c8f5c17",
+  "timeout_seconds": 3226,
+  "train_oom": {
+    "gpu_total_mib": 22614.1875,
+    "peak_alloc_mib": 22183.11328125,
+    "peak_reserved_mib": 22322.0
+  },
+  "versions": {
+    "cuda_available": true,
+    "gpu": "NVIDIA L4",
+    "numpy": "2.5.5",
+    "python": "3.12.6",
+    "torch": "2.9.0+cu128",
+    "torch_cuda": "12.8",
+    "torchvision": "0.24.0+cu128"
+  },
+  "wall_seconds": 387.14000000000124
+}

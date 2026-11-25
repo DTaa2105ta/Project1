@@ -1,0 +1,75 @@
+{
+  "backbone": "dinov2reg_vit_small_14",
+  "build_seconds": 1.9033583940000005,
+  "config_sha256": "fe2b1e76505ff71b118fee246040cb3b6ff95cb4870cd5d3b43e1b5eed994529",
+  "cost_usd_in_container": 0.0070351812486644785,
+  "cost_usd_upper": 0.017559019999999998,
+  "data": {
+    "dev_images_total": 95,
+    "dev_images_used": 12,
+    "dev_per_class_label": 2,
+    "resolution": 1022,
+    "split_sha256": "f3047971aa9a1e478bc2c75253d079a7fa61dd47952604728c95a880187c3caf",
+    "train_images": 2023
+  },
+  "gpu": "L40S",
+  "gpu_hours": 0.0031023257136111107,
+  "gpu_total_mib": 45486.375,
+  "mlflow": "not logged: MLflow wrapper (#19) is not done",
+  "model": {
+    "backbone": "dinov2reg_vit_small_14",
+    "encoder_params": 22058112,
+    "trainable_params": 15279232
+  },
+  "nvidia_smi": "NVIDIA L40S, 46068 MiB, 610.57.04",
+  "ok": false,
+  "params": {
+    "attempt": 1,
+    "backbone": "dinov2reg_vit_small_14",
+    "gpu": "L40S",
+    "per_group": 2,
+    "resolution": 1022,
+    "run_id": "smoke1022-20261125T134224Z-l40s-small",
+    "seed": 9,
+    "split_file_sha256": "b9b9b8d3731e52ac701c0890e6ab6d761fe6ea51cde5de6109943a9ebb45c39b",
+    "steps": 300
+  },
+  "positions": {
+    "encoder_token_count": 5329,
+    "has_interpolate_pos_encoding": true,
+    "interpolate_antialias": false,
+    "interpolate_offset": 0.1,
+    "pos_embed_shape": [
+      1,
+      1370,
+      384
+    ],
+    "prefix_token_count": 5,
+    "rope_module_names": []
+  },
+  "problems": [
+    "CUDA out of memory during training: CUDA out of memory. Tried to allocate 10.18 GiB. GPU 0 has a total capacity of 44.42 GiB of which 1.60 GiB is free. Process 1 has 42.81 GiB memory in use. Of the allocated memory 11.92 GiB is allocated by PyTorch, and 30.38 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memo"
+  ],
+  "project_git_commit": "53f9e23225139a4423041c74c6355636ad100e16",
+  "project_git_dirty": false,
+  "run_id": "smoke1022-20261125T134224Z-l40s-small",
+  "seconds": 11.168372568999999,
+  "split_file_sha256": "b9b9b8d3731e52ac701c0890e6ab6d761fe6ea51cde5de6109943a9ebb45c39b",
+  "submodule_commit": "d03187ac76e167e81d4711dc0c4ae3bb0c8f5c17",
+  "timeout_seconds": 1587,
+  "train_oom": {
+    "gpu_total_mib": 45486.375,
+    "peak_alloc_mib": 25601.48095703125,
+    "peak_reserved_mib": 43454.0
+  },
+  "versions": {
+    "cuda_available": true,
+    "gpu": "NVIDIA L40S",
+    "numpy": "2.5.5",
+    "python": "3.12.6",
+    "torch": "2.9.0+cu128",
+    "torch_cuda": "12.8",
+    "torchvision": "0.24.0+cu128"
+  },
+  "wall_seconds": 27.875
+}
