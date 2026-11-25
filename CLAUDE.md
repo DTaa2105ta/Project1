@@ -44,7 +44,7 @@ If code, tasks and plan disagree, **the plan wins**. Never silently resolve a co
 - MLflow on a Modal Volume, synced locally (`modal volume get`) for `mlflow ui`. Public results are **static JSON/CSV** rendered in the Streamlit app. Never expose an MLflow server publicly.
 - Config: YAML + pydantic. Quality: ruff, pytest, pre-commit, GitHub Actions.
 - Demo: Streamlit on HF Spaces. **Precomputed mode is the base; live Modal inference is an add-on** and the app must degrade gracefully (endpoint off, no credit, cold start). Live endpoint pins a run-id, scales to zero, limits upload size/rate, never stores or logs uploaded images, and the UI warns that out-of-distribution images are meaningless.
-- **Data contracts are the exception:** files that cross task boundaries (anomaly maps, score files, run metadata, thresholds file) are defined once in `_docs/data-contracts.md` (tasks 47, 48) and read/written only through `src/project1/contracts/`. Do not invent a format in your own task; if a contract is missing or wrong, comment on the owning issue.
+- **Data contracts are the exception:** files that cross task boundaries (anomaly maps, score files, run metadata, thresholds file) are defined once in `_docs/data-contracts.md` (task 47) and read/written only through `src/project1/contracts/`. Do not invent a format in your own task; if a contract is missing or wrong, comment on the owning issue.
 
 ## Data and licensing
 
