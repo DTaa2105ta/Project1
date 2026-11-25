@@ -25,3 +25,6 @@ reports/duplicates/pairs/
 
 # Retired architecture docs, archived locally
 /_docs/archive/
+
+# Task 47: local mirror of the project1-runs Volume (maps, checkpoints)
+/runs/
