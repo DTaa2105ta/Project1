@@ -26,6 +26,34 @@ dev = [
     "ruff>=0.17.6",
 ]
 
+# Deep-learning dependencies for the Modal image only (task #15). Not installed by `uv sync`
+# (default groups = dev) and never by CPU CI. Install by hand with `uv sync --group dl`
+# (needs ~3 GB; not needed locally, jobs run on Modal).
+# torch/torchvision are the versions upstream Dinomaly2 pins (requirements.txt: 2.9.0+cu128 /
+# 0.24.0+cu128). The other packages are what the Dinomaly2 import closure needs; upstream pins
+# are looser here because the project already requires newer numpy/scipy/scikit-learn.
+dl = [
+    "natsort>=8.4.0",
+    "opencv-python-headless>=4.12.0.88,<5",
+    "pandas>=2.3.1",
+    "scikit-image>=0.25.2",
+    "tifffile>=2025.5.10",
+    "timm>=1.0.26",
+    "torch==2.9.0",
+    "torchvision==0.24.0",
+]
+
+# CUDA 12.8 wheels on Linux (what the Modal image installs, same CUDA build as upstream's
+# +cu128 pins). Other platforms use PyPI, so `uv lock` still resolves on Windows/macOS.
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128", marker = "sys_platform == 'linux'" }
+torchvision = { index = "pytorch-cu128", marker = "sys_platform == 'linux'" }
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--basetemp=.pytest_tmp --import-mode=importlib"
@@ -38,6 +66,8 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# Upstream code (git submodule, never edited) is not ours to lint or format.
+extend-exclude = ["third_party"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/project1/duplicates.py" = ["E501"]  # long report-text literals
