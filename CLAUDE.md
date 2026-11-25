@@ -87,6 +87,13 @@ mkdir -p mlruns && uv run modal volume get project1-mlflow check mlruns   # loca
 uv run python -m project1.tracking rebase mlruns/check   # after every pull, so artifacts open
 uv run python -m project1.mlflow_check mlruns/check <run-id>   # print the run read back with the MLflow client
 MLFLOW_ALLOW_FILE_STORE=true uvx --from mlflow==3.18.0 mlflow ui --backend-store-uri mlruns/check --host 127.0.0.1 --port 5000   # PowerShell: set $env:MLFLOW_ALLOW_FILE_STORE first
+# After task 20 (392px baseline, issue cap $3 over both launches; one training, then one separate load-back; each refuses to start past its checks):
+uv run pytest tests/test_baseline_report.py   # CPU: job rules (hash checks, NaN/flat-loss stop, timeouts), report
+uv run modal volume create project1-runs   # once; the checkpoint Volume (a job never creates it)
+uv run modal run modal_jobs/train_392.py --seed 9 --dry-run   # local checks and cost estimate, no launch; Windows: PYTHONUTF8=1
+uv run modal run --detach modal_jobs/train_392.py --seed 9   # the training, run once; writes reports/baseline_392/results/<run-id>.json
+uv run modal run modal_jobs/train_392.py --seed 9 --loadback <run-id>   # the separate load-back job, once
+uv run python -m project1.baseline_report reports/baseline_392/results reports/baseline_392/report.md   # regenerate the report (+ prints the #55 ledger row)
 ```
 
 Run tests from the repo root with `uv run pytest`. The pytest temp dir is `.pytest_tmp` (set in pyproject, inside the repo, wiped on every run). Do not run tests or the agent from an elevated (admin) shell.
