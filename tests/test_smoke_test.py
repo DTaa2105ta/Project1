@@ -2,6 +2,7 @@
 
 import json
 import math
+import subprocess
 from types import SimpleNamespace
 
 import pytest
@@ -17,13 +18,19 @@ from project1.smoke_test import (
     all_finite,
     can_launch,
     cost_usd,
+    finalize_result,
+    gib,
+    git_state,
+    load_results,
     make_run_id,
     pick_dev_ids,
     price_per_second,
     render_results_table,
+    smoke_resolution,
     spent_so_far,
     summarize_seconds,
     timeout_for,
+    write_result,
 )
 
 
@@ -63,7 +70,8 @@ def test_timeout_is_cap_driven_when_share_is_small():
     price = price_per_second("T4", CPU_CORES, MEMORY_GIB)
     share = 10 * price  # exactly 10 seconds worth
     assert timeout_for("T4", share) in (9, 10)  # floor; 10 unless float rounding lands below
-    assert timeout_for("T4", 0.0) == 0
+    with pytest.raises(ValueError):
+        timeout_for("T4", 0.0)
 
 
 def test_can_launch_boundaries():
@@ -160,10 +168,10 @@ def test_all_finite():
 
 def test_make_run_id():
     assert (
-        make_run_id("20261125T101500Z", "L4", "dinov2reg_vit_small_14")
+        make_run_id("20261125T101500Z", "L4", "dinov2reg_vit_small_14", 392)
         == "smoke392-20261125T101500Z-l4-small"
     )
-    assert make_run_id("S", "T4", "dinov2reg_vit_base_14").endswith("-t4-base")
+    assert make_run_id("S", "T4", "dinov2reg_vit_base_14", 644).startswith("smoke644-S-t4-base")
 
 
 def _result(ok=True):
@@ -179,12 +187,12 @@ def _result(ok=True):
             "steps": 300,
             "step_seconds": {"median": 0.25, "p90": 0.3},
             "data_wait_seconds": {"median": 0.01},
-            "peak_alloc_mib": 4096.4,
-            "peak_reserved_mib": 5000.0,
+            "peak_alloc_mib": 4096.0,
+            "peak_reserved_mib": 5120.0,
         },
         "inference": {
             "seconds_per_image": {"median": 0.0123},
-            "peak_alloc_mib": 900.0,
+            "peak_alloc_mib": 512.0,
         },
     }
 
@@ -195,5 +203,117 @@ def test_render_results_table_has_one_row_per_successful_result():
     assert len(lines) == 3  # header, separator, one successful row
     assert lines[0].count("|") == lines[1].count("|") == lines[2].count("|")
     assert "smoke392-X-l4-small" in lines[2]
-    assert "0.250" in lines[2] and "4096 / 5000" in lines[2] and "0.0123" in lines[2]
+    assert "0.250" in lines[2] and "4.00 / 5.00" in lines[2] and "0.0123" in lines[2]
     assert "$0.012 / $0.046" in lines[2]
+    assert "| 0.50 |" in lines[2]  # inference peak 512 MiB = 0.50 GiB
+
+
+# --- result records, git state, resolution (task C) ---------------------------------------------
+
+COMMON = dict(
+    run_id="smoke100-X-l4-small",
+    gpu="L4",
+    backbone="dinov2reg_vit_small_14",
+    params={"steps": 5},
+    config_sha256="c" * 64,
+    submodule_commit="d" * 40,
+    git_commit="e" * 40,
+    git_dirty=False,
+    timeout_seconds=900,
+)
+
+
+def test_finalize_result_for_a_returned_run_fills_cost_fields():
+    remote = {"ok": True, "seconds": 3600.0, "problems": []}
+    rec = finalize_result(remote, wall_seconds=7200.0, **COMMON)
+    price = price_per_second("L4")
+    assert rec["gpu_hours"] == 1.0
+    assert rec["cost_usd_in_container"] == pytest.approx(3600 * price)
+    assert rec["cost_usd_upper"] == pytest.approx(7200 * price)
+    assert rec["project_git_commit"] == "e" * 40 and rec["project_git_dirty"] is False
+    assert rec["submodule_commit"] == "d" * 40 and rec["config_sha256"] == "c" * 64
+    assert rec["ok"] is True and "seconds" in rec
+    assert "seconds" in remote and "run_id" not in remote  # the input is not mutated
+
+
+def test_finalize_result_keeps_a_failed_check_from_inside_the_job():
+    remote = {"ok": False, "seconds": 10.0, "problems": ["CUDA out of memory"]}
+    rec = finalize_result(remote, wall_seconds=20.0, **COMMON)
+    assert rec["ok"] is False and rec["problems"] == ["CUDA out of memory"]
+    assert rec["cost_usd_in_container"] == pytest.approx(10 * price_per_second("L4"))
+
+
+def test_finalize_result_when_the_remote_call_raised_records_unknowns_as_null():
+    rec = finalize_result(None, wall_seconds=1500.0, error="FunctionTimeoutError: 1500 s", **COMMON)
+    assert rec["ok"] is False
+    assert rec["problems"] == ["FunctionTimeoutError: 1500 s"]
+    assert rec["seconds"] is None and rec["gpu_hours"] is None
+    assert rec["cost_usd_in_container"] is None
+    assert rec["wall_seconds"] == 1500.0
+    assert rec["cost_usd_upper"] == pytest.approx(1500 * price_per_second("L4"))
+    assert rec["params"] == {"steps": 5}
+    # a missing error message still gives a non-empty problem
+    assert finalize_result(None, wall_seconds=1.0, **COMMON)["problems"]
+
+
+def test_failed_record_is_counted_by_the_budget_and_skipped_by_the_table(tmp_path):
+    failed = finalize_result(None, wall_seconds=100.0, error="boom", **COMMON)
+    path = write_result(tmp_path, failed)
+    assert path.name == "smoke100-X-l4-small.json"
+    assert spent_so_far(tmp_path) == pytest.approx(100 * price_per_second("L4"))
+    assert load_results(tmp_path) == [failed]
+    assert len(render_results_table(load_results(tmp_path)).splitlines()) == 2  # header only
+
+
+def test_spent_so_far_treats_null_cost_as_zero(tmp_path):
+    (tmp_path / "a.json").write_text(json.dumps({"cost_usd_upper": None}))
+    assert spent_so_far(tmp_path) == 0.0
+
+
+def test_write_result_is_utf8_lf_sorted_and_round_trips(tmp_path):
+    rec = {"run_id": "r1", "b": 1, "a": "é"}
+    path = write_result(tmp_path / "new" / "dir", rec)
+    raw = path.read_bytes()
+    assert b"\r" not in raw and raw.endswith(b"\n")
+    assert raw.decode("utf-8").index('"a"') < raw.decode("utf-8").index('"b"')
+    assert json.loads(raw) == rec
+
+
+def test_smoke_resolution_is_the_smallest_entry():
+    assert smoke_resolution([30, 10, 20]) == 10
+    assert smoke_resolution([7]) == 7
+    with pytest.raises(ValueError):
+        smoke_resolution([])
+
+
+def test_git_state_reports_commit_and_dirty_flag_of_a_throwaway_repo(tmp_path):
+    def git(*args):
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+        )
+
+    git("init", "-q")
+    (tmp_path / "f.txt").write_text("one")
+    git("add", "f.txt")
+    git("commit", "-q", "-m", "c1")
+    commit, dirty = git_state(tmp_path)
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True
+    ).stdout.strip()
+    assert commit == head and dirty is False
+    (tmp_path / "untracked.txt").write_text("x")  # untracked files do not make it dirty
+    assert git_state(tmp_path) == (head, False)
+    (tmp_path / "f.txt").write_text("two")  # a modified tracked file does
+    assert git_state(tmp_path) == (head, True)
+
+
+def test_git_state_is_none_outside_a_repository(tmp_path):
+    assert git_state(tmp_path / "does-not-exist") == (None, None)
+
+
+def test_gib_conversion():
+    assert gib(2048) == 2.0
+    assert gib(512) == 0.5

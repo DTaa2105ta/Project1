@@ -26,6 +26,7 @@ from project1.volume_counts import GPU_USD_PER_SECOND as T4_USD_PER_SECOND
 
 # Modal list prices read from https://modal.com/pricing on 2026-11-25 (the page shows no
 # effective date). USD per second.
+PRICE_SOURCE = "https://modal.com/pricing, read 2026-11-25 (the page shows no effective date)"
 GPU_USD_PER_SECOND: dict[str, float] = {
     "T4": T4_USD_PER_SECOND,  # 0.000164
     "L4": 0.000222,
@@ -37,6 +38,10 @@ MEM_USD_PER_GIB_SECOND = 0.00000222
 
 # Owner cap for issue #17, counted against the $50 project cap.
 ISSUE_CAP_USD = 3.00
+# At most this many jobs are planned for the issue (T4/L4 x small/base); each gets an equal share
+# of the cap for its timeout, so even that many jobs that all hit their timeout stay under the cap.
+PLANNED_JOBS = 4
+SHARE_USD = ISSUE_CAP_USD / PLANNED_JOBS
 # Container resources of the smoke job (reserved, hence billed for the whole job).
 CPU_CORES = 4.0
 MEMORY_GIB = 16
@@ -71,9 +76,17 @@ def timeout_for(
 ) -> int:
     """Modal job timeout in seconds so that a job that hits it costs at most ``share_usd``.
 
-    ``min(ceiling_s, floor(share_usd / price_per_second))``.
+    ``min(ceiling_s, floor(share_usd / price_per_second))``. Raises ``ValueError`` when that is
+    less than 1 second (a zero or tiny budget share, or a zero ceiling): Modal cannot run such a
+    job, and a timeout of 0 would look like "no limit" to a reader.
     """
-    return min(ceiling_s, int(share_usd / price_per_second(gpu, cpu_cores, memory_gib)))
+    seconds = min(ceiling_s, int(share_usd / price_per_second(gpu, cpu_cores, memory_gib)))
+    if seconds < 1:
+        raise ValueError(
+            f"a budget share of ${share_usd} on {gpu} (ceiling {ceiling_s} s) buys less than "
+            "1 second; the job cannot be started"
+        )
+    return seconds
 
 
 def can_launch(spent_usd: float, worst_case_usd: float, cap_usd: float = ISSUE_CAP_USD) -> bool:
@@ -132,59 +145,176 @@ def all_finite(values: Sequence[float]) -> bool:
     return all(math.isfinite(v) for v in values)
 
 
-def make_run_id(utc_stamp: str, gpu: str, backbone: str) -> str:
-    """Provisional run label ``smoke392-<UTC stamp>-<gpu>-<vit size>``.
+def make_run_id(utc_stamp: str, gpu: str, backbone: str, resolution: int) -> str:
+    """Provisional run label ``smoke<resolution>-<UTC stamp>-<gpu>-<vit size>``.
 
     The project-wide ``run_id`` meaning is owned by task #48; a smoke test is not a baseline run.
     ``backbone`` is the repo's name, e.g. ``dinov2reg_vit_small_14`` -> ``small``.
     """
     parts = backbone.split("_")
     size = parts[-2] if len(parts) >= 2 else backbone
-    return f"smoke392-{utc_stamp}-{gpu.lower()}-{size}"
+    return f"smoke{resolution}-{utc_stamp}-{gpu.lower()}-{size}"
+
+
+def smoke_resolution(resolutions: Sequence[int]) -> int:
+    """The smoke-test resolution: the smallest entry of the frozen ``resolutions`` list.
+
+    Raises ``ValueError`` for an empty list. The value is never typed in code: it is read from the
+    loaded frozen config by the caller.
+    """
+    if not resolutions:
+        raise ValueError("the frozen config lists no resolution")
+    return int(min(resolutions))
+
+
+def load_results(results_dir: Path) -> list[dict]:
+    """All ``*.json`` result files of ``results_dir``, sorted by file name (= by run id)."""
+    return [
+        json.loads(p.read_text(encoding="utf-8")) for p in sorted(Path(results_dir).glob("*.json"))
+    ]
 
 
 def spent_so_far(results_dir: Path) -> float:
     """Sum of ``cost_usd_upper`` over the ``*.json`` result files in ``results_dir`` (0 if none).
 
-    Uses the upper bound (wall-clock) so the budget check errs on the safe side.
+    Uses the upper bound (wall-clock) so the budget check errs on the safe side. Failed runs
+    count: they carry an upper-bound cost too (:func:`finalize_result`). A record without that
+    field (or with ``null``) counts as 0.
     """
     results_dir = Path(results_dir)
     if not results_dir.is_dir():
         return 0.0
-    total = 0.0
-    for path in sorted(results_dir.glob("*.json")):
-        total += float(json.loads(path.read_text(encoding="utf-8")).get("cost_usd_upper", 0.0))
-    return total
+    return sum(float(r.get("cost_usd_upper") or 0.0) for r in load_results(results_dir))
+
+
+def git_state(repo_root: Path) -> tuple[str | None, bool | None]:
+    """``(commit, dirty)`` of the project repository at ``repo_root``.
+
+    ``commit`` is ``git rev-parse HEAD`` and ``dirty`` is True iff a tracked file differs from it
+    (staged or unstaged, a modified submodule included; untracked files are not counted, so the
+    results directory itself does not make the tree dirty). ``(None, None)`` when git is not
+    available or ``repo_root`` is not a repository: the caller records that, never a guess.
+    """
+    import subprocess
+
+    def run(args: list[str]) -> str | None:
+        try:
+            res = subprocess.run(
+                ["git", *args], cwd=repo_root, capture_output=True, text=True, check=False
+            )
+        except OSError:
+            return None
+        return res.stdout if res.returncode == 0 else None
+
+    head = run(["rev-parse", "HEAD"])
+    status = run(["status", "--porcelain", "--untracked-files=no"])
+    if head is None or status is None:
+        return None, None
+    return head.strip(), bool(status.strip())
+
+
+def finalize_result(
+    remote: dict | None,
+    *,
+    run_id: str,
+    gpu: str,
+    backbone: str,
+    params: dict,
+    config_sha256: str,
+    submodule_commit: str | None,
+    git_commit: str | None,
+    git_dirty: bool | None,
+    timeout_seconds: int,
+    wall_seconds: float,
+    error: str | None = None,
+) -> dict:
+    """The record written to ``results/<run_id>.json``, for a run that did or did not return.
+
+    ``remote`` is what the GPU function returned (a failed check inside the job comes back with
+    ``ok=False`` and ``problems``). ``remote=None`` means the call itself raised or was interrupted
+    (a timeout, a lost connection, Ctrl-C): ``error`` then says why, ``ok`` is False, ``problems``
+    holds that message, and every field only the container could measure (``seconds``,
+    ``gpu_hours``, ``cost_usd_in_container``) is ``None``. The upper-bound cost is always set
+    (``wall_seconds`` is measured locally), so the budget check counts the run.
+    """
+    if remote is None:
+        record: dict = {
+            "ok": False,
+            "problems": [error or "the remote call did not return a result"],
+            "params": params,
+            "seconds": None,
+            "gpu_hours": None,
+            "cost_usd_in_container": None,
+        }
+    else:
+        record = dict(remote)
+        record["gpu_hours"] = record["seconds"] / 3600
+        record["cost_usd_in_container"] = cost_usd(record["seconds"], gpu)
+    record.update(
+        {
+            "run_id": run_id,
+            "gpu": gpu,
+            "backbone": backbone,
+            "config_sha256": config_sha256,
+            "submodule_commit": submodule_commit,
+            "project_git_commit": git_commit,
+            "project_git_dirty": git_dirty,
+            "timeout_seconds": timeout_seconds,
+            "wall_seconds": wall_seconds,
+            "cost_usd_upper": cost_usd(wall_seconds, gpu),
+            "mlflow": "not logged: MLflow wrapper (#19) is not done",
+        }
+    )
+    return record
+
+
+def write_result(results_dir: Path, record: dict) -> Path:
+    """Write ``record`` as ``<results_dir>/<run_id>.json`` (UTF-8, LF, sorted keys); return it."""
+    results_dir = Path(results_dir)
+    results_dir.mkdir(parents=True, exist_ok=True)
+    path = results_dir / f"{record['run_id']}.json"
+    with path.open("w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(record, indent=2, sort_keys=True) + "\n")
+    return path
 
 
 def _fmt(value: float | None, digits: int = 3) -> str:
     return "n/a" if value is None else f"{value:.{digits}f}"
 
 
+MIB_PER_GIB = 1024
+
+
+def gib(mib: float) -> float:
+    """MiB to GiB (``/ 1024``)."""
+    return mib / MIB_PER_GIB
+
+
 def render_results_table(results: Sequence[dict]) -> str:
     """Markdown table of the measured numbers, one row per **successful** result dict."""
     head = (
         "| run id | GPU | backbone | steps | s/step (median) | s/step (p90) | data wait s/step "
-        "| peak VRAM train (alloc / reserved MiB) | inference s/img (warm, median) "
-        "| peak VRAM infer (alloc MiB) | GPU-h | cost USD (in-container / wall) |"
+        "| peak VRAM train (alloc / reserved GiB) | inference s/img (warm, median) "
+        "| peak VRAM infer (alloc GiB) | GPU-h | cost USD (in-container / wall) |"
     )
     lines = [head, "|" + "---|" * 12]
     for r in results:
         if not r.get("ok"):
             continue
+        t = r["train"]
         lines.append(
             "| {run_id} | {gpu} | {backbone} | {steps} | {med} | {p90} | {data} | {vt} | {inf} "
             "| {vi} | {gh} | {c1} / {c2} |".format(
                 run_id=r["run_id"],
                 gpu=r["gpu"],
                 backbone=r["backbone"],
-                steps=r["train"]["steps"],
-                med=_fmt(r["train"]["step_seconds"]["median"]),
-                p90=_fmt(r["train"]["step_seconds"]["p90"]),
-                data=_fmt(r["train"]["data_wait_seconds"]["median"]),
-                vt=f"{r['train']['peak_alloc_mib']:.0f} / {r['train']['peak_reserved_mib']:.0f}",
+                steps=t["steps"],
+                med=_fmt(t["step_seconds"]["median"]),
+                p90=_fmt(t["step_seconds"]["p90"]),
+                data=_fmt(t["data_wait_seconds"]["median"]),
+                vt=f"{gib(t['peak_alloc_mib']):.2f} / {gib(t['peak_reserved_mib']):.2f}",
                 inf=_fmt(r["inference"]["seconds_per_image"]["median"], 4),
-                vi=f"{r['inference']['peak_alloc_mib']:.0f}",
+                vi=f"{gib(r['inference']['peak_alloc_mib']):.2f}",
                 gh=f"{r['gpu_hours']:.4f}",
                 c1=f"${r['cost_usd_in_container']:.3f}",
                 c2=f"${r['cost_usd_upper']:.3f}",
@@ -201,9 +331,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if len(args) != 1:
         print("usage: python -m project1.smoke_test <results_dir>", file=sys.stderr)
         return 2
-    results = [
-        json.loads(p.read_text(encoding="utf-8")) for p in sorted(Path(args[0]).glob("*.json"))
-    ]
+    results = load_results(Path(args[0]))
     if not results:
         print(f"no result files in {args[0]}", file=sys.stderr)
         return 1

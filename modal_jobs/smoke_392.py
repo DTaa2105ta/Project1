@@ -30,7 +30,6 @@ function is defined; the shared body is ``_run``. Job timeouts come from the iss
 
 from __future__ import annotations
 
-import json
 import sys
 import time
 from datetime import UTC, datetime
@@ -43,12 +42,17 @@ from project1.smoke_test import (
     CPU_CORES,
     ISSUE_CAP_USD,
     MEMORY_GIB,
+    SHARE_USD,
     can_launch,
     cost_usd,
+    finalize_result,
+    git_state,
     make_run_id,
     render_results_table,
+    smoke_resolution,
     spent_so_far,
     timeout_for,
+    write_result,
 )
 from project1.volume_counts import sha256_file
 
@@ -63,12 +67,7 @@ DATA_MOUNT = "/data"
 DATA_VOLUME = "hssiad-casting"
 WEIGHTS_MOUNT = "/weights"
 WEIGHTS_VOLUME = "project1-backbones"
-RESOLUTION = 392
 GPUS = ("T4", "L4")
-# At most this many jobs are planned for the issue (T4/L4 x small/base); each gets an equal share
-# of the cap for its timeout, so even four jobs that all hit their timeout stay under the cap.
-PLANNED_JOBS = 4
-SHARE_USD = ISSUE_CAP_USD / PLANNED_JOBS
 NUM_WORKERS = 4
 
 
@@ -278,10 +277,12 @@ def main(
     chash = config_hash(cfg)
     if chash != HASH_PATH.read_text(encoding="utf-8").strip():
         _fail("configs/round0.yaml no longer matches configs/round0.sha256 (frozen config guard)")
-    if RESOLUTION not in cfg.resolutions:
-        _fail(f"{RESOLUTION} is not one of the frozen resolutions {cfg.resolutions}")
+    resolution = smoke_resolution(cfg.resolutions)  # smallest frozen resolution; no literal here
 
-    timeout = timeout_for(gpu, SHARE_USD)
+    try:
+        timeout = timeout_for(gpu, SHARE_USD)
+    except ValueError as exc:
+        _fail(str(exc))
     worst = cost_usd(timeout, gpu)
     spent = spent_so_far(RESULTS_DIR)
     if not can_launch(spent, worst):
@@ -291,7 +292,7 @@ def main(
         )
 
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    run_id = make_run_id(stamp, gpu, backbone)
+    run_id = make_run_id(stamp, gpu, backbone, resolution)
     params = {
         "run_id": run_id,
         "gpu": gpu,
@@ -299,7 +300,7 @@ def main(
         "steps": steps,
         "seed": seed,
         "per_group": per_group,
-        "resolution": RESOLUTION,
+        "resolution": resolution,
         "split_file_sha256": sha256_file(SPLIT_PATH),
     }
     print(
@@ -307,35 +308,42 @@ def main(
         f"(worst case ${worst:.3f}; spent so far ${spent:.3f} of ${ISSUE_CAP_USD:.2f})"
     )
 
+    git_commit, git_dirty = git_state(REPO_ROOT)
     t0 = time.monotonic()
-    res = _FUNCTIONS[gpu].remote(params)
+    remote, error = None, None
+    try:
+        remote = _FUNCTIONS[gpu].remote(params)
+    except BaseException as exc:  # timeout, lost connection, Ctrl-C: still record the run
+        error = f"{type(exc).__name__}: {str(exc)[:300] or 'no message'}"
     wall = time.monotonic() - t0
 
-    res.update(
-        {
-            "run_id": run_id,
-            "gpu": gpu,
-            "backbone": backbone,
-            "config_sha256": chash,
-            "submodule_commit": _pin.recorded,
-            "timeout_seconds": timeout,
-            "gpu_hours": res["seconds"] / 3600,
-            "wall_seconds": wall,
-            "cost_usd_in_container": cost_usd(res["seconds"], gpu),
-            "cost_usd_upper": cost_usd(wall, gpu),
-            "mlflow": "not logged: MLflow wrapper (#19) is not done",
-        }
+    res = finalize_result(
+        remote,
+        run_id=run_id,
+        gpu=gpu,
+        backbone=backbone,
+        params=params,
+        config_sha256=chash,
+        submodule_commit=_pin.recorded,
+        git_commit=git_commit,
+        git_dirty=git_dirty,
+        timeout_seconds=timeout,
+        wall_seconds=wall,
+        error=error,
     )
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    path = RESULTS_DIR / f"{run_id}.json"
-    path.write_text(json.dumps(res, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path = write_result(RESULTS_DIR, res)
     print(f"wrote {path.relative_to(REPO_ROOT)}")
 
-    print(
-        f"in-container {res['seconds']:.1f} s = {res['gpu_hours']:.4f} GPU-h = "
-        f"${res['cost_usd_in_container']:.3f}; wall {wall:.1f} s = ${res['cost_usd_upper']:.3f} "
-        "(GPU + reserved CPU + memory, Modal list prices)"
-    )
+    if res["seconds"] is None:
+        print(
+            f"wall {wall:.1f} s = ${res['cost_usd_upper']:.3f} (upper bound, no in-container time)"
+        )
+    else:
+        print(
+            f"in-container {res['seconds']:.1f} s = {res['gpu_hours']:.4f} GPU-h = "
+            f"${res['cost_usd_in_container']:.3f}; wall {wall:.1f} s = "
+            f"${res['cost_usd_upper']:.3f} (GPU + reserved CPU + memory, Modal list prices)"
+        )
     if res["ok"]:
         print(render_results_table([res]))
         print("\nOK: trained, inferred, outputs finite.")
