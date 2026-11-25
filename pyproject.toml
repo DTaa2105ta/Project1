@@ -27,7 +27,10 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--basetemp=.pytest_tmp"
+addopts = "--basetemp=.pytest_tmp --import-mode=importlib"
+markers = [
+    "dl: needs torch; run by hand with `uv run --group dl pytest -m dl`, never in CPU CI",
+]
 
 # Ruff: line length 100; rule sets E/W (pycodestyle), F (pyflakes), I (isort),
 # B (bugbear), UP (pyupgrade), SIM (simplify). Chosen as a small, low-noise default.
