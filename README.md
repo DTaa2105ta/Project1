@@ -139,16 +139,21 @@ cost: [docs/modal-guide.md](docs/modal-guide.md), Part 2.
 ## Smoke test at 392 px (task #17)
 
 A few hundred training steps and a 12-image dev inference pass on Modal, to measure VRAM, speed and
-cost and to propose a GPU and backbone for round 0. It is not a baseline: no checkpoint is saved,
-no metric is computed, the holdout is not opened.
+cost for round 0 (the backbone and the 392 px GPU are owner decisions D1-D3, recorded in the report
+and in plan sections 12 and 14). It is not a baseline: no checkpoint is saved, no metric is
+computed, the holdout is not opened.
 
 ```bash
 uv run modal run modal_jobs/smoke_392.py --gpu L4 --backbone dinov2reg_vit_small_14   # Windows: PYTHONUTF8=1
 uv run python -m project1.smoke_test reports/smoke_392/results                       # table of all runs
+uv run python -m project1.smoke_report reports/smoke_392/results reports/smoke_392/report.md   # the whole report
 ```
 
 The job refuses to start if the submodule is unpinned, `configs/round0.yaml` no longer matches its
 hash, or the issue's $3 cap would be exceeded (the Modal timeout is derived from the cap). Each run
-writes `reports/smoke_392/results/<run-id>.json`; the findings, the proposal (O4) and the list of
-differences from the Dinomaly2 README/paper are in [reports/smoke_392/report.md](reports/smoke_392/report.md).
+writes `reports/smoke_392/results/<run-id>.json` (also when the remote call fails or times out, with
+the project git commit and a dirty flag). `reports/smoke_392/report.md` is **generated** from those
+files by the `smoke_report` command above (every number and data-dependent sentence; do not edit it
+by hand; a test fails if it is stale); it holds the findings, the owner decisions, the projected
+costs and the list of differences from the Dinomaly2 README/paper.
 The adapter around the upstream code is `src/project1/dinomaly2_adapter.py`.

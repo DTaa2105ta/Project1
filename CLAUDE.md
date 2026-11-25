@@ -72,6 +72,7 @@ uv run modal run modal_jobs/dinomaly2_check.py   # GPU check job, ~$0.003; Windo
 # After task 17 (392px smoke test, issue cap $3; refuses to start past the cap):
 uv run modal run modal_jobs/smoke_392.py --gpu L4 --backbone dinov2reg_vit_small_14
 uv run python -m project1.smoke_test reports/smoke_392/results   # table of all smoke runs
+uv run python -m project1.smoke_report reports/smoke_392/results reports/smoke_392/report.md   # regenerate the whole report (+ prints draft plan rows)
 ```
 
 Run tests from the repo root with `uv run pytest`. The pytest temp dir is `.pytest_tmp` (set in pyproject, inside the repo, wiped on every run). Do not run tests or the agent from an elevated (admin) shell.
