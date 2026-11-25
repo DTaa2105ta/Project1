@@ -175,6 +175,8 @@ def _split_samples(root: Path, doc: dict, subset: str) -> list[Sample]:
     for cls in doc["classes"]:
         for entry in doc["images"][cls]:
             image_id, label = entry["id"], entry["label"]
+            if image_id in listed:
+                raise ValueError(f"{image_id}: listed more than once in split.json")
             listed.add(image_id)
             if entry["set"] != subset:
                 continue
@@ -267,7 +269,7 @@ class CastingDataset(_DatasetBase):
         self.root = Path(root)
         doc = load_split(split_file)
         self.split_sha256: str = doc["sha256"]
-        if subset == "holdout" and not allow_holdout:
+        if subset == "holdout" and allow_holdout is not True:
             raise HoldoutAccessError(
                 "the holdout is opened once, at the end, by task #37 (plan 7.3); "
                 "pass allow_holdout=True only there"

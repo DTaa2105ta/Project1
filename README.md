@@ -119,7 +119,7 @@ normalization: those belong to the training adapter (#17, #20).
   `holdout_access.jsonl` (override with `holdout_log=`) before any holdout file is touched.
 - Torch is only in the `dl` group, so CPU CI never installs it: everything except the tensor
   conversion is torch-free (`dataset.get_arrays(i)` returns numpy) and is tested in CI. The
-  DataLoader test is marked `dl`; run it with `uv run --with torch pytest -m dl`.
+  DataLoader test is marked `dl`; run it with `uv run --group dl pytest -m dl` (or, without installing the group, `uv run --with torch pytest -m dl`).
 
 ## Dinomaly2 on Modal (task #15)
 

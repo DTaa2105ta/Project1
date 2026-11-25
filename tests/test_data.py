@@ -234,13 +234,13 @@ def test_file_not_in_split_is_ignored_but_logged(world, caplog):
     assert "not in split.json" in caplog.text and "stray.jpg" in caplog.text
 
 
-@pytest.mark.parametrize("bad", [0, -14, 15, 392.0, True, "392", None])
+@pytest.mark.parametrize("bad", [0, -14, 15, 28.0, True, "28", None])
 def test_resolution_must_be_a_positive_multiple_of_14(world, bad):
     with pytest.raises(ValueError, match="multiple of 14"):
         make(world, "dev", resolution=bad)
 
 
-@pytest.mark.parametrize("ok", [14, 392, 644, 1022, np.int64(28)])
+@pytest.mark.parametrize("ok", [14, 28, 56, 70, np.int64(42)])
 def test_check_resolution_accepts_multiples_of_14(ok):
     assert check_resolution(ok) == int(ok)
 
@@ -299,6 +299,22 @@ def test_holdout_open_is_logged_before_files_are_checked(world):
     with pytest.raises(FileNotFoundError):
         make(world, "holdout", allow_holdout=True)
     assert len(world["log"].read_text(encoding="utf-8").splitlines()) == 1
+
+
+@pytest.mark.parametrize("flag", ["no", 1, "yes", None])
+def test_only_literal_true_opens_the_holdout(world, flag):
+    with pytest.raises(HoldoutAccessError):
+        make(world, "holdout", allow_holdout=flag)
+    assert not world["log"].exists()
+
+
+def test_duplicate_id_in_split_raises(world, tmp_path):
+    images = json.loads(json.dumps(world["images"]))
+    images["Casting_class1"].append(dict(images["Casting_class1"][0]))
+    dup = tmp_path / "dup_split.json"
+    _write_split(dup, images)
+    with pytest.raises(ValueError, match=r"Casting_class1/test/defective/d1\.jpg.*more than once"):
+        CastingDataset(world["root"], dup, "dev", 28)
 
 
 def test_allow_holdout_flag_is_keyword_only(world):
