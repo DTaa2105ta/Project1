@@ -102,7 +102,7 @@ Wrong Volume name:
 $env:HSSIAD_VOLUME = "does-not-exist"; uv run modal run modal_jobs/hello_gpu.py; Remove-Item Env:HSSIAD_VOLUME
 ```
 
-Missing data (a class not uploaded) prints `FAILED: ... Casting_classN/ is missing or empty on the
+The Modal CLI stops before the job starts, with a one-line message and no stack trace (output below). Missing data (a class not uploaded) prints `FAILED: ... Casting_classN/ is missing or empty on the
 Volume ...`. Pasted output of both runs: see "Measured results" below.
 
 ## 8. Cost
@@ -118,15 +118,48 @@ Volume ...`. Pasted output of both runs: see "Measured results" below.
 
 ## Measured results
 
-_To be filled from the real run (do not edit by hand with estimated numbers)._
+Run of 2026-11-25, workspace `dtaa2105ta`, Volume `hssiad-casting`.
 
 | Item | Value |
 |---|---|
-| GPU name reported by `nvidia-smi` | |
-| In-container seconds / GPU-h / USD | |
-| Wall-clock seconds / GPU-h / USD | |
-| Volume size (dashboard) | |
+| GPU name reported by `nvidia-smi` | Tesla T4, 15360 MiB |
+| In-container | 1.3 s = 0.00036 GPU-h = $0.00021 |
+| Wall-clock (incl. cold start) | 5.8 s = 0.00160 GPU-h = $0.00094 |
+| Volume size (dashboard) | 337.6 MiB (local `HSS-IAD/` is 348 MB by `du`, same data in different units) |
+| Budget used vs cap | about $0.001 of $0.5 |
 
-Count comparison (local vs Volume):
+Count comparison (local vs Volume), as printed by the job:
 
-_paste the table printed by the job_
+| class | subdir | local | volume | match |
+|---|---|---:|---:|---|
+| Casting_class1 | DISthresh/good | 440 | 440 | yes |
+| Casting_class1 | ground_truth/defective | 19 | 19 | yes |
+| Casting_class1 | test/defective | 19 | 19 | yes |
+| Casting_class1 | test/good | 12 | 12 | yes |
+| Casting_class1 | train/good | 440 | 440 | yes |
+| Casting_class2 | DISthresh/good | 1242 | 1242 | yes |
+| Casting_class2 | ground_truth/defective | 49 | 49 | yes |
+| Casting_class2 | test/defective | 49 | 49 | yes |
+| Casting_class2 | test/good | 39 | 39 | yes |
+| Casting_class2 | train/good | 1242 | 1242 | yes |
+| Casting_class3 | DISthresh/good | 95 | 95 | yes |
+| Casting_class3 | ground_truth/defective | 23 | 23 | yes |
+| Casting_class3 | test/defective | 23 | 23 | yes |
+| Casting_class3 | test/good | 18 | 18 | yes |
+| Casting_class3 | train/good | 341 | 341 | yes |
+| **total** | | 4051 | 4051 | yes |
+
+`split.json` sha256 is the same locally and on the Volume
+(`b9b9b8d3731e52ac701c0890e6ab6d761fe6ea51cde5de6109943a9ebb45c39b`).
+
+The total is 4051, not 4052 (the plain file count under the class directories): the counting rule
+skips hidden files and `HSS-IAD/Casting_class2/.DS_Store` is one of them.
+
+### Failure message for a wrong Volume name
+
+Output of `HSSIAD_VOLUME=nope` (2026-11-25):
+
+```text
+Stopping app - uncaught exception raised locally: NotFoundError("Volume 'nope' not found in environment 'main'").
+Error: Volume 'nope' not found in environment 'main'
+```

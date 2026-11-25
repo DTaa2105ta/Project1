@@ -4,9 +4,11 @@ Run from the repo root (after ``uv run modal setup``; see docs/modal-guide.md)::
 
     uv run modal run modal_jobs/hello_gpu.py
 
-Compares the Volume counts with the local ``HSS-IAD/`` counts and exits 1 on any mismatch, on a
-missing Volume, or on missing data. The Volume name can be overridden with ``HSSIAD_VOLUME`` (used
-to demonstrate the failure message). No credentials live here; the token is in ``~/.modal.toml``.
+Compares the Volume counts with the local ``HSS-IAD/`` counts and exits 1 on any mismatch or on
+missing data. A wrong Volume name is caught by the Modal CLI itself before ``main`` runs and prints
+``Error: Volume '<name>' not found in environment 'main'``. The Volume name can be overridden
+with ``HSSIAD_VOLUME`` (used to demonstrate that message). No credentials live here;
+the token is in ``~/.modal.toml``.
 
 The directory is ``modal_jobs/`` (not ``modal/``) so it can never shadow the ``modal`` package.
 """
@@ -77,16 +79,6 @@ def _fail(message: str) -> None:
 
 @app.local_entrypoint()
 def main(data: str = "HSS-IAD", split: str = "split.json") -> None:
-    try:
-        volume.hydrate()
-    except modal.exception.NotFoundError:
-        _fail(
-            f"Modal Volume '{VOLUME_NAME}' does not exist in this workspace. Check the name "
-            "(`uv run modal volume list`) or create it (docs/modal-guide.md, step 4)."
-        )
-    except modal.exception.Error as e:
-        _fail(f"could not reach Modal ({type(e).__name__}: {e}). Run `uv run modal token info`.")
-
     local = count_tree(Path(data))
     if not any(local.values()):
         _fail(f"no Casting_class* files under local '{data}/'; run from the repo root.")
