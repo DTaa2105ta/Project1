@@ -77,6 +77,14 @@ uv run python -m project1.smoke_report reports/smoke_392/results reports/smoke_3
 uv run python -m project1.smoke_highres_report --estimate   # [H] cost estimate, posted on #18 before the first job
 uv run modal run modal_jobs/smoke_highres.py --gpu <L4|L40S> --resolution <644|1022> --seed 9   # one job at a time, in the order of smoke_highres.jobs(); Windows: PYTHONUTF8=1
 uv run python -m project1.smoke_highres_report reports/smoke_highres/results reports/smoke_highres/report.md   # regenerate the whole report (+ prints the #55 ledger text)
+# After task 19 (MLflow file store on the Modal Volume `project1-mlflow`; guide: docs/mlflow-guide.md; CPU-only job, issue cap $0.50 over ALL launches, it refuses to launch past the cap):
+uv run pytest tests/test_tracking.py tests/test_mlflow_check.py   # CPU, deterministic
+uv run modal volume create project1-mlflow   # once; a job never creates it
+uv run modal run modal_jobs/mlflow_check.py   # creates the experiments, logs one `check` run; Windows: PYTHONUTF8=1
+mkdir -p mlruns && uv run modal volume get project1-mlflow check mlruns   # local copy in mlruns/check (gitignored); add --force to refresh
+uv run python -m project1.tracking rebase mlruns/check   # after every pull, so artifacts open
+uv run python -m project1.mlflow_check mlruns/check <run-id>   # print the run read back with the MLflow client
+MLFLOW_ALLOW_FILE_STORE=true uvx --from mlflow==3.18.0 mlflow ui --backend-store-uri mlruns/check --host 127.0.0.1 --port 5000   # PowerShell: set $env:MLFLOW_ALLOW_FILE_STORE first
 ```
 
 Run tests from the repo root with `uv run pytest`. The pytest temp dir is `.pytest_tmp` (set in pyproject, inside the repo, wiped on every run). Do not run tests or the agent from an elevated (admin) shell.

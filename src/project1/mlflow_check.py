@@ -166,8 +166,8 @@ def ledger_text(results_dir: str | Path, date: str) -> str:
     run_ids = ", ".join(r["run_id"] for r in records)
     return (
         "| Issue | Cap | Spent | Remaining | Date | Run-id |\n|---|---|---|---|---|---|\n"
-        f"| #19 | ${JOB_CAP_USD:.2f} | ${spent:.3f} (upper bound, wall-clock) "
-        f"| ${JOB_CAP_USD - spent:.3f} | {date} | {run_ids} |"
+        f"| #19 | ${JOB_CAP_USD:.2f} | ${spent:.4f} (upper bound, wall-clock) "
+        f"| ${JOB_CAP_USD - spent:.4f} | {date} | {run_ids} |"
     )
 
 

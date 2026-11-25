@@ -218,7 +218,7 @@ def test_ledger_text_lists_every_launch_and_the_spent_upper_bound(tmp_path):
     text = mc.ledger_text(results, "2026-01-01")
     row = text.splitlines()[-1]
     assert row == (
-        f"| #19 | ${mc.JOB_CAP_USD:.2f} | $0.030 (upper bound, wall-clock) "
-        f"| ${mc.JOB_CAP_USD - 0.03:.3f} | 2026-01-01 | mlflowcheck-a, mlflowcheck-b |"
+        f"| #19 | ${mc.JOB_CAP_USD:.2f} | $0.0300 (upper bound, wall-clock) "
+        f"| ${mc.JOB_CAP_USD - 0.03:.4f} | 2026-01-01 | mlflowcheck-a, mlflowcheck-b |"
     )
     assert text.splitlines()[0] == "| Issue | Cap | Spent | Remaining | Date | Run-id |"

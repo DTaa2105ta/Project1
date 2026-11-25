@@ -29,12 +29,19 @@ Commands below run from the repo root. On Windows set `PYTHONUTF8=1` for Modal c
 
 ## 2. Pull the store to your machine
 
+The local folder `mlruns` must exist before the pull (Modal's CLI fails on Windows when the
+destination does not exist [M]). The Volume folder `check` lands in `mlruns/check`, `runs` in
+`mlruns/runs`:
+
 ```bash
-uv run modal volume get project1-mlflow check mlruns/check
-uv run modal volume get project1-mlflow runs mlruns/runs
+mkdir -p mlruns
+uv run modal volume get project1-mlflow check mlruns
+uv run modal volume get project1-mlflow runs mlruns
 ```
 
-Add `--force` to refresh a copy that already exists. `mlruns/` is ignored by git; never commit it.
+PowerShell: `New-Item -ItemType Directory -Force mlruns`, then the same `modal volume get` lines.
+To refresh a copy that already exists, add `--force` (`uv run modal volume get --force ...`) and
+rebase again. `mlruns/` is ignored by git; never commit it.
 
 ## 3. Rebase the local copy
 
@@ -70,7 +77,8 @@ Open <http://127.0.0.1:5000>, experiment `project1`. For real runs use `mlruns/r
 `mlruns/check`. `MLFLOW_ALLOW_FILE_STORE=true` is needed because the file backend is in maintenance
 mode upstream; that is also why the version is pinned.
 
-To read a run without the UI, see `uv run python -m project1.mlflow_check mlruns/check <run-id>`.
+To read the proof run without the UI: `uv run python -m project1.mlflow_check mlruns/check <run-id>`
+(prints the tags, params, metrics with their bounds and the config artifact).
 
 ## 5. Which run is which
 

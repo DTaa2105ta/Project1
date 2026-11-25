@@ -35,6 +35,8 @@ SUBMODULE = "89abcdef0123456789abcdef0123456789abcdef"  # test-only fixture
 CFG = load_config(ROOT / "configs" / "round0.yaml")
 TRAIN_SEED = CFG.split.seed + 1  # a training seed that cannot be mistaken for split.seed
 RESOLUTION = CFG.resolutions[0]
+AT_METRIC = next(m for m in CFG.selection.metrics if "@" in m)  # a real metric name with "@"
+AT_KEY = f"{tracking.POOLED_SCOPE}/{AT_METRIC.replace('@', tracking.AT_REPLACEMENT)}"
 
 
 @pytest.fixture
@@ -469,9 +471,7 @@ def test_a_finished_run_without_the_complete_tag_is_not_complete(store, split_fi
 
 
 def test_metric_key_rule():
-    assert tracking.metric_key("AU-PRO@0.05") == (
-        f"{tracking.POOLED_SCOPE}/AU-PRO{tracking.AT_REPLACEMENT}0.05"
-    )
+    assert tracking.metric_key(AT_METRIC) == AT_KEY
     assert tracking.metric_key("I-AUROC", scope="Casting_class1") == "Casting_class1/I-AUROC"
     assert tracking.metric_key("x", suffix=tracking.CI_LOWER_SUFFIX).endswith(
         tracking.CI_LOWER_SUFFIX
@@ -483,7 +483,7 @@ def test_metric_key_rule():
 def test_log_metric_with_and_without_bounds_with_at_sign_and_with_step(store, split_file):
     with tracking.track_run(**start(store, split_file)) as run:
         run.log_metric("I-AUROC", 0.9)
-        run.log_metric("AU-PRO@0.05", 0.5, lower=0.4, upper=0.6)
+        run.log_metric(AT_METRIC, 0.5, lower=0.4, upper=0.6)
         for step in range(3):
             run.log_metric("loss", 1.0 / (step + 1), step=step)
         run.log_metric("I-AUROC", 0.8, scope="Casting_class1")
@@ -492,7 +492,7 @@ def test_log_metric_with_and_without_bounds_with_at_sign_and_with_step(store, sp
         mlflow_run_id = run.mlflow_run_id
     client, finished = read(store, mlflow_run_id)
     metrics = finished.data.metrics
-    key = f"{tracking.POOLED_SCOPE}/AU-PRO{tracking.AT_REPLACEMENT}0.05"
+    key = AT_KEY
     assert metrics[f"{tracking.POOLED_SCOPE}/I-AUROC"] == 0.9
     assert f"{tracking.POOLED_SCOPE}/I-AUROC{tracking.CI_LOWER_SUFFIX}" not in metrics
     assert (metrics[key], metrics[key + tracking.CI_LOWER_SUFFIX]) == (0.5, 0.4)
@@ -513,7 +513,7 @@ def test_rebase_makes_a_copied_store_open(tmp_path, split_file):
     a, b = tmp_path / "a", tmp_path / "b"
     tracking.create_experiment(a)
     with tracking.track_run(**start(a, split_file)) as run:
-        run.log_metric("AU-PRO@0.05", 0.5, lower=0.4, upper=0.6)
+        run.log_metric(AT_METRIC, 0.5, lower=0.4, upper=0.6)
         mlflow_run_id = run.mlflow_run_id
     shutil.copytree(a, b)
     shutil.rmtree(a)
@@ -527,7 +527,7 @@ def test_rebase_makes_a_copied_store_open(tmp_path, split_file):
     client, _ = tracking.open_store(b)
     run = client.get_run(mlflow_run_id)
     assert run.data.params["config_hash"] == config_hash(CFG)
-    key = f"{tracking.POOLED_SCOPE}/AU-PRO{tracking.AT_REPLACEMENT}0.05"
+    key = AT_KEY
     assert [
         run.data.metrics[key + s] for s in ("", tracking.CI_LOWER_SUFFIX, tracking.CI_UPPER_SUFFIX)
     ] == [0.5, 0.4, 0.6]
