@@ -64,6 +64,8 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check .
 uv run pre-commit install   # once per clone; hooks run ruff lint + format
 uv run pre-commit run --all-files
+# After task 47 (data contracts: maps, scores, run metadata, thresholds header; CPU, synthetic data):
+uv run pytest tests/test_contracts.py
 # After task 4 (frozen round-0 config guard; fails if configs/round0.yaml stops matching configs/round0.sha256):
 uv run pytest tests/test_frozen_config.py
 # After task 15 (Dinomaly2 submodule; DL deps are the `dl` group, installed only by the Modal image):
@@ -106,4 +108,5 @@ Do not add PyTorch or other DL libraries to the default dependencies or to CI; t
 
 - `_docs/plan.md` - the plan (Vietnamese): protocol, metrics, roadmap, decision log
 - `_docs/tasks.md` - the task backlog
+- `_docs/data-contracts.md` - the data contracts (file layouts, provenance, shared conventions); code in `src/project1/contracts/`
 - `_docs/process.md`, `_docs/task-template.md`, `_docs/team/` - flow, issue template, and the PM / engineer / ML / QA / architect role files with their session prompts
