@@ -96,6 +96,31 @@ uv run python -m project1.split --data HSS-IAD --config configs/round0.yaml \
   targets); deviations are listed in `deviations`. The #6 groups contain no test images, so none
   applies to the committed file.
 
+## Data loading (task #16)
+
+`project1.data.CastingDataset(root, split_file, subset, resolution)` (`subset` = `train`, `dev` or
+`holdout`; `resolution` = any positive multiple of 14, passed in from the config) returns a dict
+`image` (float32 `(3,R,R)` in [0,1], RGB), `mask` (uint8 `(1,R,R)` of {0,1}), `label` (0 good /
+1 defective), `id` (path relative to the dataset root) and `class_name`. No augmentation and no
+normalization: those belong to the training adapter (#17, #20).
+
+- `train` = all `train/good` images of the three classes (2023, no split entry needed); `dev` /
+  `holdout` = the test images `split.json` assigns to that set. Order is sorted by id.
+- Image: Pillow bicubic. Mask: binarised (> 127), bilinear on floats (area-weighted when
+  reducing), re-binarised at >= 0.5 (the same rule as task #5), so it stays binary. A defective
+  image whose mask is empty after the resize is kept and listed in `dataset.empty_mask_ids`
+  plus one warning line. At 392 and 1022 px none of the 54 dev defective masks is empty [M].
+- Errors name the image id: id in `split.json` without a file, defective image without a mask,
+  mask size different from the image, id whose folder disagrees with its label. Test files that
+  are not in `split.json` are ignored with one warning line. `split.json`'s sha256 is verified on
+  every load.
+- Holdout: `subset="holdout"` raises `HoldoutAccessError` unless `allow_holdout=True` (only task
+  #37). Every allowed open appends a JSON line (count, UTC timestamp, image count, split hash) to
+  `holdout_access.jsonl` (override with `holdout_log=`) before any holdout file is touched.
+- Torch is only in the `dl` group, so CPU CI never installs it: everything except the tensor
+  conversion is torch-free (`dataset.get_arrays(i)` returns numpy) and is tested in CI. The
+  DataLoader test is marked `dl`; run it with `uv run --group dl pytest -m dl` (or, without installing the group, `uv run --with torch pytest -m dl`).
+
 ## Dinomaly2 on Modal (task #15)
 
 Upstream `guojiajeremy/Dinomaly2` is a git submodule at `third_party/Dinomaly2`, pinned to commit
