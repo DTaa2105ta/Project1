@@ -1,6 +1,6 @@
 # PLAN.md — HSS-IAD × Dinomaly2: kiểm tra phát hiện lỗi nhỏ trên chi tiết đúc
 
-> Phiên bản: v0.8 (seed huấn luyện tách khỏi cấu hình đóng băng, ngân sách GPU trần $50 và seed baseline = 9 (v0.8, mục 14); v0.7: thêm hợp đồng dữ liệu định nghĩa trước, #47 và #48, mục 11 và 14; v0.6: chốt O1, O2, O3, O5, O6, O7; chọn tech stack mục 11; chốt quy tắc chọn cấu hình 7.6; seed chia dữ liệu = 42, quy tắc tập "sát nhau" và phá thế hòa cuối, định nghĩa "phát hiện được" cho recall theo kích thước; định nghĩa bỏ sót và cách dựng cặp ngưỡng OK/XEM LẠI/NG với ba mục tiêu đặt sau baseline, 9.1) · Ngày: 2026-11-23 · Trạng thái: MVP planning
+> Phiên bản: v0.9 (chốt O4 = ViT-S/14 có thanh ghi, độ dài huấn luyện vòng 0 = 10000 bước và GPU cho 392px = L4; xác minh phiên bản torch/CUDA ở #15 (v0.9, mục 11, 12 và 14); v0.8: seed huấn luyện tách khỏi cấu hình đóng băng, ngân sách GPU trần $50 và seed baseline = 9 (v0.8, mục 14); v0.7: thêm hợp đồng dữ liệu định nghĩa trước, #47 và #48, mục 11 và 14; v0.6: chốt O1, O2, O3, O5, O6, O7; chọn tech stack mục 11; chốt quy tắc chọn cấu hình 7.6; seed chia dữ liệu = 42, quy tắc tập "sát nhau" và phá thế hòa cuối, định nghĩa "phát hiện được" cho recall theo kích thước; định nghĩa bỏ sót và cách dựng cặp ngưỡng OK/XEM LẠI/NG với ba mục tiêu đặt sau baseline, 9.1) · Ngày: 2026-11-25 · Trạng thái: MVP planning
 > Tài liệu này thống nhất **vấn đề, phạm vi, giao thức thực nghiệm, tiêu chí hoàn thành** của MVP.
 > Tech stack đã chọn ở mục 11; **architecture chi tiết chưa chốt**. Mọi thay đổi ghi vào mục 14.
 
@@ -264,15 +264,15 @@ Mỗi giai đoạn có cổng ra; chưa gắn công nghệ.
 
 - **Architecture chi tiết** (cấu trúc module): chưa chốt; tài liệu kiến trúc (task 38) gộp lại sau.
 - **Hợp đồng dữ liệu** giữa các task (bản đồ bất thường, file điểm, siêu dữ liệu run, file ngưỡng): **đã chốt phải định nghĩa trước**, một lần, trong `_docs/data-contracts.md` (task 48: quy ước chung; task 47: định dạng file và module đọc/ghi). Xem mục 14.
-- **Backbone** (ViT-S/B/L): chưa chốt; chốt sau smoke test (O4).
-- **GPU cho từng độ phân giải:** chốt sau smoke test (P1).
+- **Backbone** (ViT-S/B/L): **đã chốt 2026-11-25: ViT-S/14 có thanh ghi** (`dinov2reg_vit_small_14`, O4, mục 12 và 14).
+- **GPU cho từng độ phân giải:** 392px = **L4** (chốt 2026-11-25, mục 14); 644px và 1022px: chốt sau #18.
 
 ### 11.1 Tech stack đã chọn (2026-11-23)
 Mục tiêu dẫn đường của chủ dự án: **dự án phải demo và showoff được**. Vì vậy ưu tiên: link công khai mở được ngay, có thao tác trực tiếp, có số liệu tái lập.
 
 | Lớp | Lựa chọn | Ghi chú |
 |---|---|---|
-| Ngôn ngữ / DL | Python 3.12 + PyTorch | Theo repo Dinomaly2. Phiên bản torch/CUDA của repo **chưa kiểm**, xác minh ở P1 **[A]** |
+| Ngôn ngữ / DL | Python 3.12 + PyTorch | Theo repo Dinomaly2. Phiên bản torch/CUDA của repo đã được xác minh bằng chạy thật ở #15 **[M]**: torch 2.9.0+cu128, torchvision 0.24.0+cu128, CUDA 12.8 (`docs/modal-guide.md` mục 10; repo ghi trong `requirements.txt:20-21`); image dùng Python 3.12, repo dùng Python 3.10 (`README.md:30`) |
 | Phụ thuộc | `uv` + lockfile | Một lockfile cho image Modal và demo |
 | Train / infer | **Modal** (GPU chọn theo job) | Máy cục bộ không có GPU dùng được |
 | Theo dõi thí nghiệm | **MLflow, hybrid (phương án A)** | Ghi vào Modal Volume khi train, đồng bộ về máy (`modal volume get`) để xem bằng `mlflow ui` cục bộ. Phần công khai là **trang kết quả tĩnh trong app Streamlit** (9 tổ hợp, các vòng kaizen, thông tin run), xuất từ MLflow bằng script ra JSON/CSV. **Không** đưa server MLflow lên mạng công khai |
