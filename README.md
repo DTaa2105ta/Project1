@@ -135,3 +135,20 @@ uv run modal run modal_jobs/dinomaly2_check.py     # Windows: set PYTHONUTF8=1 f
 
 Steps, measured results, the list of places where the repo warns that it differs from the paper, and
 cost: [docs/modal-guide.md](docs/modal-guide.md), Part 2.
+
+## Smoke test at 392 px (task #17)
+
+A few hundred training steps and a 12-image dev inference pass on Modal, to measure VRAM, speed and
+cost and to propose a GPU and backbone for round 0. It is not a baseline: no checkpoint is saved,
+no metric is computed, the holdout is not opened.
+
+```bash
+uv run modal run modal_jobs/smoke_392.py --gpu L4 --backbone dinov2reg_vit_small_14   # Windows: PYTHONUTF8=1
+uv run python -m project1.smoke_test reports/smoke_392/results                       # table of all runs
+```
+
+The job refuses to start if the submodule is unpinned, `configs/round0.yaml` no longer matches its
+hash, or the issue's $3 cap would be exceeded (the Modal timeout is derived from the cap). Each run
+writes `reports/smoke_392/results/<run-id>.json`; the findings, the proposal (O4) and the list of
+differences from the Dinomaly2 README/paper are in [reports/smoke_392/report.md](reports/smoke_392/report.md).
+The adapter around the upstream code is `src/project1/dinomaly2_adapter.py`.
