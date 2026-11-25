@@ -90,7 +90,8 @@ def evaluate_pin(
     if dirty:
         problems.append(
             f"{SUBMODULE_PATH} has local modifications; the upstream code must not be edited. "
-            f"Discard them with `git -C {SUBMODULE_PATH} checkout -- .` and `git clean -fd`."
+            f"Discard them with `git -C {SUBMODULE_PATH} checkout -- .` and "
+            f"`git -C {SUBMODULE_PATH} clean -fd`."
         )
     return problems
 

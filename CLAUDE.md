@@ -66,6 +66,9 @@ uv run pre-commit install   # once per clone; hooks run ruff lint + format
 uv run pre-commit run --all-files
 # After task 4 (frozen round-0 config guard; fails if configs/round0.yaml stops matching configs/round0.sha256):
 uv run pytest tests/test_frozen_config.py
+# After task 15 (Dinomaly2 submodule; DL deps are the `dl` group, installed only by the Modal image):
+git submodule update --init --recursive
+uv run modal run modal_jobs/dinomaly2_check.py   # GPU check job, ~$0.003; Windows: PYTHONUTF8=1
 ```
 
 Run tests from the repo root with `uv run pytest`. The pytest temp dir is `.pytest_tmp` (set in pyproject, inside the repo, wiped on every run). Do not run tests or the agent from an elevated (admin) shell.

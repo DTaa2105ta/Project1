@@ -110,6 +110,7 @@ def check(expected_commit: str) -> dict:
 
     t0 = time.monotonic()
     problems: list[str] = []
+    # Return only plain Python types: the local side has no torch and cannot unpickle its objects.
     out: dict = {"expected_commit": expected_commit, "problems": problems}
 
     # --- versions and GPU -------------------------------------------------------------------
@@ -124,17 +125,17 @@ def check(expected_commit: str) -> dict:
     out["versions"] = {
         "python": platform.python_version(),
         "python_executable": sys.executable,
-        "torch": torch.__version__,
-        "torchvision": torchvision.__version__,
-        "torch_cuda": torch.version.cuda,
-        "cudnn": torch.backends.cudnn.version(),
-        "timm": timm.__version__,
-        "numpy": numpy.__version__,
-        "opencv": cv2.__version__,
+        "torch": str(torch.__version__),
+        "torchvision": str(torchvision.__version__),
+        "torch_cuda": str(torch.version.cuda),
+        "cudnn": int(torch.backends.cudnn.version()),
+        "timm": str(timm.__version__),
+        "numpy": str(numpy.__version__),
+        "opencv": str(cv2.__version__),
         "cuda_available": torch.cuda.is_available(),
         "gpu": torch.cuda.get_device_name(0) if cap else None,
         "gpu_arch": arch,
-        "torch_arch_list": torch.cuda.get_arch_list(),
+        "torch_arch_list": [str(a) for a in torch.cuda.get_arch_list()],
     }
     smi = subprocess.run(
         ["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
@@ -286,7 +287,6 @@ def check(expected_commit: str) -> dict:
     out["sizes_mib"] = {
         "python_env": _du_mib(sys.prefix),
         "upstream_code": _du_mib(UPSTREAM_DIR),
-        "weights_volume": _du_mib(WEIGHTS_MOUNT),
     }
     out["seconds"] = time.monotonic() - t0
     return out

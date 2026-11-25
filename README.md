@@ -12,6 +12,10 @@ uv venv --prompt project1   # creates .venv, shown as (project1)
 uv sync                      # installs the project and dev dependencies from uv.lock
 ```
 
+Dinomaly2 is a git submodule (`third_party/Dinomaly2`), so clone with `--recurse-submodules` or run
+`git submodule update --init` after cloning. The deep-learning dependencies are in the separate `dl` group,
+which `uv sync` and CI do not install; the Modal image does (see below).
+
 ## Run the tests
 
 ```bash
@@ -91,3 +95,18 @@ uv run python -m project1.split --data HSS-IAD --config configs/round0.yaml \
 - Group rule: a group with >= 2 test images goes wholly to one side (smaller overshoot of the stratum
   targets); deviations are listed in `deviations`. The #6 groups contain no test images, so none
   applies to the committed file.
+
+## Dinomaly2 on Modal (task #15)
+
+Upstream `guojiajeremy/Dinomaly2` is a git submodule at `third_party/Dinomaly2`, pinned to commit
+`d03187ac76e167e81d4711dc0c4ae3bb0c8f5c17`; the upstream code is never edited. The Modal image is
+built from `uv.lock` (group `dl`: torch 2.9.0+cu128, torchvision 0.24.0+cu128, as upstream pins).
+The check job imports the model on a T4, downloads the DINOv2-with-registers weights to a Volume and
+fails with a clear message if the submodule is missing, unpinned or edited:
+
+```bash
+uv run modal run modal_jobs/dinomaly2_check.py     # Windows: set PYTHONUTF8=1 first
+```
+
+Steps, measured results, the list of places where the repo warns that it differs from the paper, and
+cost: [docs/modal-guide.md](docs/modal-guide.md), Part 2.
