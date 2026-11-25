@@ -452,7 +452,7 @@ def _section_loss(results: Sequence[dict]) -> list[str]:
     lines.append("")
     lines.append(
         "The loss is upstream's training loss on the training batch of that step (train mode, "
-        "dropout on). It shows that training ran and converged in value, not detection quality; "
+        "dropout on). It shows that training ran and the loss went down, not detection quality; "
         "no metric on dev or holdout was computed. The full curve is in the MLflow run and in the "
         "result file."
     )
@@ -572,8 +572,9 @@ def _section_spend(results: Sequence[dict]) -> list[str]:
     )
     lines.append("")
     lines.append(
-        "In-container is the lower bound (model load, training, checkpoint); wall (cold start and "
-        "result transfer included, measured on the launching machine) is the upper bound. Prices "
+        "In-container is the lower bound (model load, training, checkpoint); wall (measured on the "
+        "launching machine: cold start, result transfer and any time the call waited for a GPU "
+        "are included, though Modal does not bill a queued call) is the upper bound. Prices "
         "are Modal list prices (section 2); the image build time is not counted."
     )
     lines.append("")
