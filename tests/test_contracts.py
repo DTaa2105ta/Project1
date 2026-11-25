@@ -7,6 +7,7 @@ fixtures marked test-only.
 
 import json
 import math
+import re
 from pathlib import Path
 
 import numpy as np
@@ -620,3 +621,59 @@ def test_contracts_package_does_not_import_mlflow_or_torch():
         "sys.exit(1 if bad else 0)"
     )
     assert subprocess.run([sys.executable, "-I", "-c", code]).returncode == 0
+
+
+# ---- the worked examples of the document are valid against the module ----
+DOC = Path(__file__).resolve().parents[1] / "_docs" / "data-contracts.md"
+
+
+def doc_examples() -> dict[str, str]:
+    """Example JSON blocks of the document, by file name (hashes expanded from ``aaaa...``)."""
+    text = DOC.read_text(encoding="utf-8")
+    found = re.findall(
+        r"^Example `(\w+\.json)`[^\n]*\n(?:[^\n]*\n)*?\n```json\n(.*?)```", text, re.M | re.S
+    )
+    out: dict[str, str] = {}
+    for name, body in found:
+        body = body.replace("aaaa...", CONFIG_HASH).replace("bbbb...", SPLIT_HASH)
+        out[name if name not in out else f"{name}#2"] = body
+    return out
+
+
+def test_document_examples_are_valid_against_the_readers(tmp_path: Path):
+    examples = doc_examples()
+    assert set(examples) == {
+        "maps_index.json",
+        "scores.json",
+        "run_metadata.json",
+        "inference_metadata.json",
+        "thresholds.json",
+        "thresholds.json#2",
+    }
+    kw = {"config_hash": CONFIG_HASH, "split_hash": SPLIT_HASH}
+    for name, body in examples.items():
+        (tmp_path / name.replace("#", "_")).write_text(body, encoding="utf-8")
+    train = read_train_metadata(tmp_path / "run_metadata.json", **kw)
+    assert train.seed == 9 and train.checkpoint == checkpoint_relpath(train.run_id)
+    infer = read_inference_metadata(tmp_path / "inference_metadata.json", **kw)
+    assert infer.run_id == train.run_id and infer.attempt == 1
+    # every documented field is shown: nothing is truncated
+    for name, fields in (
+        ("run_metadata.json", provenance_fields_of(TrainMetadata)),
+        ("inference_metadata.json", provenance_fields_of(InferenceMetadata)),
+    ):
+        assert set(json.loads(examples[name])) == set(fields)
+    ng_empty = read_thresholds_header(tmp_path / "thresholds.json", **kw)
+    assert ng_empty.t_review == 2.0 and ng_empty.t_ng == math.inf
+    review_empty = read_thresholds_header(tmp_path / "thresholds.json_2", **kw)
+    assert review_empty.t_review == math.inf and review_empty.t_ng == math.inf
+    split = make_split()
+    got = read_scores(tmp_path / "scores.json", split=split, config_hash=CONFIG_HASH)
+    assert got.aggregations == AGGS
+    index = json.loads(examples["maps_index.json"])
+    assert index["dtype"] == str(np.dtype(MAP_DTYPE)) and index["shape"][1:] == [MAP_GRID] * 2
+    assert_dev_only(index["image_ids"], split)
+
+
+def provenance_fields_of(model) -> list[str]:
+    return list(model.model_fields)

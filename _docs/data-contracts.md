@@ -109,7 +109,7 @@ Owner #47; writer #21; readers #22, #28, #30, #45. `outputs/<run-id>/attempt-<n>
 - In memory the reader gives one 1-D float64 array per aggregation (`scores_array(name)`) and a 1-D
   int64 array of 0/1 (`labels_array()`), ready for the functions of `project1.metrics` as they are.
 
-Example (one row shown; `aggregations` names are placeholders, the real ones come from the config):
+Example `scores.json` (one row shown; `aggregations` names are placeholders, the real ones come from the config):
 
 ```json
 {
@@ -139,9 +139,54 @@ Mirrored in MLflow (#19): the provenance block, `seed`, `submodule_commit`, `git
 `git_dirty`, `gpu_type`, `price_usd_per_second`, `wall_seconds`, `gpu_hours`, `cost_usd`. MLflow
 stays the source for the public export (#29); these files serve offline readers without MLflow.
 
-Example `run_metadata.json` (see the module's tests for a full one): `{"backbone":
-"dinov2reg_vit_small_14", "checkpoint": "checkpoints/baseline392-20260101T000000Z-l4-small/model.pt",
-"seed": 9, "steps": 10000, "gpu_type": "L4", ...}` plus the provenance fields.
+Example `run_metadata.json` (every field; the commits are made up):
+
+```json
+{
+  "backbone": "dinov2reg_vit_small_14",
+  "checkpoint": "checkpoints/baseline392-20260101T000000Z-l4-small/model.pt",
+  "config_hash": "aaaa...",
+  "cost_usd": 0.25,
+  "cuda_alloc_conf": "expandable_segments:True",
+  "git_commit": "0123456789abcdef0123456789abcdef01234567",
+  "git_dirty": false,
+  "gpu_hours": 0.343,
+  "gpu_type": "L4",
+  "price_usd_per_second": 0.0002,
+  "resolution": 392,
+  "run_id": "baseline392-20260101T000000Z-l4-small",
+  "schema_version": 1,
+  "seed": 9,
+  "split_hash": "bbbb...",
+  "steps": 10000,
+  "submodule_commit": "89abcdef0123456789abcdef0123456789abcdef",
+  "wall_seconds": 1234.5
+}
+```
+
+Example `inference_metadata.json` (every field; the same `run_id`, a first attempt):
+
+```json
+{
+  "attempt": 1,
+  "config_hash": "aaaa...",
+  "cost_usd": 0.02,
+  "cuda_alloc_conf": "expandable_segments:True",
+  "git_commit": "0123456789abcdef0123456789abcdef01234567",
+  "git_dirty": false,
+  "gpu_hours": 0.03,
+  "gpu_type": "L4",
+  "latency_median_seconds": 0.045,
+  "n_images": 4,
+  "peak_vram_gib": 3.2,
+  "price_usd_per_second": 0.0002,
+  "resolution": 392,
+  "run_id": "baseline392-20260101T000000Z-l4-small",
+  "schema_version": 1,
+  "split_hash": "bbbb...",
+  "wall_seconds": 108.0
+}
+```
 
 ## 6. Thresholds file and index
 
@@ -152,7 +197,9 @@ the two fields `t_review`, `t_ng` with `t_review <= t_ng` (equal = empty REVIEW 
 **+infinity in JSON:** the string `"+inf"` (no image falls in that state). Only `t_review` and
 `t_ng` may carry it; `-inf`, NaN, `"inf"` and a bare `null` are errors. Readers convert it with
 `decode_threshold`; writers use `encode_threshold`. Extra fields of #27 are carried through and must
-be finite. Example with an empty NG state:
+be finite.
+
+Example `thresholds.json` with an empty NG state (the REVIEW band is not empty):
 
 ```json
 {"aggregation": "agg_a", "config_hash": "aaaa...", "resolution": 392,
@@ -160,7 +207,14 @@ be finite. Example with an empty NG state:
  "split_hash": "bbbb...", "t_ng": "+inf", "t_review": 2.0}
 ```
 
-Empty REVIEW band: `"t_review": 2.0, "t_ng": 2.0` (or both `"+inf"`).
+Example `thresholds.json` with an empty REVIEW band (both thresholds `+inf`: every image is OK;
+`"t_review": 2.0, "t_ng": 2.0` is the finite form of the same rule, REVIEW empty, NG from 2.0):
+
+```json
+{"aggregation": "agg_a", "config_hash": "aaaa...", "resolution": 392,
+ "run_id": "baseline392-20260101T000000Z-l4-small", "schema_version": 1,
+ "split_hash": "bbbb...", "t_ng": "+inf", "t_review": "+inf"}
+```
 
 **Index of contracts owned elsewhere** (a pointer, not a copy):
 
