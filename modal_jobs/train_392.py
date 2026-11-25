@@ -323,6 +323,7 @@ def build_record(
     record.update(
         {
             "job": job,
+            "params": params,
             "run_id": run_id,
             "gpu": GPU,
             "backbone": BACKBONE,
@@ -804,7 +805,14 @@ def _launch(job: str, function: modal.Function, params: dict, **record_args: obj
         remote = function.remote(params)
     except BaseException as exc:  # timeout, lost connection, Ctrl-C: still record the launch
         error = f"{type(exc).__name__}: {str(exc)[:300] or 'no message'}"
-    return build_record(job, remote, error=error, wall_seconds=time.monotonic() - t0, **record_args)
+    return build_record(
+        job,
+        remote,
+        params=params,
+        error=error,
+        wall_seconds=time.monotonic() - t0,
+        **record_args,
+    )
 
 
 def train_baseline(seed: int, dry_run: bool) -> None:
@@ -858,7 +866,6 @@ def train_baseline(seed: int, dry_run: bool) -> None:
         train,
         params,
         run_id=run_id,
-        params=params,
         config_sha256=info["config_hash"],
         submodule_commit=pin.recorded,
         git_commit=git_commit,
@@ -866,6 +873,7 @@ def train_baseline(seed: int, dry_run: bool) -> None:
         timeout_seconds=timeout,
     )
     record["preflight"] = info
+    record["split_hash"] = info["split_hash"]
     path = write_record(RESULTS_DIR, record)
     print(f"wrote {path.relative_to(REPO_ROOT).as_posix()}")
     print(
@@ -925,7 +933,6 @@ def load_back(run_id: str, seed: int) -> None:
         loadback_job,
         params,
         run_id=run_id,
-        params=params,
         config_sha256=info["config_hash"],
         submodule_commit=pin.recorded,
         git_commit=git_commit,

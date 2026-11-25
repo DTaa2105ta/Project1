@@ -381,6 +381,126 @@ def test_train_metadata_fields_are_the_contract_fields():
     assert ContractError  # imported for the contract reader the load-back job uses
 
 
+# --- the local entrypoints, with a fake remote function ---------------------------------------
+
+
+class FakeFunction:
+    def __init__(self, result=None, error=None):
+        self.result, self.error, self.calls = result, error, []
+
+    def remote(self, params):
+        self.calls.append(params)
+        if self.error:
+            raise self.error
+        return self.result
+
+
+def train_remote_result():
+    return {
+        "ok": True,
+        "problems": [],
+        "seconds": 10.0,
+        "checkpoint": {"path": "checkpoints/x/model.pt", "bytes": 1, "sha256": "d" * 64},
+        "fixed_batch": {"ids": ["a"], "loss": 0.25, "mode": "eval"},
+    }
+
+
+@pytest.fixture
+def local_job(tmp_path, monkeypatch, round_prices):
+    monkeypatch.setattr(job, "RESULTS_DIR", tmp_path / "results")
+    monkeypatch.setattr(job, "REPO_ROOT", ROOT)
+    return job
+
+
+def test_the_training_entrypoint_launches_once_and_writes_the_record(local_job, monkeypatch):
+    fake = FakeFunction(train_remote_result())
+    monkeypatch.setattr(job, "train", fake)
+    monkeypatch.setattr(job, "estimate_usd", lambda *a, **k: 1.2)
+    job.train_baseline(9, dry_run=False)
+    assert len(fake.calls) == 1
+    params = fake.calls[0]
+    assert params["seed"] == 9 and params["split_seed"] == 42 and params["steps"] == 10000
+    assert params["resolution"] == 392 and RUN_ID_PATTERN.match(params["run_id"])
+    (path,) = job.RESULTS_DIR.glob("*.json")
+    record = json.loads(path.read_text(encoding="utf-8"))
+    assert (
+        record["job"] == "train" and record["ok"] and record["split_hash"] == params["split_hash"]
+    )
+    assert record["preflight"]["config_ok"] and record["params"]["seed"] == 9
+    # the second call is refused: a training result exists
+    with pytest.raises(SystemExit):
+        job.train_baseline(9, dry_run=False)
+    assert len(fake.calls) == 1
+
+
+def test_the_training_entrypoint_refuses_the_split_seed_and_launches_nothing(
+    local_job, monkeypatch
+):
+    fake = FakeFunction(train_remote_result())
+    monkeypatch.setattr(job, "train", fake)
+    with pytest.raises(SystemExit):
+        job.train_baseline(42, dry_run=False)
+    assert fake.calls == [] and not job.RESULTS_DIR.exists()
+
+
+def test_the_dry_run_launches_nothing(local_job, monkeypatch):
+    fake = FakeFunction(train_remote_result())
+    monkeypatch.setattr(job, "train", fake)
+    monkeypatch.setattr(job, "estimate_usd", lambda *a, **k: 1.2)
+    job.train_baseline(9, dry_run=True)
+    assert fake.calls == [] and not job.RESULTS_DIR.exists()
+
+
+def test_a_lost_client_still_writes_a_failed_record(local_job, monkeypatch):
+    monkeypatch.setattr(job, "train", FakeFunction(error=ConnectionError("lost")))
+    monkeypatch.setattr(job, "estimate_usd", lambda *a, **k: 1.2)
+    with pytest.raises(SystemExit):
+        job.train_baseline(9, dry_run=False)
+    (path,) = job.RESULTS_DIR.glob("*.json")
+    record = json.loads(path.read_text(encoding="utf-8"))
+    assert record["ok"] is False and "ConnectionError" in record["problems"][0]
+
+
+def test_the_loadback_entrypoint_reads_the_training_record_and_writes_its_own(
+    local_job, monkeypatch
+):
+    monkeypatch.setattr(job, "train", FakeFunction(train_remote_result()))
+    monkeypatch.setattr(job, "estimate_usd", lambda *a, **k: 1.2)
+    job.train_baseline(9, dry_run=False)
+    (train_path,) = job.RESULTS_DIR.glob("*.json")
+    run_id = json.loads(train_path.read_text(encoding="utf-8"))["run_id"]
+    back = FakeFunction(
+        {
+            "ok": True,
+            "problems": [],
+            "seconds": 5.0,
+            "recomputed_loss": 0.25,
+            "saved_loss": 0.25,
+            "equal": True,
+        }
+    )
+    monkeypatch.setattr(job, "loadback_job", back)
+    job.load_back(run_id, 9)
+    assert back.calls[0]["train_record_loss"] == 0.25 and back.calls[0]["seed"] == 9
+    assert (job.RESULTS_DIR / f"{run_id}.loadback.json").is_file()
+    with pytest.raises(SystemExit):  # a second load-back needs the owner
+        job.load_back(run_id, 9)
+    assert len(back.calls) == 1
+
+
+def test_the_loadback_entrypoint_refuses_another_seed(local_job, monkeypatch):
+    monkeypatch.setattr(job, "train", FakeFunction(train_remote_result()))
+    monkeypatch.setattr(job, "estimate_usd", lambda *a, **k: 1.2)
+    job.train_baseline(9, dry_run=False)
+    (train_path,) = job.RESULTS_DIR.glob("*.json")
+    run_id = json.loads(train_path.read_text(encoding="utf-8"))["run_id"]
+    back = FakeFunction({"ok": True, "problems": [], "seconds": 5.0})
+    monkeypatch.setattr(job, "loadback_job", back)
+    with pytest.raises(SystemExit):
+        job.load_back(run_id, 10)
+    assert back.calls == []
+
+
 # --- the report --------------------------------------------------------------------------------
 
 
