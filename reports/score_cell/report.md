@@ -81,3 +81,159 @@ Rule: PASS iff (pooled I-AUROC ci_lower > GATE_I_AUROC_LOWER for at least one ag
 | recall@pixel-FPR0.01/size1-2 | 0.0000 [0.0000, 1.0000] | 0.0000 [0.0000, 1.0000] | 0.0000 [0.0000, 1.0000] |  | 11 | 14 | 2 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
 | recall@pixel-FPR0.01/size2-4 | n/a | n/a | n/a |  | 11 | 14 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
 | recall@pixel-FPR0.01/size4-inf | n/a | n/a | n/a |  | 11 | 14 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+
+## k1b644-20261126T141828Z-h100-base (resolution 644)
+
+**Gate of plan section 14 (2026-11-26): PASS** [M].
+
+Rule: PASS iff (pooled I-AUROC ci_lower > GATE_I_AUROC_LOWER for at least one aggregation) AND (pooled AU-PRO@0.30 ci_lower > GATE_AUPRO30_LOWER), else FAIL. Values used: GATE_I_AUROC_LOWER = 0.5, GATE_AUPRO30_LOWER = 0.15 [A] (`score_cell.py`); pooled I-AUROC ci_lower: top_1pct 0.5252822944896116 (> 0.5), top_0.1pct 0.5221318879855466 (> 0.5), max 0.5392953929539295 (> 0.5); pooled AU-PRO@0.30 ci_lower 0.5444627083493468 (> 0.15).
+
+### Pooled, 3 classes
+
+| metric | top_1pct | top_0.1pct | max | achieved FPR | n_good | n_defective | n_regions | note |
+|---|---|---|---|---|---|---|---|---|
+| I-AUROC | 0.6396 [0.5253, 0.7611] | 0.6387 [0.5221, 0.7620] | 0.6612 [0.5393, 0.7850] |  | 41 | 54 |  |  |
+| AU-PRO@0.05 | 0.2484 [0.1627, 0.3430] | 0.2484 [0.1627, 0.3430] | 0.2484 [0.1627, 0.3430] |  | 41 | 54 |  |  |
+| AU-PRO@0.30 | 0.6186 [0.5445, 0.6941] | 0.6186 [0.5445, 0.6941] | 0.6186 [0.5445, 0.6941] |  | 41 | 54 |  |  |
+| FNR@FPR@0.05 | 1.0000 [0.8704, 1.0000] | 1.0000 [0.8519, 1.0000] | 1.0000 [0.7963, 1.0000] | 0.0488 / 0.0488 / 0.0488 | 41 | 54 |  | image-level FPR target 0.05 |
+| P-AP | 0.0234 [0.0139, 0.0459] | 0.0234 [0.0139, 0.0459] | 0.0234 [0.0139, 0.0459] |  | 41 | 54 |  | secondary, not used for selection |
+| recall@pixel-FPR0.05/size0-1 | 0.5630 [0.3658, 0.6889] | 0.5630 [0.3658, 0.6889] | 0.5630 [0.3658, 0.6889] |  | 41 | 54 | 611 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.05/size1-2 | 1.0000 [0.7500, 1.0000] | 1.0000 [0.7500, 1.0000] | 1.0000 [0.7500, 1.0000] |  | 41 | 54 | 10 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.05/size2-4 | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] |  | 41 | 54 | 2 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.05/size4-inf | n/a | n/a | n/a |  | 41 | 54 | 0 | no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.01/size0-1 | 0.1391 [0.0189, 0.4397] | 0.1391 [0.0189, 0.4397] | 0.1391 [0.0189, 0.4397] |  | 41 | 54 | 611 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.01/size1-2 | 0.7000 [0.2857, 1.0000] | 0.7000 [0.2857, 1.0000] | 0.7000 [0.2857, 1.0000] |  | 41 | 54 | 10 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.01/size2-4 | 0.5000 [0.0000, 1.0000] | 0.5000 [0.0000, 1.0000] | 0.5000 [0.0000, 1.0000] |  | 41 | 54 | 2 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.01/size4-inf | n/a | n/a | n/a |  | 41 | 54 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection |
+
+### Casting_class1 (descriptive only)
+
+| metric | top_1pct | top_0.1pct | max | achieved FPR | n_good | n_defective | n_regions | note |
+|---|---|---|---|---|---|---|---|---|
+| I-AUROC | 0.5714 [0.2597, 0.8701] | 0.6234 [0.2984, 0.9091] | 0.6104 [0.2857, 0.8961] |  | 7 | 11 |  | descriptive only |
+| AU-PRO@0.05 | 0.3202 [0.2329, 0.4360] | 0.3202 [0.2329, 0.4360] | 0.3202 [0.2329, 0.4360] |  | 7 | 11 |  | descriptive only |
+| AU-PRO@0.30 | 0.5964 [0.5096, 0.7266] | 0.5964 [0.5096, 0.7266] | 0.5964 [0.5096, 0.7266] |  | 7 | 11 |  | descriptive only |
+| FNR@FPR@0.05 | 1.0000 [0.4545, 1.0000] | 1.0000 [0.5455, 1.0000] | 1.0000 [0.5455, 1.0000] | 0.0000 / 0.0000 / 0.0000 | 7 | 11 |  | image-level FPR target 0.05; descriptive only |
+| P-AP | 0.0559 [0.0218, 0.1694] | 0.0559 [0.0218, 0.1694] | 0.0559 [0.0218, 0.1694] |  | 7 | 11 |  | secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size0-1 | 0.5302 [0.4000, 0.7207] | 0.5302 [0.4000, 0.7207] | 0.5302 [0.4000, 0.7207] |  | 7 | 11 | 149 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size1-2 | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] |  | 7 | 11 | 1 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size2-4 | n/a | n/a | n/a |  | 7 | 11 | 0 | no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size4-inf | n/a | n/a | n/a |  | 7 | 11 | 0 | no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size0-1 | 0.2886 [0.1126, 0.5068] | 0.2886 [0.1126, 0.5068] | 0.2886 [0.1126, 0.5068] |  | 7 | 11 | 149 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size1-2 | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] |  | 7 | 11 | 1 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size2-4 | n/a | n/a | n/a |  | 7 | 11 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size4-inf | n/a | n/a | n/a |  | 7 | 11 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+
+### Casting_class2 (descriptive only)
+
+| metric | top_1pct | top_0.1pct | max | achieved FPR | n_good | n_defective | n_regions | note |
+|---|---|---|---|---|---|---|---|---|
+| I-AUROC | 0.6597 [0.4962, 0.8126] | 0.6552 [0.4858, 0.8096] | 0.6792 [0.5082, 0.8291] |  | 23 | 29 |  | descriptive only |
+| AU-PRO@0.05 | 0.3618 [0.2733, 0.4691] | 0.3618 [0.2733, 0.4691] | 0.3618 [0.2733, 0.4691] |  | 23 | 29 |  | descriptive only |
+| AU-PRO@0.30 | 0.7003 [0.6270, 0.7846] | 0.7003 [0.6270, 0.7846] | 0.7003 [0.6270, 0.7846] |  | 23 | 29 |  | descriptive only |
+| FNR@FPR@0.05 | 0.9655 [0.6207, 1.0000] | 0.9310 [0.7241, 1.0000] | 0.8966 [0.7241, 1.0000] | 0.0435 / 0.0435 / 0.0435 | 23 | 29 |  | image-level FPR target 0.05; descriptive only |
+| P-AP | 0.0428 [0.0239, 0.0938] | 0.0428 [0.0239, 0.0938] | 0.0428 [0.0239, 0.0938] |  | 23 | 29 |  | secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size0-1 | 0.6215 [0.5256, 0.7457] | 0.6215 [0.5256, 0.7457] | 0.6215 [0.5256, 0.7457] |  | 23 | 29 | 317 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size1-2 | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] |  | 23 | 29 | 7 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size2-4 | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] |  | 23 | 29 | 2 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size4-inf | n/a | n/a | n/a |  | 23 | 29 | 0 | no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size0-1 | 0.3754 [0.2422, 0.5675] | 0.3754 [0.2422, 0.5675] | 0.3754 [0.2422, 0.5675] |  | 23 | 29 | 317 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size1-2 | 0.8571 [0.4236, 1.0000] | 0.8571 [0.4236, 1.0000] | 0.8571 [0.4236, 1.0000] |  | 23 | 29 | 7 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size2-4 | 1.0000 [0.0000, 1.0000] | 1.0000 [0.0000, 1.0000] | 1.0000 [0.0000, 1.0000] |  | 23 | 29 | 2 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size4-inf | n/a | n/a | n/a |  | 23 | 29 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+
+### Casting_class3 (descriptive only)
+
+| metric | top_1pct | top_0.1pct | max | achieved FPR | n_good | n_defective | n_regions | note |
+|---|---|---|---|---|---|---|---|---|
+| I-AUROC | 0.6169 [0.3506, 0.8896] | 0.5584 [0.2922, 0.8442] | 0.5779 [0.3115, 0.8701] |  | 11 | 14 |  | descriptive only |
+| AU-PRO@0.05 | 0.1183 [0.0352, 0.2878] | 0.1183 [0.0352, 0.2878] | 0.1183 [0.0352, 0.2878] |  | 11 | 14 |  | descriptive only |
+| AU-PRO@0.30 | 0.4981 [0.3256, 0.7126] | 0.4981 [0.3256, 0.7126] | 0.4981 [0.3256, 0.7126] |  | 11 | 14 |  | descriptive only |
+| FNR@FPR@0.05 | 1.0000 [0.7143, 1.0000] | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] | 0.0000 / 0.0000 / 0.0000 | 11 | 14 |  | image-level FPR target 0.05; descriptive only |
+| P-AP | 0.0110 [0.0047, 0.0315] | 0.0110 [0.0047, 0.0315] | 0.0110 [0.0047, 0.0315] |  | 11 | 14 |  | secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size0-1 | 0.3517 [0.0451, 0.8961] | 0.3517 [0.0451, 0.8961] | 0.3517 [0.0451, 0.8961] |  | 11 | 14 | 145 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size1-2 | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] |  | 11 | 14 | 2 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size2-4 | n/a | n/a | n/a |  | 11 | 14 | 0 | no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size4-inf | n/a | n/a | n/a |  | 11 | 14 | 0 | no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size0-1 | 0.0345 [0.0000, 0.5615] | 0.0345 [0.0000, 0.5615] | 0.0345 [0.0000, 0.5615] |  | 11 | 14 | 145 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size1-2 | 0.5000 [0.0000, 1.0000] | 0.5000 [0.0000, 1.0000] | 0.5000 [0.0000, 1.0000] |  | 11 | 14 | 2 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size2-4 | n/a | n/a | n/a |  | 11 | 14 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size4-inf | n/a | n/a | n/a |  | 11 | 14 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+
+## r0s644-20261126T135424Z-l40s-small (resolution 644)
+
+**Gate of plan section 14 (2026-11-26): PASS** [M].
+
+Rule: PASS iff (pooled I-AUROC ci_lower > GATE_I_AUROC_LOWER for at least one aggregation) AND (pooled AU-PRO@0.30 ci_lower > GATE_AUPRO30_LOWER), else FAIL. Values used: GATE_I_AUROC_LOWER = 0.5, GATE_AUPRO30_LOWER = 0.15 [A] (`score_cell.py`); pooled I-AUROC ci_lower: top_1pct 0.49366531165311656 (not > 0.5), top_0.1pct 0.5162488708220415 (> 0.5), max 0.5252710027100271 (> 0.5); pooled AU-PRO@0.30 ci_lower 0.4996657719334694 (> 0.15).
+
+### Pooled, 3 classes
+
+| metric | top_1pct | top_0.1pct | max | achieved FPR | n_good | n_defective | n_regions | note |
+|---|---|---|---|---|---|---|---|---|
+| I-AUROC | 0.6134 [0.4937, 0.7349] | 0.6319 [0.5162, 0.7525] | 0.6405 [0.5253, 0.7570] |  | 41 | 54 |  |  |
+| AU-PRO@0.05 | 0.1843 [0.1172, 0.2642] | 0.1843 [0.1172, 0.2642] | 0.1843 [0.1172, 0.2642] |  | 41 | 54 |  |  |
+| AU-PRO@0.30 | 0.5711 [0.4997, 0.6473] | 0.5711 [0.4997, 0.6473] | 0.5711 [0.4997, 0.6473] |  | 41 | 54 |  |  |
+| FNR@FPR@0.05 | 0.9630 [0.8148, 1.0000] | 1.0000 [0.7963, 1.0000] | 1.0000 [0.7963, 1.0000] | 0.0488 / 0.0488 / 0.0488 | 41 | 54 |  | image-level FPR target 0.05 |
+| P-AP | 0.0169 [0.0107, 0.0323] | 0.0169 [0.0107, 0.0323] | 0.0169 [0.0107, 0.0323] |  | 41 | 54 |  | secondary, not used for selection |
+| recall@pixel-FPR0.05/size0-1 | 0.4795 [0.3021, 0.6347] | 0.4795 [0.3021, 0.6347] | 0.4795 [0.3021, 0.6347] |  | 41 | 54 | 611 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.05/size1-2 | 0.9000 [0.6870, 1.0000] | 0.9000 [0.6870, 1.0000] | 0.9000 [0.6870, 1.0000] |  | 41 | 54 | 10 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.05/size2-4 | 1.0000 [0.0000, 1.0000] | 1.0000 [0.0000, 1.0000] | 1.0000 [0.0000, 1.0000] |  | 41 | 54 | 2 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.05/size4-inf | n/a | n/a | n/a |  | 41 | 54 | 0 | no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.01/size0-1 | 0.1064 [0.0069, 0.3297] | 0.1064 [0.0069, 0.3297] | 0.1064 [0.0069, 0.3297] |  | 41 | 54 | 611 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.01/size1-2 | 0.7000 [0.1667, 1.0000] | 0.7000 [0.1667, 1.0000] | 0.7000 [0.1667, 1.0000] |  | 41 | 54 | 10 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.01/size2-4 | 0.5000 [0.0000, 1.0000] | 0.5000 [0.0000, 1.0000] | 0.5000 [0.0000, 1.0000] |  | 41 | 54 | 2 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection |
+| recall@pixel-FPR0.01/size4-inf | n/a | n/a | n/a |  | 41 | 54 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection |
+
+### Casting_class1 (descriptive only)
+
+| metric | top_1pct | top_0.1pct | max | achieved FPR | n_good | n_defective | n_regions | note |
+|---|---|---|---|---|---|---|---|---|
+| I-AUROC | 0.5844 [0.2857, 0.8571] | 0.7013 [0.4156, 0.9091] | 0.7662 [0.5065, 0.9740] |  | 7 | 11 |  | descriptive only |
+| AU-PRO@0.05 | 0.2755 [0.1990, 0.3881] | 0.2755 [0.1990, 0.3881] | 0.2755 [0.1990, 0.3881] |  | 7 | 11 |  | descriptive only |
+| AU-PRO@0.30 | 0.5724 [0.4911, 0.6957] | 0.5724 [0.4911, 0.6957] | 0.5724 [0.4911, 0.6957] |  | 7 | 11 |  | descriptive only |
+| FNR@FPR@0.05 | 0.8182 [0.4545, 1.0000] | 0.6364 [0.2727, 0.9091] | 0.8182 [0.0909, 1.0000] | 0.0000 / 0.0000 / 0.0000 | 7 | 11 |  | image-level FPR target 0.05; descriptive only |
+| P-AP | 0.0561 [0.0204, 0.1380] | 0.0561 [0.0204, 0.1380] | 0.0561 [0.0204, 0.1380] |  | 7 | 11 |  | secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size0-1 | 0.4966 [0.3509, 0.6939] | 0.4966 [0.3509, 0.6939] | 0.4966 [0.3509, 0.6939] |  | 7 | 11 | 149 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size1-2 | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] |  | 7 | 11 | 1 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size2-4 | n/a | n/a | n/a |  | 7 | 11 | 0 | no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size4-inf | n/a | n/a | n/a |  | 7 | 11 | 0 | no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size0-1 | 0.2617 [0.1859, 0.4415] | 0.2617 [0.1859, 0.4415] | 0.2617 [0.1859, 0.4415] |  | 7 | 11 | 149 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size1-2 | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] |  | 7 | 11 | 1 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size2-4 | n/a | n/a | n/a |  | 7 | 11 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size4-inf | n/a | n/a | n/a |  | 7 | 11 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+
+### Casting_class2 (descriptive only)
+
+| metric | top_1pct | top_0.1pct | max | achieved FPR | n_good | n_defective | n_regions | note |
+|---|---|---|---|---|---|---|---|---|
+| I-AUROC | 0.6147 [0.4513, 0.7691] | 0.6087 [0.4468, 0.7617] | 0.6372 [0.4857, 0.7841] |  | 23 | 29 |  | descriptive only |
+| AU-PRO@0.05 | 0.2860 [0.2166, 0.3742] | 0.2860 [0.2166, 0.3742] | 0.2860 [0.2166, 0.3742] |  | 23 | 29 |  | descriptive only |
+| AU-PRO@0.30 | 0.6527 [0.5855, 0.7312] | 0.6527 [0.5855, 0.7312] | 0.6527 [0.5855, 0.7312] |  | 23 | 29 |  | descriptive only |
+| FNR@FPR@0.05 | 0.9310 [0.6897, 1.0000] | 0.9655 [0.6207, 1.0000] | 0.8966 [0.5172, 1.0000] | 0.0435 / 0.0435 / 0.0435 | 23 | 29 |  | image-level FPR target 0.05; descriptive only |
+| P-AP | 0.0342 [0.0180, 0.0763] | 0.0342 [0.0180, 0.0763] | 0.0342 [0.0180, 0.0763] |  | 23 | 29 |  | secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size0-1 | 0.5457 [0.4403, 0.6962] | 0.5457 [0.4403, 0.6962] | 0.5457 [0.4403, 0.6962] |  | 23 | 29 | 317 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size1-2 | 1.0000 [0.6667, 1.0000] | 1.0000 [0.6667, 1.0000] | 1.0000 [0.6667, 1.0000] |  | 23 | 29 | 7 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size2-4 | 1.0000 [0.5000, 1.0000] | 1.0000 [0.5000, 1.0000] | 1.0000 [0.5000, 1.0000] |  | 23 | 29 | 2 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size4-inf | n/a | n/a | n/a |  | 23 | 29 | 0 | no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size0-1 | 0.2524 [0.1323, 0.4183] | 0.2524 [0.1323, 0.4183] | 0.2524 [0.1323, 0.4183] |  | 23 | 29 | 317 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size1-2 | 0.7143 [0.0000, 1.0000] | 0.7143 [0.0000, 1.0000] | 0.7143 [0.0000, 1.0000] |  | 23 | 29 | 7 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size2-4 | 0.5000 [0.0000, 1.0000] | 0.5000 [0.0000, 1.0000] | 0.5000 [0.0000, 1.0000] |  | 23 | 29 | 2 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size4-inf | n/a | n/a | n/a |  | 23 | 29 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+
+### Casting_class3 (descriptive only)
+
+| metric | top_1pct | top_0.1pct | max | achieved FPR | n_good | n_defective | n_regions | note |
+|---|---|---|---|---|---|---|---|---|
+| I-AUROC | 0.5844 [0.3377, 0.8313] | 0.5714 [0.3117, 0.8571] | 0.5325 [0.2792, 0.8182] |  | 11 | 14 |  | descriptive only |
+| AU-PRO@0.05 | 0.0711 [0.0176, 0.1843] | 0.0711 [0.0176, 0.1843] | 0.0711 [0.0176, 0.1843] |  | 11 | 14 |  | descriptive only |
+| AU-PRO@0.30 | 0.4311 [0.2748, 0.6215] | 0.4311 [0.2748, 0.6215] | 0.4311 [0.2748, 0.6215] |  | 11 | 14 |  | descriptive only |
+| FNR@FPR@0.05 | 1.0000 [0.7143, 1.0000] | 1.0000 [0.9286, 1.0000] | 1.0000 [0.9286, 1.0000] | 0.0000 / 0.0000 / 0.0000 | 11 | 14 |  | image-level FPR target 0.05; descriptive only |
+| P-AP | 0.0077 [0.0036, 0.0197] | 0.0077 [0.0036, 0.0197] | 0.0077 [0.0036, 0.0197] |  | 11 | 14 |  | secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size0-1 | 0.2552 [0.0357, 0.8364] | 0.2552 [0.0357, 0.8364] | 0.2552 [0.0357, 0.8364] |  | 11 | 14 | 145 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size1-2 | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] | 1.0000 [1.0000, 1.0000] |  | 11 | 14 | 2 | pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size2-4 | n/a | n/a | n/a |  | 11 | 14 | 0 | no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.05/size4-inf | n/a | n/a | n/a |  | 11 | 14 | 0 | no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size0-1 | 0.0138 [0.0000, 0.4017] | 0.0138 [0.0000, 0.4017] | 0.0138 [0.0000, 0.4017] |  | 11 | 14 | 145 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size1-2 | 0.0000 [0.0000, 1.0000] | 0.0000 [0.0000, 1.0000] | 0.0000 [0.0000, 1.0000] |  | 11 | 14 | 2 | pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size2-4 | n/a | n/a | n/a |  | 11 | 14 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
+| recall@pixel-FPR0.01/size4-inf | n/a | n/a | n/a |  | 11 | 14 | 0 | no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only |
