@@ -94,6 +94,10 @@ uv run modal run modal_jobs/train_392.py --seed 9 --dry-run   # local checks and
 uv run modal run --detach modal_jobs/train_392.py --seed 9   # the training, run once; writes reports/baseline_392/results/<run-id>.json
 uv run modal run modal_jobs/train_392.py --seed 9 --loadback <run-id>   # the separate load-back job, once
 uv run python -m project1.baseline_report reports/baseline_392/results reports/baseline_392/report.md   # regenerate the report (+ prints the #55 ledger row)
+# After task 21 (dev inference of one checkpoint: maps, scores, latency/VRAM; issue cap $1.5, at most 2 launches per run-id, attempt-2 = run-to-run check):
+uv run pytest tests/test_inference.py   # CPU: aggregation rule, NaN/inf refusal, AU-PRO vs aggregation, job rules
+uv run modal run modal_jobs/infer_dev.py --run-id <run-id> --dry-run   # local checks, timeout and [H] estimate, no launch; Windows: PYTHONUTF8=1
+uv run modal run modal_jobs/infer_dev.py --run-id <run-id>   # one launch = one attempt under outputs/<run-id>/attempt-<n>/ on project1-runs; record in reports/infer_dev/results/
 ```
 
 Run tests from the repo root with `uv run pytest`. The pytest temp dir is `.pytest_tmp` (set in pyproject, inside the repo, wiped on every run). Do not run tests or the agent from an elevated (admin) shell.

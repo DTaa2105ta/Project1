@@ -25,6 +25,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from project1.contracts import MAP_GRID
 from project1.smoke_test import summarize_seconds
 
 # dataset.py get_data_transforms(): ImageNet statistics, applied after ToTensor.
@@ -40,10 +41,24 @@ SCHEDULE_ITERS = 40000  # --total_iters
 WARMUP_ITERS = 100  # WarmupCosineScheduler(warmup_epochs=100)
 LOSS_RAMP_ITERS = 1000  # p = min(ll_ratio * it / 1000, ll_ratio)
 GRAD_CLIP_NORM = 0.1
-# utils.evaluation_batch(..., max_ratio=0.01): image score = mean of the top 1% pixels.
-UPSTREAM_TOP_RATIO = 0.01
-GAUSSIAN_KERNEL, GAUSSIAN_SIGMA = 5, 4  # utils.evaluation_batch
+GAUSSIAN_KERNEL, GAUSSIAN_SIGMA = 5, 4  # utils.evaluation_batch; owner decision 2026-11-25
 WARMUP_STEPS_SKIPPED = 10  # first steps excluded from the timing summary (cuDNN/allocator warm-up)
+# Post-processing of the anomaly map at every resolution (owner decision 2026-11-25, plan section
+# 14): upstream utils.evaluation_batch(..., resize_mask=256) [P], i.e. cal_anomaly_maps at the input
+# size, bilinear (align_corners=False) to MAP_GRID x MAP_GRID, then the Gaussian blur.
+MAP_POSTPROCESSING: dict[str, object] = {
+    "grid": MAP_GRID,
+    "resize_mode": "bilinear",
+    "align_corners": False,
+    "gaussian_kernel": GAUSSIAN_KERNEL,
+    "gaussian_sigma": GAUSSIAN_SIGMA,
+}
+# Aggregation name -> fraction of the map's pixels averaged (top k, k = floor(n * fraction); None =
+# the single maximum pixel). Plan 7.1, 7.6; upstream int(n * ratio) [P]; floor [A]. The keys must
+# equal the config's `aggregations` (the inference job stops otherwise); the rule itself is in
+# project1.inference.
+AGGREGATION_RULES: dict[str, float | None] = {"top_1pct": 0.01, "top_0.1pct": 0.001, "max": None}
+INFER_WARMUP_CALLS = 1  # [A]: un-timed calls on the first image before the timed ones
 
 # backbone name -> (embed_dim, num_heads, target_layers), dinomaly_2D.py lines 135-146.
 BACKBONE_SPECS: dict[str, tuple[int, int, list[int]]] = {
@@ -139,16 +154,21 @@ DEVIATIONS: tuple[Deviation, ...] = (
         "map from `cal_anomaly_maps` is resized to 256 x 256 BEFORE the 5x5, sigma-4 Gaussian "
         "blur, and the image score is the mean of the top 1% of those 256 x 256 pixels "
         "(`utils.py:156-178`).",
-        "`cal_anomaly_maps` at the input size, then the same 5x5 sigma-4 blur and the top-1% mean "
-        "at that size, with no resize to 256. The blur therefore covers a smaller part of the "
-        "image and the score averages a different number of pixels, so these scores are not "
-        "comparable with upstream's. The post-processing for round 0 is not decided here (#21).",
+        "The same post-processing at 392, 644 and 1022 px (owner decision 2026-11-25, plan "
+        "section 14; #21): `cal_anomaly_maps` at the input size, bilinear "
+        "(`align_corners=False`) to 256 x 256, then the 5x5 sigma-4 blur (`MAP_POSTPROCESSING`); "
+        "the 256 x 256 map is stored (float32) and every image score is computed on it. The "
+        "smoke tests of #17/#18 ran before this decision and skipped the resize to 256, so their "
+        "scores are not comparable with these. The mask is not resized here (no metric).",
     ),
     Deviation(
         "Score aggregation",
-        "One image score: mean of the top 1% of pixels (`max_ratio=0.01`).",
-        "The same single score; our frozen aggregations (top 1%, top 0.1%, max) and the "
-        "anomaly-map file format belong to #21/#47.",
+        "One image score: mean of the top 1% of pixels (`max_ratio=0.01`), k = `int(n * ratio)`.",
+        "Three scores per image, one per frozen aggregation (`AGGREGATION_RULES`: top 1%, top "
+        "0.1%, max = the top pixel), each the mean of the top k = floor(65536 x fraction) pixels "
+        "of the 256 x 256 map. In the score file they are recomputed in float64 from the stored "
+        "float32 map (`project1.inference`), so they can differ from a float32 GPU mean in the "
+        "last digits; the GPU values are only timed.",
     ),
     Deviation(
         "Model construction",
@@ -374,31 +394,54 @@ def train_steps(
 
 
 def infer_images(
-    built: BuiltModel, dataset: object, indices: list[int], device: str, *, resolution: int
+    built: BuiltModel,
+    dataset: object,
+    indices: list[int],
+    device: str,
+    *,
+    resolution: int,
+    keep_maps: bool = False,
 ) -> dict:
-    """Anomaly map and image score for ``dataset[i]`` (``i`` in ``indices``), one image at a time.
+    """Post-processed anomaly map and image scores of ``dataset[i]`` (``i`` in ``indices``).
 
-    One un-timed warm-up call on the first image, then each image is timed from "tensor on the
-    GPU" to "image score on the CPU" (forward, map, blur, score; file reading is not included).
-    Peak memory is measured after the training state is freed. No label is read and no metric is
-    computed: the function only checks that outputs are finite and have the expected shape.
+    One image at a time (batch 1). Per image: forward, ``cal_anomaly_maps`` at ``resolution``,
+    then ``MAP_POSTPROCESSING`` (bilinear to ``MAP_GRID``, Gaussian blur), then one score per
+    ``AGGREGATION_RULES`` entry (mean of the top k pixels, k from ``project1.inference``).
+    ``INFER_WARMUP_CALLS`` un-timed calls on the first image come first; each image is then timed
+    from "tensor on the GPU" to "the image scores on the CPU". File reading and the device-to-host
+    copy of the map are not timed. Peak memory (allocated) is measured from the first call on.
+    No label is read and no metric is computed.
+
+    Returns a summary (plain Python types) with ``seconds`` (per image, in ``indices`` order) and
+    ``scores`` (one ``{aggregation: float}`` per image, the timed float32 GPU values); with
+    ``keep_maps`` also ``maps``, a float32 ``(len(indices), MAP_GRID, MAP_GRID)`` numpy array.
     """
+    import numpy as np
     import torch
+    import torch.nn.functional as F
+
+    from project1.inference import top_k_count
 
     add_upstream_to_path(built.upstream_dir)
     from utils import cal_anomaly_maps, get_gaussian_kernel
 
+    post = MAP_POSTPROCESSING
+    grid = int(post["grid"])
+    ks = {name: top_k_count(grid * grid, f) for name, f in AGGREGATION_RULES.items()}
+    k_max = max(ks.values())
     model = built.model
     model.zero_grad(set_to_none=True)
     model.eval()
     torch.cuda.empty_cache()
     torch.cuda.synchronize(device)
     torch.cuda.reset_peak_memory_stats(device)
-    kernel = get_gaussian_kernel(kernel_size=GAUSSIAN_KERNEL, sigma=GAUSSIAN_SIGMA).to(device)
+    kernel = get_gaussian_kernel(
+        kernel_size=post["gaussian_kernel"], sigma=post["gaussian_sigma"]
+    ).to(device)
     mean = torch.tensor(IMAGENET_MEAN, device=device).view(1, 3, 1, 1)
     std = torch.tensor(IMAGENET_STD, device=device).view(1, 3, 1, 1)
 
-    def run(index: int) -> tuple[tuple[int, ...], bool, float, float, float, float]:
+    def run(index: int) -> tuple[object, dict[str, float], float]:
         item = dataset.get_arrays(index)
         x = torch.from_numpy(item["image"]).unsqueeze(0).to(device)
         torch.cuda.synchronize(device)
@@ -406,44 +449,43 @@ def infer_images(
         with torch.no_grad():
             en, de = model((x - mean) / std)
             amap, _ = cal_anomaly_maps(en, de, resolution)
+            amap = F.interpolate(
+                amap, size=grid, mode=post["resize_mode"], align_corners=post["align_corners"]
+            )
             amap = kernel(amap)
-            flat = amap.flatten(1)
-            k = int(flat.shape[1] * UPSTREAM_TOP_RATIO)
-            score = torch.sort(flat, dim=1, descending=True)[0][:, :k].mean(dim=1)
-            score_value = float(score.item())  # synchronises
+            top = torch.topk(amap.flatten(1), k_max, dim=1, sorted=True).values[0]
+            values = torch.stack([top[:k].mean() for k in ks.values()]).cpu()  # synchronises
         seconds = time.perf_counter() - t0
-        finite = bool(torch.isfinite(amap).all()) and score_value == score_value
-        return (
-            tuple(amap.shape),
-            finite,
-            score_value,
-            float(amap.min()),
-            float(amap.max()),
-            seconds,
-        )
+        return amap, dict(zip(ks, values.tolist(), strict=True)), seconds
 
-    run(indices[0])  # warm-up, not timed
-    shapes, finites, mins, maxs, scores, seconds = [], [], [], [], [], []
-    for i in indices:
-        shape, finite, score, lo, hi, sec = run(i)
-        shapes.append(shape)
-        finites.append(finite)
-        scores.append(score)
-        mins.append(lo)
-        maxs.append(hi)
+    for _ in range(INFER_WARMUP_CALLS):
+        run(indices[0])  # warm-up, not timed
+    maps = np.empty((len(indices), grid, grid), dtype=np.float32) if keep_maps else None
+    shapes_ok, finite, mins, maxs, scores, seconds = True, True, [], [], [], []
+    for row, i in enumerate(indices):
+        amap, values, sec = run(i)
+        shapes_ok &= tuple(amap.shape) == (1, 1, grid, grid)
+        finite &= bool(torch.isfinite(amap).all()) and all(v == v for v in values.values())
+        mins.append(float(amap.min()))
+        maxs.append(float(amap.max()))
+        if maps is not None:
+            maps[row] = amap[0, 0].cpu().numpy()
+        scores.append(values)
         seconds.append(sec)
-    expected = (1, 1, resolution, resolution)
-    return {
+    out = {
         "n_images": len(indices),
-        "expected_map_shape": list(expected),
-        "map_shapes_ok": all(s == expected for s in shapes),
-        "outputs_all_finite": all(finites),
+        "expected_map_shape": [1, 1, grid, grid],
+        "map_shapes_ok": shapes_ok,
+        "outputs_all_finite": finite,
         "map_min": min(mins),
         "map_max": max(maxs),
-        "score_min": min(scores),
-        "score_max": max(scores),
+        "scores": scores,
+        "seconds": seconds,
         "seconds_per_image": summarize_seconds(seconds),
-        "warmup_calls": 1,
+        "warmup_calls": INFER_WARMUP_CALLS,
         "peak_alloc_mib": _mib(torch.cuda.max_memory_allocated(device)),
         "peak_reserved_mib": _mib(torch.cuda.max_memory_reserved(device)),
     }
+    if maps is not None:
+        out["maps"] = maps
+    return out
