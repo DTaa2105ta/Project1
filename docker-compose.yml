@@ -1,0 +1,35 @@
+# Refs #38. `app`: the p1 CLI over the local reports/, runs/ and mlruns/ (bind mounts).
+# `mlflow`: the MLflow UI over the local file store, published on 127.0.0.1:5000 only (never on a
+# public interface; plan 11.1). Usage:
+#   docker compose run --rm app p1 leaderboard
+#   docker compose up -d mlflow   # then http://127.0.0.1:5000 ; docker compose down
+services:
+  app:
+    build: .
+    image: project1-app
+    volumes:
+      - ./reports:/app/reports
+      - ./runs:/app/runs
+      - ./mlruns:/app/mlruns
+
+  mlflow:
+    image: project1-app
+    build: .
+    environment:
+      MLFLOW_ALLOW_FILE_STORE: "true"
+    command:
+      - uvx
+      - --from
+      - mlflow==3.18.0
+      - mlflow
+      - ui
+      - --backend-store-uri
+      - /app/mlruns/${MLFLOW_STORE:-runs}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - ./mlruns:/app/mlruns
