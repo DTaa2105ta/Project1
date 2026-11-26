@@ -35,6 +35,7 @@ are tested on a CPU by ``tests/test_baseline_report.py``; importing this file ha
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from collections import Counter
@@ -57,6 +58,12 @@ from project1.contracts import (
 )
 from project1.contracts.paths import MODEL_FILE, RUN_METADATA_FILE
 from project1.dinomaly2_check import SUBMODULE_PATH, check_submodule
+from project1.experiment_env import (
+    MODAL_MAX_TIMEOUT_S,
+    OverrideError,
+    check_resolution,
+    read_overrides,
+)
 from project1.smoke_report import latest_by_key, project_cost
 from project1.smoke_test import (
     CPU_CORES,
@@ -73,12 +80,18 @@ from project1.smoke_test import (
 from project1.tracking import MLFLOW_MOUNT, MLFLOW_VOLUME, RUNS_DIR, track_run
 from project1.volume_counts import sha256_file
 
+# --- experiment overrides (plan section 14, 2026-11-26): P1_* environment variables, read at
+# import so that the Modal decorators below see them; none set = the #20 baseline values.
+OVERRIDES = read_overrides(os.environ)
+
 # --- the parameters of the issue (its Parameters table); every other module reads them from here
-BACKBONE = "dinov2reg_vit_small_14"  # owner decision 2026-11-25 (plan section 14, D1; O4)
+BACKBONE = (
+    OVERRIDES.backbone or "dinov2reg_vit_small_14"
+)  # owner decision 2026-11-25 (plan section 14, D1; O4)
 TRAIN_STEPS = (
-    10000  # owner decision 2026-11-25 (plan section 14, D2); upstream default is 40000 [P]
-)
-GPU = "L4"  # owner decision 2026-11-25 (plan section 14, D3)
+    OVERRIDES.steps or 10000
+)  # owner decision 2026-11-25 (plan section 14, D2); upstream default is 40000 [P]
+GPU = OVERRIDES.gpu or "L4"  # owner decision 2026-11-25 (plan section 14, D3)
 # Warm-up, then constant (owner decision 2026-11-25). ``train_steps`` of the adapter builds exactly
 # this schedule (``final_ratio=1.0``, ``warmup_epochs=WARMUP_ITERS``); the values are recorded in
 # the result so the report prints what the job declared.
@@ -89,8 +102,10 @@ LR_SCHEDULE = {
 }
 ALLOC_ENV_VAR = "PYTORCH_CUDA_ALLOC_CONF"
 CUDA_ALLOC_CONF = "expandable_segments:True"  # plan section 14 (2026-11-25); #77 gate PASS
-ISSUE_CAP_USD = 3.00  # owner decision 2026-11-24 (plan section 14); counted against the $50 cap
-RUN_ID_PREFIX = "baseline"
+ISSUE_CAP_USD = (
+    OVERRIDES.cap_usd or 3.00
+)  # owner decision 2026-11-24 (plan section 14); counted against the $50 cap
+RUN_ID_PREFIX = OVERRIDES.experiment or "baseline"
 LOADBACK_BATCH_RULE = "the first BATCH_SIZE train ids in sorted order, model in eval mode"
 LOADBACK_TOLERANCE = 0.0  # exactly equal float32 loss values, same GPU type
 LOSS_CHECK_FRACTION = 0.10  # no-decrease rule: median of the last 10% < median of the first 10%
@@ -105,7 +120,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = REPO_ROOT / "configs" / "round0.yaml"
 HASH_PATH = REPO_ROOT / "configs" / "round0.sha256"
 SPLIT_PATH = REPO_ROOT / "split.json"
-RESULTS_DIR = REPO_ROOT / "reports" / "baseline_392" / "results"
+RESULTS_DIR = (
+    REPO_ROOT / "reports" / "experiments" / OVERRIDES.experiment / "results"
+    if OVERRIDES.active
+    else REPO_ROOT / "reports" / "baseline_392" / "results"
+)
 SMOKE_RESULTS_DIR = REPO_ROOT / "reports" / "smoke_392" / "results"
 
 UPSTREAM_DIR = "/opt/Dinomaly2"
@@ -167,6 +186,10 @@ def preflight(
     except (OSError, ValueError) as exc:
         raise PreflightError(f"split.json does not verify: {exc}") from exc
     seed = check_seed(seed, config.split.seed)
+    try:
+        check_resolution(OVERRIDES.resolution, list(config.resolutions))
+    except OverrideError as exc:
+        raise PreflightError(str(exc)) from exc
     info = {
         "config_hash": computed,
         "recorded_config_hash": recorded,
@@ -176,8 +199,10 @@ def preflight(
         "seed": seed,
         "seed_ok": True,
         "split_seed": config.split.seed,
-        "resolution": smoke_resolution(config.resolutions),
+        "resolution": OVERRIDES.resolution or smoke_resolution(config.resolutions),
     }
+    if OVERRIDES.active:
+        info["experiment_overrides"] = dict(OVERRIDES.env)
     return info, config
 
 
@@ -189,8 +214,9 @@ def make_run_id(utc_stamp: str, gpu: str, backbone: str, resolution: int) -> str
 
 
 def train_timeout_s() -> int:
-    """Modal timeout of the training job: ``floor(cap / price per second)`` (no ceiling)."""
-    return timeout_for(GPU, ISSUE_CAP_USD, ceiling_s=10**9)
+    """Modal timeout of the training job: ``floor(cap / price per second)``, at most Modal's 24 h
+    limit (the #20 baseline cap gives far less, so its timeout is unchanged)."""
+    return timeout_for(GPU, ISSUE_CAP_USD, ceiling_s=MODAL_MAX_TIMEOUT_S)
 
 
 def loadback_timeout_s(spent_usd: float) -> int:
@@ -233,6 +259,8 @@ def train_refusal(results_dir: Path, estimate: float | None) -> str | None:
             f"${ISSUE_CAP_USD:.2f}"
         )
     if estimate is None:
+        if OVERRIDES.allow_no_estimate:
+            return None  # owner override (P1_ALLOW_NO_ESTIMATE=1): the timeout bounds the cost
         return "no measured smoke step time for this GPU, backbone and resolution: no estimate"
     if not can_launch(spent, estimate, ISSUE_CAP_USD):
         return f"the estimate ${estimate:.3f} does not fit the remaining cap"
@@ -395,7 +423,7 @@ mlflow_volume = modal.Volume.from_name(MLFLOW_VOLUME)  # must exist (task #19)
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .uv_sync(str(REPO_ROOT), groups=["dl"], extra_options="--no-dev")
-    .env({ALLOC_ENV_VAR: CUDA_ALLOC_CONF})
+    .env({ALLOC_ENV_VAR: CUDA_ALLOC_CONF, **OVERRIDES.env})  # same P1_* values in the container
     .add_local_dir(
         REPO_ROOT / SUBMODULE_PATH,
         UPSTREAM_DIR,

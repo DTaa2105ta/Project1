@@ -103,6 +103,12 @@ uv run pytest tests/test_score_cell.py   # CPU, synthetic files
 uv run modal volume get project1-runs outputs/<run-id>/attempt-<n> runs/outputs/<run-id>   # local mirror of the #21 outputs (gitignored)
 uv run python -m project1.score_cell score --run-id <run-id> --attempt <n> --aggregation <name> [--aggregation <name> ...] [--workers N] [--eta-only]   # writes reports/score_cell/<run-id>/<name>.{json,csv}, logs to mlruns/runs; pixel metrics once per run
 uv run python -m project1.score_cell report reports/score_cell reports/score_cell/report.md   # report + gate of plan section 14 (2026-11-26) read by #23
+# Experiment runs of the training job (plan section 14, 2026-11-26): P1_* variables, none set = #20 baseline.
+# P1_EXPERIMENT (required with any override; run-id prefix, results in reports/experiments/<name>/results),
+# P1_RESOLUTION (a frozen resolution), P1_BACKBONE, P1_STEPS, P1_GPU, P1_CAP_USD, P1_ALLOW_NO_ESTIMATE=1.
+P1_EXPERIMENT=r0s P1_RESOLUTION=644 P1_GPU=L40S P1_CAP_USD=6 P1_ALLOW_NO_ESTIMATE=1 uv run modal run --detach modal_jobs/train_392.py --seed 9
+uv run pytest tests/test_experiment_env.py   # CPU
+uv run python -m project1.compare --run-a <A> --run-b <B> --workers 6   # paired A-B CIs on dev (pooled), reports/compare/<A>__vs__<B>.{md,json}
 # After #36 demo (CPU, offline; dev images only; output demo_out/ is gitignored and never committed). Git Bash: set MSYS_NO_PATHCONV=1 for `modal volume get ... /`:
 uv run python -m project1.demo --run-id <run-id> --attempt 1   # GIFs, CV stills, contact sheet, index.html
 # The release demo (PYTHONUTF8=1 on Windows; D=reports/score_cell/baseline392-20261125T200809Z-l4-small):

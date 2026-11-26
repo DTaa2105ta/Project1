@@ -32,6 +32,9 @@ GPU_USD_PER_SECOND: dict[str, float] = {
     "L4": 0.000222,
     "A10": 0.000306,
     "L40S": 0.000542,
+    # Added 2026-11-26 for the experiment runs (plan section 14), same page, read 2026-11-26.
+    "A100-80GB": 0.000694,
+    "H100": 0.001097,
 }
 CPU_USD_PER_CORE_SECOND = 0.0000131  # physical core, as reserved by `cpu=`
 MEM_USD_PER_GIB_SECOND = 0.00000222
