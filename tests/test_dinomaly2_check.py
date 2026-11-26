@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from project1.dinomaly2_check import (
+from project1.analysis.dinomaly2_check import (
     JOB_CAP_USD,
     JOB_TIMEOUT_S,
     SENTINEL_FILE,
@@ -17,7 +17,7 @@ from project1.dinomaly2_check import (
     parse_gitlink,
     render_weights_report,
 )
-from project1.volume_counts import GPU_USD_PER_SECOND
+from project1.analysis.volume_counts import GPU_USD_PER_SECOND
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SHA_A = "a" * 40

@@ -9,7 +9,7 @@ or bash, through `uv run` so the pinned Modal client (`modal` in `pyproject.toml
 | Volume | `hssiad-casting` (private, Volume v1, default; ~4k files is far below v1's recommended 50k) |
 | Mount path in jobs | `/data` (so `/data/Casting_class1/...` and `/data/split.json`) |
 | GPU for the hello job | `T4`, the smallest on Modal's list |
-| Job file | `modal_jobs/hello_gpu.py` (directory is not named `modal/` so it cannot shadow the package) |
+| Job file | `modal_jobs/legacy/hello_gpu.py` (directory is not named `modal/` so it cannot shadow the package) |
 
 Dataset use is non-commercial with attribution. The Volume is private; nothing from `HSS-IAD/` is
 committed to git (`.gitignore`).
@@ -81,7 +81,7 @@ The CLI has no size command. Use the Modal dashboard (Storage > Volumes), or ins
 ## 6. Verify, detect an interrupted upload, resume
 
 ```bash
-uv run modal run modal_jobs/hello_gpu.py
+uv run modal run modal_jobs/legacy/hello_gpu.py
 ```
 
 The job starts a T4 container, prints the GPU name, and compares file counts per class and per
@@ -99,7 +99,7 @@ Wrong Volume name:
 
 ```bash
 # PowerShell
-$env:HSSIAD_VOLUME = "does-not-exist"; uv run modal run modal_jobs/hello_gpu.py; Remove-Item Env:HSSIAD_VOLUME
+$env:HSSIAD_VOLUME = "does-not-exist"; uv run modal run modal_jobs/legacy/hello_gpu.py; Remove-Item Env:HSSIAD_VOLUME
 ```
 
 The Modal CLI stops before the job starts, with a one-line message and no stack trace (output below). Missing data (a class not uploaded) prints `FAILED: ... Casting_classN/ is missing or empty on the
@@ -174,7 +174,7 @@ Labels: [P] statement from the Dinomaly2 repo/README, [M] our measurement, [A] a
 |---|---|
 | Submodule path | `third_party/Dinomaly2` (`.gitmodules`), upstream <https://github.com/guojiajeremy/Dinomaly2>, license Apache-2.0 [P] (README line 14) |
 | **Pinned commit** | `d03187ac76e167e81d4711dc0c4ae3bb0c8f5c17` (upstream `main` head on 2026-11-25, commit date 2026-11-03, message "Update") |
-| Job file | `modal_jobs/dinomaly2_check.py` (helpers: `src/project1/dinomaly2_check.py`, tests: `tests/test_dinomaly2_check.py`) |
+| Job file | `modal_jobs/legacy/dinomaly2_check.py` (helpers: `src/project1/dinomaly2_check.py`, tests: `tests/test_dinomaly2_check.py`) |
 | GPU | `T4` (cheapest; the GPU for training is decided in #17) |
 | Weights Volume | `project1-backbones`, mounted at `/weights` (created by the job on first run) |
 | Cap for this issue | $1; timeout `JOB_TIMEOUT_S` = 900 s (cap / price per second = 6097 s is the bound; tested) |
@@ -250,7 +250,7 @@ with a `charmap` error:
 
 ```powershell
 $env:PYTHONUTF8 = "1"
-uv run modal run modal_jobs/dinomaly2_check.py
+uv run modal run modal_jobs/legacy/dinomaly2_check.py
 ```
 
 What it checks, in order:

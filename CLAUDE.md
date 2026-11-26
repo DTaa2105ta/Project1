@@ -70,19 +70,19 @@ uv run pytest tests/test_contracts.py
 uv run pytest tests/test_frozen_config.py
 # After task 15 (Dinomaly2 submodule; DL deps are the `dl` group, installed only by the Modal image):
 git submodule update --init --recursive
-uv run modal run modal_jobs/dinomaly2_check.py   # GPU check job, ~$0.003; Windows: PYTHONUTF8=1
+uv run modal run modal_jobs/legacy/dinomaly2_check.py   # GPU check job, ~$0.003; Windows: PYTHONUTF8=1
 # After task 17 (392px smoke test, issue cap $3; refuses to start past the cap):
-uv run modal run modal_jobs/smoke_392.py --gpu L4 --backbone dinov2reg_vit_small_14
+uv run modal run modal_jobs/legacy/smoke_392.py --gpu L4 --backbone dinov2reg_vit_small_14
 uv run python -m project1.smoke_test reports/smoke_392/results   # table of all smoke runs
 uv run python -m project1.smoke_report reports/smoke_392/results reports/smoke_392/report.md   # regenerate the whole report (+ prints draft plan rows)
 # After task 18 (644/1022px smoke tests: 4 jobs, issue cap $4; each job refuses to start unless launch_check passes):
 uv run python -m project1.smoke_highres_report --estimate   # [H] cost estimate, posted on #18 before the first job
-uv run modal run modal_jobs/smoke_highres.py --gpu <L4|L40S> --resolution <644|1022> --seed 9   # one job at a time, in the order of smoke_highres.jobs(); Windows: PYTHONUTF8=1
+uv run modal run modal_jobs/legacy/smoke_highres.py --gpu <L4|L40S> --resolution <644|1022> --seed 9   # one job at a time, in the order of smoke_highres.jobs(); Windows: PYTHONUTF8=1
 uv run python -m project1.smoke_highres_report reports/smoke_highres/results reports/smoke_highres/report.md   # regenerate the whole report (+ prints the #55 ledger text)
 # After task 19 (MLflow file store on the Modal Volume `project1-mlflow`; guide: docs/mlflow-guide.md; CPU-only job, issue cap $0.50 over ALL launches, it refuses to launch past the cap):
 uv run pytest tests/test_tracking.py tests/test_mlflow_check.py   # CPU, deterministic
 uv run modal volume create project1-mlflow   # once; a job never creates it
-uv run modal run modal_jobs/mlflow_check.py   # creates the experiments, logs one `check` run; Windows: PYTHONUTF8=1
+uv run modal run modal_jobs/legacy/mlflow_check.py   # creates the experiments, logs one `check` run; Windows: PYTHONUTF8=1
 mkdir -p mlruns && uv run modal volume get project1-mlflow check mlruns   # local copy in mlruns/check (gitignored); add --force to refresh
 uv run python -m project1.tracking rebase mlruns/check   # after every pull, so artifacts open
 uv run python -m project1.mlflow_check mlruns/check <run-id>   # print the run read back with the MLflow client
@@ -90,14 +90,14 @@ MLFLOW_ALLOW_FILE_STORE=true uvx --from mlflow==3.18.0 mlflow ui --backend-store
 # After task 20 (392px baseline, issue cap $3 over both launches; one training, then one separate load-back; each refuses to start past its checks):
 uv run pytest tests/test_baseline_report.py   # CPU: job rules (hash checks, NaN/flat-loss stop, timeouts), report
 uv run modal volume create project1-runs   # once; the checkpoint Volume (a job never creates it)
-uv run modal run modal_jobs/train_392.py --seed 9 --dry-run   # local checks and cost estimate, no launch; Windows: PYTHONUTF8=1
-uv run modal run --detach modal_jobs/train_392.py --seed 9   # the training, run once; writes reports/baseline_392/results/<run-id>.json
-uv run modal run modal_jobs/train_392.py --seed 9 --loadback <run-id>   # the separate load-back job, once
+uv run modal run modal_jobs/train.py --seed 9 --dry-run   # local checks and cost estimate, no launch; Windows: PYTHONUTF8=1
+uv run modal run --detach modal_jobs/train.py --seed 9   # the training, run once; writes reports/baseline_392/results/<run-id>.json
+uv run modal run modal_jobs/train.py --seed 9 --loadback <run-id>   # the separate load-back job, once
 uv run python -m project1.baseline_report reports/baseline_392/results reports/baseline_392/report.md   # regenerate the report (+ prints the #55 ledger row)
 # After task 21 (dev inference of one checkpoint: maps, scores, latency/VRAM; issue cap $1.5, at most 2 launches per run-id, attempt-2 = run-to-run check):
 uv run pytest tests/test_inference.py   # CPU: aggregation rule, NaN/inf refusal, AU-PRO vs aggregation, job rules
-uv run modal run modal_jobs/infer_dev.py --run-id <run-id> --dry-run   # local checks, timeout and [H] estimate, no launch; Windows: PYTHONUTF8=1
-uv run modal run modal_jobs/infer_dev.py --run-id <run-id>   # one launch = one attempt under outputs/<run-id>/attempt-<n>/ on project1-runs; record in reports/infer_dev/results/
+uv run modal run modal_jobs/infer.py --run-id <run-id> --dry-run   # local checks, timeout and [H] estimate, no launch; Windows: PYTHONUTF8=1
+uv run modal run modal_jobs/infer.py --run-id <run-id>   # one launch = one attempt under outputs/<run-id>/attempt-<n>/ on project1-runs; record in reports/infer_dev/results/
 # After task 22 (CPU: dev metrics with 95% bootstrap CIs of one run-id x aggregation(s); inputs = local mirror runs/ + HSS-IAD masks; all 3 cells ~2 h serial, >= ~45 min with 19 workers at 2000 replicates):
 uv run pytest tests/test_score_cell.py   # CPU, synthetic files
 uv run modal volume get project1-runs outputs/<run-id>/attempt-<n> runs/outputs/<run-id>   # local mirror of the #21 outputs (gitignored)
@@ -106,7 +106,7 @@ uv run python -m project1.score_cell report reports/score_cell reports/score_cel
 # Experiment runs of the training job (plan section 14, 2026-11-26): P1_* variables, none set = #20 baseline.
 # P1_EXPERIMENT (required with any override; run-id prefix, results in reports/experiments/<name>/results),
 # P1_RESOLUTION (a frozen resolution), P1_BACKBONE, P1_STEPS, P1_GPU, P1_CAP_USD, P1_ALLOW_NO_ESTIMATE=1.
-P1_EXPERIMENT=r0s P1_RESOLUTION=644 P1_GPU=L40S P1_CAP_USD=6 P1_ALLOW_NO_ESTIMATE=1 uv run modal run --detach modal_jobs/train_392.py --seed 9
+P1_EXPERIMENT=r0s P1_RESOLUTION=644 P1_GPU=L40S P1_CAP_USD=6 P1_ALLOW_NO_ESTIMATE=1 uv run modal run --detach modal_jobs/train.py --seed 9
 uv run pytest tests/test_experiment_env.py   # CPU
 uv run python -m project1.compare --run-a <A> --run-b <B> --workers 6   # paired A-B CIs on dev (pooled), reports/compare/<A>__vs__<B>.{md,json}
 # After #36 demo (CPU, offline; dev images only; output demo_out/ is gitignored and never committed). Git Bash: set MSYS_NO_PATHCONV=1 for `modal volume get ... /`:

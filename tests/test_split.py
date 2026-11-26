@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from project1 import split as sp
+from project1.core import split as sp
 
 CONFIG = Path(__file__).resolve().parent.parent / "configs" / "round0.yaml"
 # (good, defective) per class; round-half-up of 60%: 12->7 (7.2), 5->3 (3.0), 10->6, 4->2 (2.4)
@@ -124,7 +124,7 @@ def test_different_seed_different_split(data, tmp_path):
 
 
 def test_seed_and_config_hash_recorded(data, tmp_path):
-    from project1.config import config_hash, load_config
+    from project1.core.config import config_hash, load_config
 
     doc = _build(data, tmp_path)
     cfg = load_config(CONFIG)
@@ -210,7 +210,7 @@ def test_committed_split_is_valid():
     path = Path(__file__).resolve().parent.parent / "split.json"
     if not path.is_file():
         pytest.skip("split.json not generated yet")
-    from project1.config import config_hash, load_config
+    from project1.core.config import config_hash, load_config
 
     sp.verify_file(path)
     doc = json.loads(path.read_text())

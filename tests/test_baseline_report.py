@@ -14,18 +14,19 @@ from pathlib import Path
 
 import pytest
 
-from project1 import baseline_report as br
-from project1 import smoke_test as st
-from project1.config import config_hash, load_config
-from project1.contracts import ContractError, TrainMetadata
-from project1.contracts.paths import CHECKPOINT_DIR_PATTERN
-from project1.contracts.provenance import RUN_ID_PATTERN
-from project1.dinomaly2_adapter import DEVIATIONS
-from project1.dinomaly2_check import PinStatus
-from project1.tracking import RUN_ID_PATTERN as TRACKING_RUN_ID_PATTERN
+from project1.analysis import baseline_report as br
+from project1.analysis import smoke_test as st
+from project1.analysis.dinomaly2_check import PinStatus
+from project1.core.config import config_hash, load_config
+from project1.core.contracts import ContractError, TrainMetadata
+from project1.core.contracts.paths import CHECKPOINT_DIR_PATTERN
+from project1.core.contracts.provenance import RUN_ID_PATTERN
+from project1.model.dinomaly2_adapter import DEVIATIONS
+from project1.ops import cost
+from project1.ops.tracking import RUN_ID_PATTERN as TRACKING_RUN_ID_PATTERN
 
 ROOT = Path(__file__).resolve().parent.parent
-JOB_FILE = ROOT / "modal_jobs" / "train_392.py"
+JOB_FILE = ROOT / "modal_jobs" / "train.py"
 RESULTS_DIR = ROOT / "reports" / "baseline_392" / "results"
 REPORT = ROOT / "reports" / "baseline_392" / "report.md"
 SHA = "0123456789abcdef0123456789abcdef01234567"  # test-only fixture
@@ -46,8 +47,8 @@ job = _load_job()
 @pytest.fixture
 def round_prices(monkeypatch):
     monkeypatch.setitem(st.GPU_USD_PER_SECOND, "L4", 0.001)
-    monkeypatch.setattr(st, "CPU_USD_PER_CORE_SECOND", 0.0)
-    monkeypatch.setattr(st, "MEM_USD_PER_GIB_SECOND", 0.0)
+    monkeypatch.setattr(cost, "CPU_USD_PER_CORE_SECOND", 0.0)
+    monkeypatch.setattr(cost, "MEM_USD_PER_GIB_SECOND", 0.0)
 
 
 # --- the rule on the loss ----------------------------------------------------------------------
@@ -768,7 +769,7 @@ def test_main_usage_and_empty_directory(tmp_path, capsys):
 
 @pytest.mark.skipif(not REPORT.exists(), reason="the committed report is created by the run")
 def test_committed_report_equals_a_fresh_regeneration():
-    from project1.config import config_hash as hash_of
+    from project1.core.config import config_hash as hash_of
 
     config = load_config(ROOT / "configs" / "round0.yaml")
     recorded = (ROOT / "configs" / "round0.sha256").read_text(encoding="utf-8").strip()

@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from sklearn.metrics import roc_curve
 
-from project1.metrics.image_level import FnrAtFpr, fnr_at_fpr, i_auroc
+from project1.core.metrics.image_level import FnrAtFpr, fnr_at_fpr, i_auroc
 
 # FPR target used where a test needs "a" target. Test-only value, not the frozen protocol.
 TARGET = 0.05

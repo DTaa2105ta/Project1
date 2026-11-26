@@ -5,7 +5,7 @@ import json
 import numpy as np
 from PIL import Image
 
-from project1 import duplicates as dp
+from project1.analysis import duplicates as dp
 
 
 def _save(path, arr, fmt=None):

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from project1.metrics.regions import CONNECTIVITY, label_regions
+from project1.core.metrics.regions import CONNECTIVITY, label_regions
 
 
 def test_connectivity_is_eight():

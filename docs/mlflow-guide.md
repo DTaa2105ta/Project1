@@ -15,13 +15,13 @@ Commands below run from the repo root. On Windows set `PYTHONUTF8=1` for Modal c
    uv run modal volume create project1-mlflow
    ```
 
-2. The first launch of `modal_jobs/mlflow_check.py` creates the experiment `project1` in both store
+2. The first launch of `modal_jobs/legacy/mlflow_check.py` creates the experiment `project1` in both store
    directories (`/mlflow/runs` for real runs, `/mlflow/check` for the proof run). It is idempotent.
    **No job that logs runs may start before that first launch**: `track_run` raises
    `ExperimentMissingError` when the experiment does not exist, and never creates it.
 
    ```bash
-   uv run modal run modal_jobs/mlflow_check.py
+   uv run modal run modal_jobs/legacy/mlflow_check.py
    ```
 
    The job is CPU only and capped at a total of 0.50 USD over all launches

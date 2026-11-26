@@ -224,7 +224,7 @@ The check job imports the model on a T4, downloads the DINOv2-with-registers wei
 fails with a clear message if the submodule is missing, unpinned or edited:
 
 ```bash
-uv run modal run modal_jobs/dinomaly2_check.py     # Windows: set PYTHONUTF8=1 first
+uv run modal run modal_jobs/legacy/dinomaly2_check.py     # Windows: set PYTHONUTF8=1 first
 ```
 
 Steps, measured results, the list of places where the repo warns that it differs from the paper, and
@@ -238,7 +238,7 @@ and in plan sections 12 and 14). It is not a baseline: no checkpoint is saved, n
 computed, the holdout is not opened.
 
 ```bash
-uv run modal run modal_jobs/smoke_392.py --gpu L4 --backbone dinov2reg_vit_small_14   # Windows: PYTHONUTF8=1
+uv run modal run modal_jobs/legacy/smoke_392.py --gpu L4 --backbone dinov2reg_vit_small_14   # Windows: PYTHONUTF8=1
 uv run python -m project1.smoke_test reports/smoke_392/results                       # table of all runs
 uv run python -m project1.smoke_report reports/smoke_392/results reports/smoke_392/report.md   # the whole report
 ```
@@ -261,7 +261,7 @@ change the setup. No checkpoint is saved, no metric is computed, the holdout is 
 
 ```bash
 uv run python -m project1.smoke_highres_report --estimate   # [H] cost estimate (posted on #18 before the first job)
-uv run modal run modal_jobs/smoke_highres.py --gpu <L4|L40S> --resolution <644|1022> --seed 9   # Windows: PYTHONUTF8=1
+uv run modal run modal_jobs/legacy/smoke_highres.py --gpu <L4|L40S> --resolution <644|1022> --seed 9   # Windows: PYTHONUTF8=1
 uv run python -m project1.smoke_highres_report reports/smoke_highres/results reports/smoke_highres/report.md   # the whole report
 ```
 

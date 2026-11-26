@@ -13,8 +13,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import project1.tracking as tracking
-from project1.contracts import (
+import project1.ops.tracking as tracking
+from project1.core.contracts import (
     INF_TOKEN,
     MAP_DTYPE,
     MAP_GRID,
@@ -59,7 +59,7 @@ from project1.contracts import (
     write_thresholds_header,
     write_train_metadata,
 )
-from project1.split import CLASSES, FORMAT_VERSION
+from project1.core.split import CLASSES, FORMAT_VERSION
 
 # ---- test-only fixtures (hand-built) ----
 CONFIG_HASH = "a" * 64  # test-only
@@ -623,8 +623,8 @@ def test_contracts_package_does_not_import_mlflow_or_torch():
     import sys
 
     code = (
-        "import sys, project1.contracts; "
-        "bad = [m for m in ('mlflow', 'torch', 'project1.tracking') if m in sys.modules]; "
+        "import sys, project1.core.contracts; "
+        "bad = [m for m in ('mlflow', 'torch', 'project1.ops.tracking') if m in sys.modules]; "
         "sys.exit(1 if bad else 0)"
     )
     assert subprocess.run([sys.executable, "-I", "-c", code]).returncode == 0

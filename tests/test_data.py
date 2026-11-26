@@ -6,14 +6,14 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from project1.data import (
+from project1.core.data import (
     CastingDataset,
     HoldoutAccessError,
     check_resolution,
     resize_image,
     resize_mask,
 )
-from project1.split import CLASSES, document_hash
+from project1.core.split import CLASSES, document_hash
 
 NATIVE = 64  # synthetic images are tiny; the real ones are 1024
 
@@ -178,7 +178,7 @@ def test_resize_image_is_chw_unit_range():
 def test_empty_mask_after_resize_is_reported_not_dropped(world, caplog):
     cls = "Casting_class3"
     _save_mask(world["root"] / cls / "ground_truth" / "defective" / "d1_mask.png", (10, 11, 10, 11))
-    with caplog.at_level(logging.WARNING, logger="project1.data"):
+    with caplog.at_level(logging.WARNING, logger="project1.core.data"):
         ds = make(world, "dev", resolution=14)
     bad_id = f"{cls}/test/defective/d1.jpg"
     assert ds.empty_mask_ids == (bad_id,)
@@ -228,7 +228,7 @@ def test_id_that_disagrees_with_its_label_is_rejected(world, tmp_path):
 
 
 def test_file_not_in_split_is_ignored_but_logged(world, caplog):
-    with caplog.at_level(logging.WARNING, logger="project1.data"):
+    with caplog.at_level(logging.WARNING, logger="project1.core.data"):
         ds = make(world, "dev")
     assert "Casting_class1/test/good/stray.jpg" not in ds.ids
     assert "not in split.json" in caplog.text and "stray.jpg" in caplog.text

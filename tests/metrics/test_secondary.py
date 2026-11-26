@@ -6,9 +6,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import project1.metrics as metrics
-from project1.config import load_config
-from project1.metrics.secondary import (
+import project1.core.metrics as metrics
+from project1.core.config import load_config
+from project1.core.metrics.secondary import (
     PATCH_SIZE,
     SIZE_BIN_EDGES,
     RecallAtTarget,

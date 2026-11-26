@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from project1.smoke_test import (
+from project1.analysis.smoke_test import (
     CPU_CORES,
     CPU_USD_PER_CORE_SECOND,
     GPU_USD_PER_SECOND,
