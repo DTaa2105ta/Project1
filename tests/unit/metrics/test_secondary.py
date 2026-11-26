@@ -20,7 +20,7 @@ from project1.core.metrics.secondary import (
     recall_by_size_at_targets,
 )
 
-CONFIG = Path(__file__).resolve().parents[2] / "configs" / "round0.yaml"
+CONFIG = Path(__file__).resolve().parents[3] / "configs" / "round0.yaml"
 
 
 def _square(size: int, top: int, left: int, side: int) -> np.ndarray:

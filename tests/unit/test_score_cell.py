@@ -42,7 +42,7 @@ from project1.core.split import CLASSES, FORMAT_VERSION, document_hash
 from project1.ops.tracking import create_experiment, metric_key, open_store
 from project1.pipeline import score_cell as sc
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]
 CONFIG_PATH = REPO / "configs" / "round0.yaml"
 CONFIG = load_config(CONFIG_PATH)
 RUN_ID = "baseline392-20260101T000000Z-l4-small"  # test-only

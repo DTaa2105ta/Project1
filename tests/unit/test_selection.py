@@ -30,7 +30,7 @@ from project1.core.selection import (
     selection_stability,
 )
 
-CFG = load_config(Path(__file__).parents[1] / "configs" / "round0.yaml")
+CFG = load_config(Path(__file__).parents[2] / "configs" / "round0.yaml")
 RES = CFG.resolutions
 AGG = CFG.aggregations
 AUROC, AP05, AP30, FNR = KNOWN_METRICS

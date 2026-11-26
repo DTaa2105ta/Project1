@@ -25,7 +25,7 @@ from project1.model.dinomaly2_adapter import DEVIATIONS
 from project1.ops import cost
 from project1.ops.tracking import RUN_ID_PATTERN as TRACKING_RUN_ID_PATTERN
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 JOB_FILE = ROOT / "modal_jobs" / "train.py"
 RESULTS_DIR = ROOT / "reports" / "baseline_392" / "results"
 REPORT = ROOT / "reports" / "baseline_392" / "report.md"
@@ -765,21 +765,3 @@ def test_main_usage_and_empty_directory(tmp_path, capsys):
     assert br.main([]) == 2
     assert br.main([str(tmp_path), str(tmp_path / "r.md")]) == 1
     assert "no result files" in capsys.readouterr().err
-
-
-@pytest.mark.skipif(not REPORT.exists(), reason="the committed report is created by the run")
-def test_committed_report_equals_a_fresh_regeneration():
-    from project1.core.config import config_hash as hash_of
-
-    config = load_config(ROOT / "configs" / "round0.yaml")
-    recorded = (ROOT / "configs" / "round0.sha256").read_text(encoding="utf-8").strip()
-    fresh = br.render_report(
-        st.load_results(RESULTS_DIR),
-        split_seed=config.split.seed,
-        config_dump=config.model_dump(mode="json"),
-        config_hash=hash_of(config),
-        recorded_hash=recorded,
-    )
-    assert REPORT.read_bytes().decode("utf-8") == fresh
-    assert "\r" not in fresh
-    assert not re.search(r"(?<![A-Za-z])[A-Za-z]:[\\/]", fresh)

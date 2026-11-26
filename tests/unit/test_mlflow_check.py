@@ -18,7 +18,7 @@ from project1.core import split
 from project1.core.config import load_config
 from project1.ops import tracking
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SHA = "0123456789abcdef0123456789abcdef01234567"  # test-only fixture
 JOB_FILE = ROOT / "modal_jobs" / "legacy" / "mlflow_check.py"
 
