@@ -176,7 +176,33 @@ def test_build_selects_declared_examples_and_writes_files(tmp_path):
         assert gif.size[0] == demo.GIF_WIDTH
     page = (out / "index.html").read_text(encoding="utf-8")
     assert "Quality metrics: pending" in page
+    assert "Localization examples" in page and "no threshold is set" in page
+    assert "Low-scored defective images" in page
+    assert "Detected defects" not in page and "Missed or weak" not in page
     assert "http://" not in page and "https://" not in page  # opens offline
+
+
+def test_hero_starts_with_the_last_frame_of_its_first_case():
+    def clip(*colours):
+        return [(Image.new("RGB", (4, 4), c), 100 + n) for n, c in enumerate(colours)]
+
+    first, second = clip((1, 0, 0), (2, 0, 0), (3, 0, 0)), clip((0, 1, 0), (0, 2, 0))
+    frames = demo.hero_frames([first, second])
+    assert len(frames) == 1 + len(first) + len(second)
+    assert frames[0] is first[-1]
+    assert frames[1:] == first + second
+    assert demo.hero_frames([]) == []
+
+
+def test_hero_gif_first_frame_equals_last_frame_of_hit_1(tmp_path):
+    data, run, split_file = _make(tmp_path)
+    demo.main(_args(tmp_path, data, run, split_file))
+    out = tmp_path / "demo_out"
+    with Image.open(out / "hit_1.gif") as hit, Image.open(out / "hero.gif") as hero:
+        hit.seek(hit.n_frames - 1)
+        last = np.asarray(hit.convert("RGB"))
+        hero.seek(0)
+        assert np.array_equal(np.asarray(hero.convert("RGB")), last)
 
 
 def test_metric_table_is_shown_as_given(tmp_path):

@@ -1,0 +1,530 @@
+{
+  "aggregation": "top_0.1pct",
+  "config_hash": "fe2b1e76505ff71b118fee246040cb3b6ff95cb4870cd5d3b43e1b5eed994529",
+  "resolution": 392,
+  "rows": [
+    {
+      "ci_lower": 0.5487691960252936,
+      "ci_upper": 0.7782407407407406,
+      "estimate": 0.6626016260162602,
+      "metric": "I-AUROC",
+      "n_defective": 54,
+      "n_good": 41,
+      "note": "",
+      "scope": "pooled"
+    },
+    {
+      "ci_lower": 0.08063284152085366,
+      "ci_upper": 0.20807814279508,
+      "estimate": 0.13473792385083816,
+      "metric": "AU-PRO@0.05",
+      "n_defective": 54,
+      "n_good": 41,
+      "note": "",
+      "scope": "pooled"
+    },
+    {
+      "ci_lower": 0.44161404895921147,
+      "ci_upper": 0.5981013602264361,
+      "estimate": 0.5174708025010323,
+      "metric": "AU-PRO@0.30",
+      "n_defective": 54,
+      "n_good": 41,
+      "note": "",
+      "scope": "pooled"
+    },
+    {
+      "achieved_fpr": 0.04878048780487805,
+      "ci_lower": 0.647685185185186,
+      "ci_upper": 1.0,
+      "estimate": 1.0,
+      "metric": "FNR@FPR@0.05",
+      "n_defective": 54,
+      "n_good": 41,
+      "note": "image-level FPR target 0.05",
+      "scope": "pooled"
+    },
+    {
+      "ci_lower": 0.007968898566063818,
+      "ci_upper": 0.020135842269419932,
+      "estimate": 0.011967238759242084,
+      "metric": "P-AP",
+      "n_defective": 54,
+      "n_good": 41,
+      "note": "secondary, not used for selection",
+      "scope": "pooled"
+    },
+    {
+      "ci_lower": 0.21512744832189568,
+      "ci_upper": 0.6098919467971943,
+      "estimate": 0.4386252045826514,
+      "metric": "recall@pixel-FPR0.05/size0-1",
+      "n_defective": 54,
+      "n_good": 41,
+      "n_regions": 611,
+      "note": "pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection",
+      "scope": "pooled"
+    },
+    {
+      "ci_lower": 0.6666666666666666,
+      "ci_upper": 1.0,
+      "estimate": 1.0,
+      "metric": "recall@pixel-FPR0.05/size1-2",
+      "n_defective": 54,
+      "n_good": 41,
+      "n_regions": 10,
+      "note": "pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection",
+      "scope": "pooled"
+    },
+    {
+      "ci_lower": 0.0,
+      "ci_upper": 1.0,
+      "estimate": 1.0,
+      "metric": "recall@pixel-FPR0.05/size2-4",
+      "n_defective": 54,
+      "n_good": 41,
+      "n_regions": 2,
+      "note": "pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection",
+      "scope": "pooled"
+    },
+    {
+      "metric": "recall@pixel-FPR0.05/size4-inf",
+      "n_defective": 54,
+      "n_good": 41,
+      "n_regions": 0,
+      "note": "no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection",
+      "scope": "pooled"
+    },
+    {
+      "ci_lower": 0.01021845370226972,
+      "ci_upper": 0.26705574161886125,
+      "estimate": 0.06382978723404255,
+      "metric": "recall@pixel-FPR0.01/size0-1",
+      "n_defective": 54,
+      "n_good": 41,
+      "n_regions": 611,
+      "note": "pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection",
+      "scope": "pooled"
+    },
+    {
+      "ci_lower": 0.0,
+      "ci_upper": 1.0,
+      "estimate": 0.4,
+      "metric": "recall@pixel-FPR0.01/size1-2",
+      "n_defective": 54,
+      "n_good": 41,
+      "n_regions": 10,
+      "note": "pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection",
+      "scope": "pooled"
+    },
+    {
+      "ci_lower": 0.0,
+      "ci_upper": 1.0,
+      "estimate": 0.5,
+      "metric": "recall@pixel-FPR0.01/size2-4",
+      "n_defective": 54,
+      "n_good": 41,
+      "n_regions": 2,
+      "note": "pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection",
+      "scope": "pooled"
+    },
+    {
+      "metric": "recall@pixel-FPR0.01/size4-inf",
+      "n_defective": 54,
+      "n_good": 41,
+      "n_regions": 0,
+      "note": "no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection",
+      "scope": "pooled"
+    },
+    {
+      "ci_lower": 0.18181818181818182,
+      "ci_upper": 0.7142857142857143,
+      "estimate": 0.4415584415584416,
+      "metric": "I-AUROC",
+      "n_defective": 11,
+      "n_good": 7,
+      "note": "descriptive only",
+      "scope": "Casting_class1"
+    },
+    {
+      "ci_lower": 0.13451033206125282,
+      "ci_upper": 0.3273768052579318,
+      "estimate": 0.2204397113473204,
+      "metric": "AU-PRO@0.05",
+      "n_defective": 11,
+      "n_good": 7,
+      "note": "descriptive only",
+      "scope": "Casting_class1"
+    },
+    {
+      "ci_lower": 0.4485500634551162,
+      "ci_upper": 0.6644695619626275,
+      "estimate": 0.5344969990600785,
+      "metric": "AU-PRO@0.30",
+      "n_defective": 11,
+      "n_good": 7,
+      "note": "descriptive only",
+      "scope": "Casting_class1"
+    },
+    {
+      "achieved_fpr": 0.0,
+      "ci_lower": 0.5454545454545454,
+      "ci_upper": 1.0,
+      "estimate": 0.9090909090909091,
+      "metric": "FNR@FPR@0.05",
+      "n_defective": 11,
+      "n_good": 7,
+      "note": "image-level FPR target 0.05; descriptive only",
+      "scope": "Casting_class1"
+    },
+    {
+      "ci_lower": 0.012094333857297848,
+      "ci_upper": 0.05692905255307673,
+      "estimate": 0.02495036560153604,
+      "metric": "P-AP",
+      "n_defective": 11,
+      "n_good": 7,
+      "note": "secondary, not used for selection; descriptive only",
+      "scope": "Casting_class1"
+    },
+    {
+      "ci_lower": 0.25396825396825395,
+      "ci_upper": 0.6754718234981391,
+      "estimate": 0.48322147651006714,
+      "metric": "recall@pixel-FPR0.05/size0-1",
+      "n_defective": 11,
+      "n_good": 7,
+      "n_regions": 149,
+      "note": "pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class1"
+    },
+    {
+      "ci_lower": 1.0,
+      "ci_upper": 1.0,
+      "estimate": 1.0,
+      "metric": "recall@pixel-FPR0.05/size1-2",
+      "n_defective": 11,
+      "n_good": 7,
+      "n_regions": 1,
+      "note": "pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class1"
+    },
+    {
+      "metric": "recall@pixel-FPR0.05/size2-4",
+      "n_defective": 11,
+      "n_good": 7,
+      "n_regions": 0,
+      "note": "no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class1"
+    },
+    {
+      "metric": "recall@pixel-FPR0.05/size4-inf",
+      "n_defective": 11,
+      "n_good": 7,
+      "n_regions": 0,
+      "note": "no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class1"
+    },
+    {
+      "ci_lower": 0.06349206349206349,
+      "ci_upper": 0.34561189574839823,
+      "estimate": 0.12751677852348994,
+      "metric": "recall@pixel-FPR0.01/size0-1",
+      "n_defective": 11,
+      "n_good": 7,
+      "n_regions": 149,
+      "note": "pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class1"
+    },
+    {
+      "ci_lower": 0.0,
+      "ci_upper": 1.0,
+      "estimate": 1.0,
+      "metric": "recall@pixel-FPR0.01/size1-2",
+      "n_defective": 11,
+      "n_good": 7,
+      "n_regions": 1,
+      "note": "pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class1"
+    },
+    {
+      "metric": "recall@pixel-FPR0.01/size2-4",
+      "n_defective": 11,
+      "n_good": 7,
+      "n_regions": 0,
+      "note": "no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class1"
+    },
+    {
+      "metric": "recall@pixel-FPR0.01/size4-inf",
+      "n_defective": 11,
+      "n_good": 7,
+      "n_regions": 0,
+      "note": "no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class1"
+    },
+    {
+      "ci_lower": 0.5397301349325337,
+      "ci_upper": 0.8395802098950526,
+      "estimate": 0.7031484257871065,
+      "metric": "I-AUROC",
+      "n_defective": 29,
+      "n_good": 23,
+      "note": "descriptive only",
+      "scope": "Casting_class2"
+    },
+    {
+      "ci_lower": 0.16353285384343128,
+      "ci_upper": 0.33344389612133934,
+      "estimate": 0.2355948827944256,
+      "metric": "AU-PRO@0.05",
+      "n_defective": 29,
+      "n_good": 23,
+      "note": "descriptive only",
+      "scope": "Casting_class2"
+    },
+    {
+      "ci_lower": 0.5248074857861065,
+      "ci_upper": 0.6906360680461969,
+      "estimate": 0.6018301529921054,
+      "metric": "AU-PRO@0.30",
+      "n_defective": 29,
+      "n_good": 23,
+      "note": "descriptive only",
+      "scope": "Casting_class2"
+    },
+    {
+      "achieved_fpr": 0.043478260869565216,
+      "ci_lower": 0.5862068965517241,
+      "ci_upper": 1.0,
+      "estimate": 0.7931034482758621,
+      "metric": "FNR@FPR@0.05",
+      "n_defective": 29,
+      "n_good": 23,
+      "note": "image-level FPR target 0.05; descriptive only",
+      "scope": "Casting_class2"
+    },
+    {
+      "ci_lower": 0.012448105758015632,
+      "ci_upper": 0.045080895883246305,
+      "estimate": 0.022528025292100635,
+      "metric": "P-AP",
+      "n_defective": 29,
+      "n_good": 23,
+      "note": "secondary, not used for selection; descriptive only",
+      "scope": "Casting_class2"
+    },
+    {
+      "ci_lower": 0.3687582938834668,
+      "ci_upper": 0.6558833758404822,
+      "estimate": 0.5110410094637224,
+      "metric": "recall@pixel-FPR0.05/size0-1",
+      "n_defective": 29,
+      "n_good": 23,
+      "n_regions": 317,
+      "note": "pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class2"
+    },
+    {
+      "ci_lower": 1.0,
+      "ci_upper": 1.0,
+      "estimate": 1.0,
+      "metric": "recall@pixel-FPR0.05/size1-2",
+      "n_defective": 29,
+      "n_good": 23,
+      "n_regions": 7,
+      "note": "pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class2"
+    },
+    {
+      "ci_lower": 1.0,
+      "ci_upper": 1.0,
+      "estimate": 1.0,
+      "metric": "recall@pixel-FPR0.05/size2-4",
+      "n_defective": 29,
+      "n_good": 23,
+      "n_regions": 2,
+      "note": "pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class2"
+    },
+    {
+      "metric": "recall@pixel-FPR0.05/size4-inf",
+      "n_defective": 29,
+      "n_good": 23,
+      "n_regions": 0,
+      "note": "no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class2"
+    },
+    {
+      "ci_lower": 0.09432252180356841,
+      "ci_upper": 0.3627533936651583,
+      "estimate": 0.20504731861198738,
+      "metric": "recall@pixel-FPR0.01/size0-1",
+      "n_defective": 29,
+      "n_good": 23,
+      "n_regions": 317,
+      "note": "pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class2"
+    },
+    {
+      "ci_lower": 0.0,
+      "ci_upper": 1.0,
+      "estimate": 0.7142857142857143,
+      "metric": "recall@pixel-FPR0.01/size1-2",
+      "n_defective": 29,
+      "n_good": 23,
+      "n_regions": 7,
+      "note": "pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class2"
+    },
+    {
+      "ci_lower": 0.0,
+      "ci_upper": 1.0,
+      "estimate": 0.5,
+      "metric": "recall@pixel-FPR0.01/size2-4",
+      "n_defective": 29,
+      "n_good": 23,
+      "n_regions": 2,
+      "note": "pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class2"
+    },
+    {
+      "metric": "recall@pixel-FPR0.01/size4-inf",
+      "n_defective": 29,
+      "n_good": 23,
+      "n_regions": 0,
+      "note": "no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class2"
+    },
+    {
+      "ci_lower": 0.34415584415584416,
+      "ci_upper": 0.8896103896103896,
+      "estimate": 0.6103896103896104,
+      "metric": "I-AUROC",
+      "n_defective": 14,
+      "n_good": 11,
+      "note": "descriptive only",
+      "scope": "Casting_class3"
+    },
+    {
+      "ci_lower": 0.005524831887997277,
+      "ci_upper": 0.12575330085020667,
+      "estimate": 0.04195265463925787,
+      "metric": "AU-PRO@0.05",
+      "n_defective": 14,
+      "n_good": 11,
+      "note": "descriptive only",
+      "scope": "Casting_class3"
+    },
+    {
+      "ci_lower": 0.23022955520119284,
+      "ci_upper": 0.5888575002570726,
+      "estimate": 0.38095620090206694,
+      "metric": "AU-PRO@0.30",
+      "n_defective": 14,
+      "n_good": 11,
+      "note": "descriptive only",
+      "scope": "Casting_class3"
+    },
+    {
+      "achieved_fpr": 0.0,
+      "ci_lower": 0.8571428571428571,
+      "ci_upper": 1.0,
+      "estimate": 1.0,
+      "metric": "FNR@FPR@0.05",
+      "n_defective": 14,
+      "n_good": 11,
+      "note": "image-level FPR target 0.05; descriptive only",
+      "scope": "Casting_class3"
+    },
+    {
+      "ci_lower": 0.0029767915695698157,
+      "ci_upper": 0.01377438729851293,
+      "estimate": 0.005949607655535922,
+      "metric": "P-AP",
+      "n_defective": 14,
+      "n_good": 11,
+      "note": "secondary, not used for selection; descriptive only",
+      "scope": "Casting_class3"
+    },
+    {
+      "ci_lower": 0.01360314396028682,
+      "ci_upper": 0.8482158251231526,
+      "estimate": 0.2,
+      "metric": "recall@pixel-FPR0.05/size0-1",
+      "n_defective": 14,
+      "n_good": 11,
+      "n_regions": 145,
+      "note": "pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class3"
+    },
+    {
+      "ci_lower": 0.0,
+      "ci_upper": 1.0,
+      "estimate": 1.0,
+      "metric": "recall@pixel-FPR0.05/size1-2",
+      "n_defective": 14,
+      "n_good": 11,
+      "n_regions": 2,
+      "note": "pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class3"
+    },
+    {
+      "metric": "recall@pixel-FPR0.05/size2-4",
+      "n_defective": 14,
+      "n_good": 11,
+      "n_regions": 0,
+      "note": "no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class3"
+    },
+    {
+      "metric": "recall@pixel-FPR0.05/size4-inf",
+      "n_defective": 14,
+      "n_good": 11,
+      "n_regions": 0,
+      "note": "no region in this group; pixel-FPR 5% (primary); pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class3"
+    },
+    {
+      "ci_lower": 0.0,
+      "ci_upper": 0.43678799489144315,
+      "estimate": 0.0,
+      "metric": "recall@pixel-FPR0.01/size0-1",
+      "n_defective": 14,
+      "n_good": 11,
+      "n_regions": 145,
+      "note": "pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [0, 1) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class3"
+    },
+    {
+      "ci_lower": 0.0,
+      "ci_upper": 1.0,
+      "estimate": 0.0,
+      "metric": "recall@pixel-FPR0.01/size1-2",
+      "n_defective": 14,
+      "n_good": 11,
+      "n_regions": 2,
+      "note": "pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [1, 2) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class3"
+    },
+    {
+      "metric": "recall@pixel-FPR0.01/size2-4",
+      "n_defective": 14,
+      "n_good": 11,
+      "n_regions": 0,
+      "note": "no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [2, 4) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class3"
+    },
+    {
+      "metric": "recall@pixel-FPR0.01/size4-inf",
+      "n_defective": 14,
+      "n_good": 11,
+      "n_regions": 0,
+      "note": "no region in this group; pixel-FPR 1%; pixel-level FPR, not the image-level FPR of O7; size [4, inf) patches of 9.142857142857142 px; secondary, not used for selection; descriptive only",
+      "scope": "Casting_class3"
+    }
+  ],
+  "run_id": "baseline392-20261125T200809Z-l4-small",
+  "schema_version": 1,
+  "split_hash": "f3047971aa9a1e478bc2c75253d079a7fa61dd47952604728c95a880187c3caf"
+}
