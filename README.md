@@ -189,7 +189,13 @@ from `HSS-IAD/`, and writes `reports/score_cell/<run-id>/<aggregation>.{json,csv
 `mlruns/runs` (run_kind `metrics`). `report` regenerates `reports/score_cell/report.md` with the
 gate of plan section 14 (2026-11-26) that #23 reads; do not edit it by hand.
 
+Repeat `--aggregation` to score several cells in one run: the pixel metrics (AU-PRO, P-AP, recall by
+size) are bootstrapped once and shared, and the bootstrap jobs run in `--workers` processes (default:
+CPU count - 1; the values do not depend on it). Point estimates, the seconds per evaluation and an
+ETA are printed before the first bootstrap; `--eta-only` stops there and writes nothing.
+
 ```bash
-uv run python -m project1.score_cell score --run-id <run-id> --attempt <n> --aggregation <name>   # one per config aggregation
+uv run python -m project1.score_cell score --run-id <run-id> --attempt <n> --aggregation top_1pct --aggregation top_0.1pct --aggregation max --eta-only
+uv run python -m project1.score_cell score --run-id <run-id> --attempt <n> --aggregation top_1pct --aggregation top_0.1pct --aggregation max
 uv run python -m project1.score_cell report reports/score_cell reports/score_cell/report.md
 ```

@@ -22,8 +22,16 @@ recall by size included; a per-class row resamples within that class. Rows: the 
 ``recall_by_size.pixel_fpr_targets`` and size group of ``SIZE_BIN_EDGES``, in patches of
 ``data.PATCH * MAP_GRID / resolutions[0]`` pixels: 392 px patch units on the 256 grid). Each metric
 has a ``pooled`` row and one row per class (descriptive only). The pixel metrics do not depend on
-the aggregation (plan 7.6): they are computed with the same seed in every cell, so the three tables
-of a run-id carry identical pixel rows; ``report`` checks that.
+the aggregation (plan 7.6): ``score`` takes ``--aggregation`` once or several times, bootstraps the
+pixel metrics once per run-id and repeats them unchanged in every aggregation table (a separate
+run per aggregation gives the same rows: same seed, same data); ``report`` checks that.
+
+Speed: every bootstrap is an independent :class:`Job` (one ``bootstrap_ci`` call with
+``BOOTSTRAP_SEED``; recall by size is one job per scope so its replicate cache is shared), run in
+``--workers`` processes; the values do not depend on the number of workers. Before the first
+bootstrap, ``score`` prints every point estimate with the seconds one evaluation took and an ETA
+(``--eta-only`` stops there and writes nothing); then each CI as soon as it is done, co-primary
+metrics first.
 
 ``report`` reads every table under a directory, checks the JSON and the CSV agree, and writes a
 Markdown report with the gate of plan section 14 (2026-11-26) computed by :func:`gate`. Output files
@@ -33,8 +41,11 @@ have no wall-clock time and no absolute path; equal inputs give byte-identical f
 from __future__ import annotations
 
 import argparse
+import os
 import sys
+import time
 from collections.abc import Callable, Sequence
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -112,19 +123,19 @@ def recall_label(target: float, primary: bool) -> str:
 
 @dataclass(frozen=True)
 class CellInputs:
-    """Everything one cell needs, in the row order of ``scores.json`` (sorted image ids)."""
+    """Everything the cells of one run-id need, in the row order of ``scores.json`` (sorted ids)."""
 
     run_id: str
     resolution: int
     config_hash: str
     split_hash: str
-    aggregation: str
+    aggregations: tuple[str, ...]
     training_seed: int
     submodule_commit: str
     image_ids: list[str]
     classes: np.ndarray  # class name per image
     labels: np.ndarray  # 0 good, 1 defective
-    scores: np.ndarray  # image score under ``aggregation``
+    scores: dict[str, np.ndarray]  # image scores by aggregation
     maps: np.ndarray  # (n, MAP_GRID, MAP_GRID) float32
     masks: np.ndarray  # (n, MAP_GRID, MAP_GRID) uint8, native masks resized to MAP_GRID
 
@@ -144,18 +155,26 @@ def dev_masks(data_root: Path, split_doc: dict, image_ids: Sequence[str]) -> np.
 def load_inputs(
     run_id: str,
     attempt: int,
-    aggregation: str,
+    aggregations: str | Sequence[str],
     *,
     config: Config,
     split_path: Path,
     data_root: Path,
     runs_root: Path,
 ) -> CellInputs:
-    """Read scores, maps, training metadata and masks of one cell through the contract readers."""
-    if aggregation not in config.aggregations:
-        raise ValueError(
-            f"aggregation {aggregation!r} is not in the config's {config.aggregations}"
-        )
+    """Read scores, maps, training metadata and masks of one run-id through the contract readers.
+
+    Every name in ``aggregations`` (one name or several) must be an entry of the config's
+    ``aggregations``.
+    """
+    aggregations = (aggregations,) if isinstance(aggregations, str) else tuple(aggregations)
+    for aggregation in aggregations:
+        if aggregation not in config.aggregations:
+            raise ValueError(
+                f"aggregation {aggregation!r} is not in the config's {config.aggregations}"
+            )
+    if not aggregations or len(set(aggregations)) != len(aggregations):
+        raise ValueError(f"aggregations must be distinct and non-empty, got {aggregations}")
     doc = load_split(split_path)
     chash, shash = config_hash(config), doc["sha256"]
     directory = output_dir(run_id, attempt, runs_root)
@@ -176,143 +195,417 @@ def load_inputs(
         resolution=scores.resolution,
         config_hash=chash,
         split_hash=shash,
-        aggregation=aggregation,
+        aggregations=aggregations,
         training_seed=meta.seed,
         submodule_commit=meta.submodule_commit,
         image_ids=ids,
         classes=np.array([r.class_ for r in scores.rows]),
         labels=scores.labels_array(),
-        scores=scores.scores_array(aggregation),
+        scores={a: scores.scores_array(a) for a in aggregations},
         maps=np.asarray(maps.maps),
         masks=dev_masks(data_root, doc, ids),
     )
 
 
+# ---- jobs: one bootstrap_ci call (or, for recall by size, one scope) each ----
+
+KIND_I_AUROC, KIND_FNR, KIND_AU_PRO, KIND_P_AP, KIND_RECALL = (
+    "i_auroc",
+    "fnr",
+    "au_pro",
+    "p_ap",
+    "recall",
+)
+PRIMARY_KINDS = (KIND_I_AUROC, KIND_AU_PRO, KIND_FNR)
+IMAGE_KINDS = (KIND_I_AUROC, KIND_FNR)  # depend on the aggregation; the others are pixel metrics
+
+
 @dataclass(frozen=True)
-class _Scope:
-    name: str
+class Job:
+    """One independent unit of bootstrap work; picklable, so it can run in another process.
+
+    Pixel jobs (AU-PRO, P-AP, recall by size) have ``aggregation`` ``None``: they are computed once
+    per run-id and repeated unchanged in every aggregation table. ``param`` is the AU-PRO limit or
+    the image-level FPR target.
+    """
+
+    scope: str
+    kind: str
+    aggregation: str | None = None
+    param: float | None = None
+
+    @property
+    def label(self) -> str:
+        name = {
+            KIND_I_AUROC: I_AUROC,
+            KIND_FNR: fnr_name(self.param) if self.param is not None else FNR_AT_FPR,
+            KIND_AU_PRO: next(
+                (n for n in (AU_PRO_LOW, AU_PRO_HIGH) if au_pro_limit(n) == self.param), ""
+            ),
+            KIND_P_AP: P_AP,
+            KIND_RECALL: "recall by size (all groups)",
+        }[self.kind]
+        agg = f" [{self.aggregation}]" if self.aggregation else ""
+        return f"{self.scope} {name}{agg}"
+
+
+def plan_jobs(config: Config, scopes: Sequence[str], aggregations: Sequence[str]) -> list[Job]:
+    """Every job, co-primary metrics first (pooled scope first), then the secondary ones."""
+    primary: list[Job] = []
+    secondary: list[Job] = []
+    for scope in scopes:
+        for name in KNOWN_METRICS:
+            if name == I_AUROC:
+                primary += [Job(scope, KIND_I_AUROC, a) for a in aggregations]
+            elif name in (AU_PRO_LOW, AU_PRO_HIGH):
+                primary.append(Job(scope, KIND_AU_PRO, None, au_pro_limit(name)))
+            else:
+                primary += [
+                    Job(scope, KIND_FNR, a, t) for t in config.fpr_targets for a in aggregations
+                ]
+        secondary += [Job(scope, KIND_P_AP), Job(scope, KIND_RECALL)]
+    return primary + secondary
+
+
+@dataclass(frozen=True)
+class _Work:
+    """What a job reads: the arrays of the run-id and the frozen bootstrap settings."""
+
+    classes: np.ndarray
     labels: np.ndarray
-    scores: np.ndarray
-    pixels: tuple[np.ndarray, np.ndarray, np.ndarray]  # maps, masks, image positions
+    scores: dict[str, np.ndarray]
+    maps: np.ndarray
+    masks: np.ndarray
+    pixel_fpr_targets: tuple[float, ...]
+    patch_size: float
     seed: int
     n_replicates: int
 
-    def ci(self, metric_fn: Callable[[object, np.ndarray], float], data: object):
-        return bootstrap_ci(
-            metric_fn,
-            data,
-            self.labels,
-            n_replicates=self.n_replicates,
-            confidence_level=CONFIDENCE_LEVEL,
-            seed=self.seed,
-        )
+    def positions(self, scope: str) -> np.ndarray:
+        everything = np.arange(len(self.labels))
+        return everything if scope == POOLED_SCOPE else np.flatnonzero(self.classes == scope)
 
-    def row(self, metric: str, ci=None, notes: Sequence[str] = (), **extra) -> MetricRow:
-        if self.name != POOLED_SCOPE:
-            notes = (*notes, NOTE_DESCRIPTIVE)
-        values = {}
-        if ci is not None:
-            values = {"estimate": ci.estimate, "ci_lower": ci.lower, "ci_upper": ci.upper}
-        return MetricRow(
-            metric=metric,
-            scope=self.name,
-            n_good=int(np.count_nonzero(self.labels == 0)),
-            n_defective=int(np.count_nonzero(self.labels == 1)),
-            note=NOTE_SEP.join(notes),
-            **values,
-            **extra,
+    def recall_results(self, d: tuple[np.ndarray, np.ndarray, np.ndarray]) -> list:
+        return recall_by_size_at_targets(
+            d[0], d[1], list(self.pixel_fpr_targets), self.patch_size, SIZE_BIN_EDGES
         )
 
 
-def _scope_rows(scope: _Scope, config: Config) -> list[MetricRow]:
-    """Rows of one scope: co-primary metrics in ``KNOWN_METRICS`` order, then the secondary ones."""
-    rows: list[MetricRow] = []
-    for name in KNOWN_METRICS:
-        if name == I_AUROC:
-            rows.append(scope.row(name, scope.ci(i_auroc, scope.scores)))
-        elif name in (AU_PRO_LOW, AU_PRO_HIGH):
-            limit = au_pro_limit(name)
-            fn = lambda d, _y, lim=limit: au_pro(d[0], d[1], lim)  # noqa: E731
-            rows.append(scope.row(name, scope.ci(fn, scope.pixels)))
-        else:
-            for target in config.fpr_targets:
-                fn = lambda d, y, t=target: fnr_at_fpr(d, y, t).fnr  # noqa: E731
-                achieved = fnr_at_fpr(scope.scores, scope.labels, target).fpr
-                note = f"image-level FPR target {target!r}"
-                rows.append(
-                    scope.row(
-                        fnr_name(target), scope.ci(fn, scope.scores), [note], achieved_fpr=achieved
-                    )
-                )
-    rows.append(
-        scope.row(P_AP, scope.ci(lambda d, _y: p_ap(d[0], d[1]), scope.pixels), [NOTE_SECONDARY])
-    )
-    return rows + _recall_rows(scope, config)
+_WORK: _Work | None = None  # set in each worker process by _init_worker
 
 
-def _recall_rows(scope: _Scope, config: Config) -> list[MetricRow]:
-    """One row per (pixel FPR target, size group); each replicate is computed once and reused."""
-    targets = list(config.recall_by_size.pixel_fpr_targets)
-    patch = recall_patch_size(config)
+def _init_worker(work: _Work) -> None:
+    global _WORK
+    _WORK = work
+
+
+def _job_inputs(work: _Work, job: Job):
+    """``(metric_fn, data, labels)`` of a non-recall job: the call given to ``bootstrap_ci``."""
+    sel = work.positions(job.scope)
+    labels = work.labels[sel]
+    if job.kind == KIND_I_AUROC:
+        return (lambda d, y: i_auroc(d, y)), work.scores[job.aggregation][sel], labels
+    if job.kind == KIND_FNR:
+        target = job.param
+        return (
+            (lambda d, y: fnr_at_fpr(d, y, target).fnr),
+            work.scores[job.aggregation][sel],
+            labels,
+        )
+    pixels = (work.maps[sel], work.masks[sel], sel)
+    if job.kind == KIND_AU_PRO:
+        limit = job.param
+        return (lambda d, _y: au_pro(d[0], d[1], limit)), pixels, labels
+    if job.kind == KIND_P_AP:
+        return (lambda d, _y: p_ap(d[0], d[1])), pixels, labels
+    raise ValueError(f"unknown job kind {job.kind!r}")
+
+
+def _recall_cis(work: _Work, scope: str) -> list:
+    """Bootstrap CI (``None`` for an empty group) per (pixel FPR target, size group), in row order.
+
+    Every group calls ``bootstrap_ci`` with the same seed, hence the same resampled rows: each
+    replicate of ``recall_by_size_at_targets`` is computed once and reused for all groups.
+    """
+    sel = work.positions(scope)
+    labels, pixels = work.labels[sel], (work.maps[sel], work.masks[sel], sel)
     cache: dict[bytes, list] = {}
 
     def results(d: tuple[np.ndarray, np.ndarray, np.ndarray]) -> list:
         key = np.ascontiguousarray(d[2]).tobytes()  # the image positions of this replicate
         if key not in cache:
-            cache[key] = recall_by_size_at_targets(d[0], d[1], targets, patch, SIZE_BIN_EDGES)
+            cache[key] = work.recall_results(d)
         return cache[key]
 
-    rows = []
-    for t, at_target in enumerate(results(scope.pixels)):
+    out = []
+    for t, at_target in enumerate(results(pixels)):
         for g, group in enumerate(at_target.recall_by_size.groups):
-            name = recall_name(at_target.pixel_fpr_target, group.low, group.high)
+            if not group.n_regions:
+                out.append(None)
+                continue
+            fn = lambda d, _y, t=t, g=g: results(d)[t].recall_by_size.groups[g].recall  # noqa: E731
+            out.append(_bootstrap(work, fn, pixels, labels))
+    return out
+
+
+def _bootstrap(work: _Work, fn, data, labels):
+    return bootstrap_ci(
+        fn,
+        data,
+        labels,
+        n_replicates=work.n_replicates,
+        confidence_level=CONFIDENCE_LEVEL,
+        seed=work.seed,
+    )
+
+
+def _run_job(job: Job, work: _Work | None = None):
+    """One job's result: a ``BootstrapCI``, or for recall a list of them (``None`` if empty)."""
+    work = work if work is not None else _WORK
+    if work is None:
+        raise RuntimeError("worker state is not initialised")
+    if job.kind == KIND_RECALL:
+        return _recall_cis(work, job.scope)
+    return _bootstrap(work, *_job_inputs(work, job))
+
+
+def run_jobs(
+    jobs: Sequence[Job], work: _Work, workers: int, on_done: Callable[[Job, object], None]
+) -> dict[Job, object]:
+    """Run every job, serially (``workers`` 1) or in ``workers`` processes; same results either way.
+
+    Each job is one deterministic ``bootstrap_ci`` call with ``work.seed``, so the process that
+    runs it and the completion order do not change any value. ``on_done`` is called as each job
+    finishes; jobs are submitted in the order given (co-primary first).
+    """
+    results: dict[Job, object] = {}
+    if workers <= 1:
+        for job in jobs:
+            results[job] = _run_job(job, work)
+            on_done(job, results[job])
+        return results
+    with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=(work,)) as pool:
+        futures = {pool.submit(_run_job, job): job for job in jobs}
+        for future in as_completed(futures):
+            job = futures[future]
+            results[job] = future.result()
+            on_done(job, results[job])
+    return results
+
+
+@dataclass(frozen=True)
+class PointEstimates:
+    """Point estimates (``metric_fn`` on all images, as ``bootstrap_ci`` computes them) and the
+    seconds one evaluation took, by job; ``recall`` holds the recall-by-size results by scope."""
+
+    values: dict[Job, float]
+    seconds: dict[Job, float]
+    recall: dict[str, list]
+
+
+def point_estimates(jobs: Sequence[Job], work: _Work) -> PointEstimates:
+    values, seconds, recall = {}, {}, {}
+    for job in jobs:
+        started = time.perf_counter()
+        if job.kind == KIND_RECALL:
+            sel = work.positions(job.scope)
+            recall[job.scope] = work.recall_results((work.maps[sel], work.masks[sel], sel))
+            values[job] = float("nan")
+        else:
+            fn, data, labels = _job_inputs(work, job)
+            values[job] = float(fn(data, labels))
+        seconds[job] = time.perf_counter() - started
+    return PointEstimates(values, seconds, recall)
+
+
+def eta_seconds(seconds: dict[Job, float], n_replicates: int, workers: int) -> tuple[float, float]:
+    """``(serial, parallel)`` estimate: each job costs one evaluation x (n_replicates + 1).
+
+    Recall by size costs one evaluation per replicate for all its groups (cached). The parallel
+    value is ``max(longest job, total / workers)``, a lower bound that ignores process start-up.
+    """
+    per_job = [s * (n_replicates + 1) for s in seconds.values()]
+    total = sum(per_job)
+    return total, max(max(per_job, default=0.0), total / max(workers, 1))
+
+
+def _hms(seconds: float) -> str:
+    seconds = round(seconds)
+    return f"{seconds // 3600}h{seconds % 3600 // 60:02d}m{seconds % 60:02d}s"
+
+
+def print_point_estimates(
+    est: PointEstimates, n_replicates: int, workers: int, log: Callable[[str], None]
+) -> None:
+    log(f"point estimates (one evaluation each, before any bootstrap; {n_replicates} replicates):")
+    for job, value in est.values.items():
+        if job.kind == KIND_RECALL:
+            for at in est.recall[job.scope]:
+                for group in at.recall_by_size.groups:
+                    shown = f"{group.recall:.4f}" if group.n_regions else EMPTY
+                    log(
+                        f"  {job.scope} recall@pixel-FPR{at.pixel_fpr_target!r} size "
+                        f"[{group.low:g}, {group.high:g}) = {shown} (n_regions {group.n_regions})"
+                    )
+            log(f"    ({est.seconds[job]:.3f} s per evaluation)")
+        else:
+            log(f"  {job.label} = {value:.4f}  ({est.seconds[job]:.3f} s per evaluation)")
+    serial, parallel = eta_seconds(est.seconds, n_replicates, workers)
+    log(f"ETA: serial {_hms(serial)}; with {workers} worker(s) at least {_hms(parallel)}")
+
+
+def _ci_text(ci) -> str:
+    return f"{ci.estimate:.4f} [{ci.lower:.4f}, {ci.upper:.4f}]"
+
+
+def _make_row(
+    scope: str,
+    labels: np.ndarray,
+    metric: str,
+    ci=None,
+    notes: Sequence[str] = (),
+    **extra,
+) -> MetricRow:
+    if scope != POOLED_SCOPE:
+        notes = (*notes, NOTE_DESCRIPTIVE)
+    values = {}
+    if ci is not None:
+        values = {"estimate": ci.estimate, "ci_lower": ci.lower, "ci_upper": ci.upper}
+    return MetricRow(
+        metric=metric,
+        scope=scope,
+        n_good=int(np.count_nonzero(labels == 0)),
+        n_defective=int(np.count_nonzero(labels == 1)),
+        note=NOTE_SEP.join(notes),
+        **values,
+        **extra,
+    )
+
+
+def _scope_rows(
+    scope: str,
+    aggregation: str,
+    work: _Work,
+    config: Config,
+    results: dict[Job, object],
+    recall_points: list,
+) -> list[MetricRow]:
+    """Rows of one scope: co-primary metrics in ``KNOWN_METRICS`` order, then the secondary ones."""
+    sel = work.positions(scope)
+    labels = work.labels[sel]
+    rows: list[MetricRow] = []
+    for name in KNOWN_METRICS:
+        if name == I_AUROC:
+            rows.append(
+                _make_row(scope, labels, name, results[Job(scope, KIND_I_AUROC, aggregation)])
+            )
+        elif name in (AU_PRO_LOW, AU_PRO_HIGH):
+            ci = results[Job(scope, KIND_AU_PRO, None, au_pro_limit(name))]
+            rows.append(_make_row(scope, labels, name, ci))
+        else:
+            for target in config.fpr_targets:
+                ci = results[Job(scope, KIND_FNR, aggregation, target)]
+                achieved = fnr_at_fpr(work.scores[aggregation][sel], labels, target).fpr
+                note = f"image-level FPR target {target!r}"
+                rows.append(
+                    _make_row(scope, labels, fnr_name(target), ci, [note], achieved_fpr=achieved)
+                )
+    rows.append(_make_row(scope, labels, P_AP, results[Job(scope, KIND_P_AP)], [NOTE_SECONDARY]))
+    recall_cis = iter(results[Job(scope, KIND_RECALL)])
+    for t, at_target in enumerate(recall_points):
+        for group in at_target.recall_by_size.groups:
             notes = [
                 recall_label(at_target.pixel_fpr_target, t == 0),
                 NOTE_PIXEL_FPR,
-                f"size [{group.low:g}, {group.high:g}) patches of {patch!r} px",
+                f"size [{group.low:g}, {group.high:g}) patches of {work.patch_size!r} px",
                 NOTE_SECONDARY,
             ]
-            ci = None
-            if group.n_regions:
-                fn = lambda d, _y, t=t, g=g: results(d)[t].recall_by_size.groups[g].recall  # noqa: E731
-                ci = scope.ci(fn, scope.pixels)
-            else:
+            ci = next(recall_cis)
+            if ci is None:
                 notes.insert(0, "no region in this group")
-            rows.append(scope.row(name, ci, notes, n_regions=group.n_regions))
+            name = recall_name(at_target.pixel_fpr_target, group.low, group.high)
+            rows.append(_make_row(scope, labels, name, ci, notes, n_regions=group.n_regions))
     return rows
+
+
+def _work(inputs: CellInputs, config: Config, seed: int, n_replicates: int) -> _Work:
+    return _Work(
+        classes=inputs.classes,
+        labels=inputs.labels,
+        scores=inputs.scores,
+        maps=inputs.maps,
+        masks=inputs.masks,
+        pixel_fpr_targets=tuple(config.recall_by_size.pixel_fpr_targets),
+        patch_size=recall_patch_size(config),
+        seed=seed,
+        n_replicates=n_replicates,
+    )
+
+
+def _scopes(inputs: CellInputs) -> list[str]:
+    return [s for s in SCOPES if s == POOLED_SCOPE or np.any(inputs.classes == s)]
+
+
+def cell_tables(
+    inputs: CellInputs,
+    config: Config,
+    *,
+    seed: int = BOOTSTRAP_SEED,
+    n_replicates: int = DEFAULT_N_REPLICATES,
+    workers: int = 1,
+    log: Callable[[str], None] = lambda _line: None,
+) -> dict[str, MetricTable]:
+    """The metric table of every aggregation of ``inputs``, by aggregation.
+
+    The pixel metrics are bootstrapped once and shared by the tables. ``log`` receives every point
+    estimate and the ETA before the first bootstrap starts, then each CI as soon as it is done
+    (co-primary metrics first).
+    """
+    scopes = _scopes(inputs)
+    work = _work(inputs, config, seed, n_replicates)
+    jobs = plan_jobs(config, scopes, inputs.aggregations)
+    est = point_estimates(jobs, work)
+    print_point_estimates(est, n_replicates, workers, log)
+
+    done = [0]
+
+    def on_done(job: Job, result: object) -> None:
+        done[0] += 1
+        head = f"[{done[0]}/{len(jobs)}] {job.label}"
+        if job.kind == KIND_RECALL:
+            log(f"{head}: {sum(r is not None for r in result)} group CIs done")
+        else:
+            log(f"{head} = {_ci_text(result)}")
+
+    results = run_jobs(jobs, work, workers, on_done)
+    tables = {}
+    for aggregation in inputs.aggregations:
+        rows: list[MetricRow] = []
+        for scope in scopes:
+            rows += _scope_rows(scope, aggregation, work, config, results, est.recall[scope])
+        tables[aggregation] = MetricTable(
+            run_id=inputs.run_id,
+            resolution=inputs.resolution,
+            aggregation=aggregation,
+            config_hash=inputs.config_hash,
+            split_hash=inputs.split_hash,
+            rows=rows,
+        )
+    return tables
 
 
 def cell_table(
     inputs: CellInputs,
     config: Config,
     *,
+    aggregation: str | None = None,
     seed: int = BOOTSTRAP_SEED,
     n_replicates: int = DEFAULT_N_REPLICATES,
+    workers: int = 1,
 ) -> MetricTable:
-    """The metric table of one cell: every row of the pooled scope, then of each class."""
-    rows: list[MetricRow] = []
-    positions = np.arange(len(inputs.image_ids))
-    for name in SCOPES:
-        sel = positions if name == POOLED_SCOPE else np.flatnonzero(inputs.classes == name)
-        if sel.size == 0:
-            continue
-        scope = _Scope(
-            name=name,
-            labels=inputs.labels[sel],
-            scores=inputs.scores[sel],
-            pixels=(inputs.maps[sel], inputs.masks[sel], sel),
-            seed=seed,
-            n_replicates=n_replicates,
-        )
-        rows += _scope_rows(scope, config)
-    return MetricTable(
-        run_id=inputs.run_id,
-        resolution=inputs.resolution,
-        aggregation=inputs.aggregation,
-        config_hash=inputs.config_hash,
-        split_hash=inputs.split_hash,
-        rows=rows,
-    )
+    """The table of one aggregation (default: the first one of ``inputs``)."""
+    tables = cell_tables(inputs, config, seed=seed, n_replicates=n_replicates, workers=workers)
+    return tables[aggregation or inputs.aggregations[0]]
 
 
 def mlflow_params(attempt: int, seed: int, n_replicates: int) -> dict[str, object]:
@@ -325,10 +618,14 @@ def mlflow_params(attempt: int, seed: int, n_replicates: int) -> dict[str, objec
     }
 
 
+def default_workers() -> int:
+    return max(1, (os.cpu_count() or 2) - 1)
+
+
 def score(
     run_id: str,
     attempt: int,
-    aggregation: str,
+    aggregations: str | Sequence[str],
     *,
     config_path: Path = DEFAULT_CONFIG,
     split_path: Path = DEFAULT_SPLIT,
@@ -338,55 +635,72 @@ def score(
     tracking_path: Path = DEFAULT_MLFLOW,
     seed: int = BOOTSTRAP_SEED,
     n_replicates: int = DEFAULT_N_REPLICATES,
-) -> tuple[MetricTable, str]:
-    """Compute, write and log one cell; return the table and the MLflow run id.
+    workers: int = 1,
+    eta_only: bool = False,
+    log: Callable[[str], None] = lambda _line: None,
+) -> list[tuple[MetricTable, str]]:
+    """Compute, write and log the cells of ``aggregations``; return ``(table, MLflow run id)`` each.
 
-    The table files are written inside the MLflow run, so a failed write ends the run FAILED.
+    Every check that can fail (inputs, existing output files, the MLflow store) runs before the
+    bootstrap. Each table is written inside its own MLflow run, so a failed write ends that run
+    FAILED. ``eta_only`` prints the point estimates and the ETA, then stops: nothing is written.
     """
-    from project1.tracking import track_run  # mlflow is imported only when a run is logged
+    from project1.tracking import open_store, track_run  # mlflow is imported only when needed
 
     config = load_config(config_path)
     inputs = load_inputs(
         run_id,
         attempt,
-        aggregation,
+        aggregations,
         config=config,
         split_path=split_path,
         data_root=data_root,
         runs_root=runs_root,
     )
-    for path in metric_table_paths(out, run_id, aggregation):
-        if path.exists():
-            raise ContractError(
-                f"{path}: file already exists; a contract file is never overwritten"
-            )
-    table = cell_table(inputs, config, seed=seed, n_replicates=n_replicates)
-    commit, dirty = git_state(REPO_ROOT)
-    with track_run(
-        tracking_path=tracking_path,
-        run_id=run_id,
-        run_kind=RUN_KIND,
-        config=config,
-        split_path=split_path,
-        seed=inputs.training_seed,
-        resolution=inputs.resolution,
-        submodule_commit=inputs.submodule_commit,
-        git_commit=commit,
-        git_dirty=dirty,
-        aggregation=aggregation,
-        extra_params=mlflow_params(attempt, seed, n_replicates),
-    ) as run:
-        write_metric_table(out, table)
-        for row in table.rows:
-            if row.estimate is not None:
-                run.log_metric(
-                    row.metric,
-                    row.estimate,
-                    lower=row.ci_lower,
-                    upper=row.ci_upper,
-                    scope=row.scope,
+    if eta_only:
+        jobs = plan_jobs(config, _scopes(inputs), inputs.aggregations)
+        work = _work(inputs, config, seed, n_replicates)
+        print_point_estimates(point_estimates(jobs, work), n_replicates, workers, log)
+        return []
+    for aggregation in inputs.aggregations:
+        for path in metric_table_paths(out, run_id, aggregation):
+            if path.exists():
+                raise ContractError(
+                    f"{path}: file already exists; a contract file is never overwritten"
                 )
-    return table, run.mlflow_run_id
+    open_store(tracking_path)  # fail now, not after the bootstrap
+    tables = cell_tables(
+        inputs, config, seed=seed, n_replicates=n_replicates, workers=workers, log=log
+    )
+    commit, dirty = git_state(REPO_ROOT)
+    logged = []
+    for aggregation, table in tables.items():
+        with track_run(
+            tracking_path=tracking_path,
+            run_id=run_id,
+            run_kind=RUN_KIND,
+            config=config,
+            split_path=split_path,
+            seed=inputs.training_seed,
+            resolution=inputs.resolution,
+            submodule_commit=inputs.submodule_commit,
+            git_commit=commit,
+            git_dirty=dirty,
+            aggregation=aggregation,
+            extra_params=mlflow_params(attempt, seed, n_replicates),
+        ) as run:
+            write_metric_table(out, table)
+            for row in table.rows:
+                if row.estimate is not None:
+                    run.log_metric(
+                        row.metric,
+                        row.estimate,
+                        lower=row.ci_lower,
+                        upper=row.ci_upper,
+                        scope=row.scope,
+                    )
+        logged.append((table, run.mlflow_run_id))
+    return logged
 
 
 # ---- report ----
@@ -542,10 +856,26 @@ def report(tables_dir: Path, out_md: Path, *, config_path: Path, split_path: Pat
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m project1.score_cell")
     sub = parser.add_subparsers(dest="command", required=True)
-    sc = sub.add_parser("score", help="metrics with bootstrap CIs of one run-id and aggregation")
+    sc = sub.add_parser("score", help="metrics with bootstrap CIs of one run-id and aggregation(s)")
     sc.add_argument("--run-id", required=True)
     sc.add_argument("--attempt", required=True, type=int)
-    sc.add_argument("--aggregation", required=True)
+    sc.add_argument(
+        "--aggregation",
+        required=True,
+        action="append",
+        help="config aggregation; repeat it to score several cells sharing the pixel metrics",
+    )
+    sc.add_argument(
+        "--workers",
+        type=int,
+        default=default_workers(),
+        help="processes for the bootstrap jobs (1 = serial; results are identical)",
+    )
+    sc.add_argument(
+        "--eta-only",
+        action="store_true",
+        help="print the point estimates, the seconds per evaluation and the ETA; write nothing",
+    )
     sc.add_argument("--out", type=Path, default=DEFAULT_OUT)
     sc.add_argument("--runs-root", type=Path, default=Path(LOCAL_ROOT))
     sc.add_argument("--data", type=Path, default=DEFAULT_DATA)
@@ -558,7 +888,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         p.add_argument("--split", type=Path, default=DEFAULT_SPLIT)
     args = parser.parse_args(argv)
     if args.command == "score":
-        table, mlflow_run_id = score(
+        logged = score(
             args.run_id,
             args.attempt,
             args.aggregation,
@@ -568,10 +898,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             runs_root=args.runs_root,
             out=args.out,
             tracking_path=args.mlflow,
+            workers=args.workers,
+            eta_only=args.eta_only,
+            log=lambda line: print(line, flush=True),
         )
-        paths = metric_table_paths(args.out, table.run_id, table.aggregation)
-        print("wrote " + " and ".join(p.as_posix() for p in paths))
-        print(f"MLflow run {mlflow_run_id} (run_kind {RUN_KIND}, aggregation {args.aggregation})")
+        for table, mlflow_run_id in logged:
+            paths = metric_table_paths(args.out, table.run_id, table.aggregation)
+            print("wrote " + " and ".join(p.as_posix() for p in paths))
+            print(
+                f"MLflow run {mlflow_run_id} (run_kind {RUN_KIND}, aggregation {table.aggregation})"
+            )
         return 0
     result = report(args.tables_dir, args.out_md, config_path=args.config, split_path=args.split)
     print(f"wrote {args.out_md.as_posix()}")

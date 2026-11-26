@@ -158,8 +158,9 @@ def inputs(world: dict, aggregation: str):
     )
 
 
-def run_score(world: dict, aggregation: str, out: Path) -> tuple[MetricTable, str]:
-    return sc.score(
+def run_score(world: dict, aggregation, out: Path, **kw) -> tuple[MetricTable, str]:
+    """``score`` of one aggregation (a name) -> (table, MLflow id); of several (a list) -> list."""
+    logged = sc.score(
         RUN_ID,
         ATTEMPT,
         aggregation,
@@ -170,7 +171,9 @@ def run_score(world: dict, aggregation: str, out: Path) -> tuple[MetricTable, st
         out=out,
         tracking_path=world["store"],
         n_replicates=N_REPLICATES,
+        **kw,
     )
+    return logged[0] if isinstance(aggregation, str) else logged
 
 
 def test_recall_patch_size_is_392_px_patch_units_on_the_grid():
@@ -181,7 +184,7 @@ def test_pooled_estimates_equal_direct_metric_calls(world: dict):
     agg = CONFIG.aggregations[0]
     cell = inputs(world, agg)
     table = sc.cell_table(cell, CONFIG, n_replicates=N_REPLICATES)
-    s, y, maps, masks = cell.scores, cell.labels, cell.maps, cell.masks
+    s, y, maps, masks = cell.scores[agg], cell.labels, cell.maps, cell.masks
     assert table.row(sc.I_AUROC).estimate == i_auroc(s, y)
     for name in (sc.AU_PRO_LOW, sc.AU_PRO_HIGH):
         assert table.row(name).estimate == au_pro(maps, masks, sc.au_pro_limit(name))
@@ -358,3 +361,61 @@ def test_gate_refuses_pixel_rows_that_differ_between_aggregations():
     b = _table(CONFIG.aggregations[1], 0.9, 0.6)
     with pytest.raises(ContractError, match="must not depend on the aggregation"):
         sc.gate([a, b])
+
+
+def test_parallel_jobs_give_the_serial_results(world: dict):
+    cell = inputs(world, list(CONFIG.aggregations))
+    serial = sc.cell_tables(cell, CONFIG, n_replicates=N_REPLICATES, workers=1)
+    parallel = sc.cell_tables(cell, CONFIG, n_replicates=N_REPLICATES, workers=2)
+    assert serial == parallel
+
+
+def test_all_aggregations_in_one_run_equal_one_run_each(world: dict):
+    together, apart = world["tmp"] / "together", world["tmp"] / "apart"
+    run_score(world, list(CONFIG.aggregations), together)
+    for agg in CONFIG.aggregations:
+        run_score(world, agg, apart)
+    for agg in CONFIG.aggregations:
+        pairs = zip(
+            metric_table_paths(together, RUN_ID, agg),
+            metric_table_paths(apart, RUN_ID, agg),
+            strict=True,
+        )
+        for a, b in pairs:
+            assert a.read_bytes() == b.read_bytes()
+
+
+def test_point_estimates_print_first_then_co_primary_cis(world: dict):
+    lines: list[str] = []
+    cell = inputs(world, list(CONFIG.aggregations))
+    sc.cell_tables(cell, CONFIG, n_replicates=N_REPLICATES, log=lines.append)
+    first_ci = next(i for i, line in enumerate(lines) if line.startswith("["))
+    head = lines[:first_ci]
+    assert head[0].startswith("point estimates") and head[-1].startswith("ETA: serial")
+    jobs = sc.plan_jobs(CONFIG, sc._scopes(cell), cell.aggregations)
+    for job in jobs:
+        if job.kind != sc.KIND_RECALL:
+            assert any(line.startswith(f"  {job.label} = ") for line in head)
+    done = lines[first_ci:]
+    assert len(done) == len(jobs)
+    kinds = [
+        next(j.kind for j in jobs if line.split("] ", 1)[1].startswith(j.label)) for line in done
+    ]
+    n_primary = sum(k in sc.PRIMARY_KINDS for k in kinds)
+    assert all(k in sc.PRIMARY_KINDS for k in kinds[:n_primary])  # serial: co-primary first
+
+
+def test_eta_only_writes_nothing(world: dict):
+    lines: list[str] = []
+    out = world["tmp"] / "eta"
+    assert run_score(world, list(CONFIG.aggregations), out, eta_only=True, log=lines.append) == []
+    assert not out.exists() and lines[-1].startswith("ETA: serial")
+
+
+def test_eta_is_one_evaluation_per_replicate_plus_the_estimate():
+    jobs = [sc.Job("pooled", sc.KIND_P_AP), sc.Job("pooled", sc.KIND_RECALL)]
+    seconds = {jobs[0]: 2.0, jobs[1]: 1.0}
+    # 9 replicates + 1 estimate = 10 evaluations per job: 20 s and 10 s
+    assert sc.eta_seconds(seconds, 9, 1) == (30.0, 30.0)
+    assert sc.eta_seconds(seconds, 9, 2) == (30.0, 20.0)  # the longest job bounds it
+    assert sc.eta_seconds(seconds, 9, 4) == (30.0, 20.0)

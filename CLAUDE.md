@@ -98,10 +98,10 @@ uv run python -m project1.baseline_report reports/baseline_392/results reports/b
 uv run pytest tests/test_inference.py   # CPU: aggregation rule, NaN/inf refusal, AU-PRO vs aggregation, job rules
 uv run modal run modal_jobs/infer_dev.py --run-id <run-id> --dry-run   # local checks, timeout and [H] estimate, no launch; Windows: PYTHONUTF8=1
 uv run modal run modal_jobs/infer_dev.py --run-id <run-id>   # one launch = one attempt under outputs/<run-id>/attempt-<n>/ on project1-runs; record in reports/infer_dev/results/
-# After task 22 (CPU: dev metrics with 95% bootstrap CIs of one run-id x aggregation; inputs = local mirror runs/ + HSS-IAD masks; ~2 h CPU per cell at 2000 replicates):
+# After task 22 (CPU: dev metrics with 95% bootstrap CIs of one run-id x aggregation(s); inputs = local mirror runs/ + HSS-IAD masks; all 3 cells ~2 h serial, >= ~45 min with 19 workers at 2000 replicates):
 uv run pytest tests/test_score_cell.py   # CPU, synthetic files
 uv run modal volume get project1-runs outputs/<run-id>/attempt-<n> runs/outputs/<run-id>   # local mirror of the #21 outputs (gitignored)
-uv run python -m project1.score_cell score --run-id <run-id> --attempt <n> --aggregation <name>   # writes reports/score_cell/<run-id>/<name>.{json,csv}, logs to mlruns/runs
+uv run python -m project1.score_cell score --run-id <run-id> --attempt <n> --aggregation <name> [--aggregation <name> ...] [--workers N] [--eta-only]   # writes reports/score_cell/<run-id>/<name>.{json,csv}, logs to mlruns/runs; pixel metrics once per run
 uv run python -m project1.score_cell report reports/score_cell reports/score_cell/report.md   # report + gate of plan section 14 (2026-11-26) read by #23
 ```
 
