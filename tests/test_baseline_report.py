@@ -21,6 +21,7 @@ from project1.contracts import ContractError, TrainMetadata
 from project1.contracts.paths import CHECKPOINT_DIR_PATTERN
 from project1.contracts.provenance import RUN_ID_PATTERN
 from project1.dinomaly2_adapter import DEVIATIONS
+from project1.dinomaly2_check import PinStatus
 from project1.tracking import RUN_ID_PATTERN as TRACKING_RUN_ID_PATTERN
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -409,7 +410,23 @@ def train_remote_result():
 def local_job(tmp_path, monkeypatch, round_prices):
     monkeypatch.setattr(job, "RESULTS_DIR", tmp_path / "results")
     monkeypatch.setattr(job, "REPO_ROOT", ROOT)
+    # CI does not check out the submodule: the pin check is isolated, a passing status by default
+    monkeypatch.setattr(job, "check_submodule", lambda root: PinStatus(recorded="a" * 40))
     return job
+
+
+def test_the_training_entrypoint_launches_nothing_if_the_submodule_check_reports_a_problem(
+    local_job, monkeypatch
+):
+    fake = FakeFunction(train_remote_result())
+    monkeypatch.setattr(job, "train", fake)
+    monkeypatch.setattr(job, "estimate_usd", lambda *a, **k: 1.2)
+    monkeypatch.setattr(
+        job, "check_submodule", lambda root: PinStatus(problems=["submodule not checked out"])
+    )
+    with pytest.raises(SystemExit):
+        job.train_baseline(9, dry_run=False)
+    assert fake.calls == [] and not job.RESULTS_DIR.exists()
 
 
 def test_the_training_entrypoint_launches_once_and_writes_the_record(local_job, monkeypatch):
