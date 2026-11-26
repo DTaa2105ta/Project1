@@ -360,7 +360,7 @@ def case_frames(
     # Near: zoom on the defect the peak is near. Not near: on the largest defect.
     centre, extent = defect_region(mask, case.peak_xy if case.near else None)
     truth_box = zoom_box(raw.size, centre, max(side, extent * 2))
-    zoom_title = "Zoom: true defect at the peak" if case.near else "Zoom: largest true defect"
+    zoom_title = "Zoom: true defect nearest the peak" if case.near else "Zoom: largest true defect"
     note = (
         "Green = ground truth. The strongest response is near the defect."
         if case.near
@@ -377,6 +377,20 @@ def case_frames(
             note,
         )
     return frames
+
+
+def hero_frames(
+    clips: Sequence[Sequence[tuple[Image.Image, int]]],
+) -> list[tuple[Image.Image, int]]:
+    """All clips in order, preceded by the last frame of the first clip.
+
+    The first frame of a GIF is what a still preview (README thumbnail, a paused player) shows, so
+    the hero opens on the finished view of its first case (heatmap and ground truth), not on the
+    plain input image.
+    """
+    if not clips or not clips[0]:
+        return []
+    return [clips[0][-1], *(f for frames in clips for f in frames)]
 
 
 def save_gif(path: Path, frames: Sequence[tuple[Image.Image, int]], width: int = GIF_WIDTH) -> None:
@@ -581,7 +595,7 @@ def build(args: argparse.Namespace) -> Path:
     files["hero"] = []
     if animations["hit"]:
         hero = out / "hero.gif"
-        save_gif(hero, [f for frames in animations["hit"] for f in frames], args.gif_width)
+        save_gif(hero, hero_frames(animations["hit"]), args.gif_width)
         files["hero"].append(hero)
         # A PDF CV cannot play a GIF: one still per hit, to choose from.
         for n, c in enumerate(chosen["hit"], start=1):
@@ -589,8 +603,13 @@ def build(args: argparse.Namespace) -> Path:
 
     page = render_html(
         [
-            ("Detected defects", "One example per class where available.", files["hit"]),
-            ("Missed or weak cases", "The lowest-scored defective images.", files["miss"]),
+            (
+                "Localization examples",
+                "Defective images whose strongest response is near the ground truth. "
+                "Not a detection result: no threshold is set.",
+                files["hit"],
+            ),
+            ("Low-scored defective images", "The lowest-scored defective images.", files["miss"]),
             ("Good parts", "The highest- and lowest-scored good images.", files["good"]),
         ],
         meta,
