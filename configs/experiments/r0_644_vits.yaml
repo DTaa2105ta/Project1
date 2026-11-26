@@ -1,0 +1,10 @@
+# Round-0 cell 644 px, ViT-S/14 reg, trained on L40S (run r0s644-20261126T135424Z-l40s-small).
+name: r0s
+resolution: 644
+backbone: dinov2reg_vit_small_14
+steps: 10000
+seed: 9
+gpu: L40S
+cap_usd: 6.0
+allow_no_estimate: true
+registration: "plan section 14: 2026-11-26 (P1_* overrides; registration R0-644: only difference from #23 is the L40S training GPU)"

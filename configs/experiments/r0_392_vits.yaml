@@ -1,0 +1,10 @@
+# Round-0 cell 392 px, ViT-S/14 reg: the #20 baseline (run baseline392-20261125T200809Z-l4-small).
+# name "baseline" = no P1_* variable is set; every value below must equal the job's default.
+name: baseline
+resolution: 392
+backbone: dinov2reg_vit_small_14
+steps: 10000
+seed: 9
+gpu: L4
+cap_usd: 3.0
+registration: "plan section 14: 2026-11-24 (budget, seed 9), 2026-11-25 (O4 backbone ViT-S/14 reg, 10000 steps, GPU L4)"
