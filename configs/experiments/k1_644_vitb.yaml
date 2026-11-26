@@ -1,0 +1,10 @@
+# Kaizen 1: ViT-B/14 reg instead of ViT-S at 644 px, trained on H100 (run k1b644-20261126T141828Z-h100-base).
+name: k1b
+resolution: 644
+backbone: dinov2reg_vit_base_14
+steps: 10000
+seed: 9
+gpu: H100
+cap_usd: 15.0
+allow_no_estimate: true
+registration: "plan section 14: 2026-11-26 (registration K1: hypothesis, target metrics I-AUROC and AU-PRO@0.05, paired vs R0-644, no correction); result row 2026-11-27"
