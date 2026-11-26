@@ -28,3 +28,6 @@ reports/duplicates/pairs/
 
 # Task 47: local mirror of the project1-runs Volume (maps, checkpoints)
 /runs/
+
+# Offline demo output: contains dataset images
+/demo_out/

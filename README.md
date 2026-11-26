@@ -179,3 +179,17 @@ timeout is floor($1 / price per second). Each run writes `reports/smoke_highres/
 edit it by hand; a test fails if it is stale) and holds the table, the checks per run, the GPU and cost
 comparison, a draft plan section 14 entry if 1022 px does not run on the L40S, and the differences
 from the Dinomaly2 README/paper.
+
+## Offline demo (HTML and GIFs)
+
+Needs the local dataset in `HSS-IAD/` and the pulled run (`uv run modal volume get project1-runs / runs`).
+No GPU. Dev images only; holdout ids are refused.
+
+```bash
+uv run python -m project1.demo --run-id <run-id> --attempt 1
+uv run python -m project1.demo --run-id <run-id> --hit <part-of-image-id> --miss <part> --good <part>
+```
+
+Output in `demo_out/` (ignored by git, contains dataset images): `index.html` (opens offline),
+`hero.gif`, `hit_*.gif`, `miss_*.gif`, `good_*.gif`, `cv_still_*.png`, `contact_sheet.png`.
+Add result tables with `--metrics-csv <file>`. The examples are selected, not a performance measure.
