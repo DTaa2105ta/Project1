@@ -179,3 +179,17 @@ timeout is floor($1 / price per second). Each run writes `reports/smoke_highres/
 edit it by hand; a test fails if it is stale) and holds the table, the checks per run, the GPU and cost
 comparison, a draft plan section 14 entry if 1022 px does not run on the L40S, and the differences
 from the Dinomaly2 README/paper.
+
+## Dev metrics with bootstrap CIs, one cell (task #22)
+
+CPU only. Reads the #21 outputs of one run-id from the local mirror `runs/` (made with
+`modal volume get project1-runs ...`) through the `project1.contracts` readers, the native dev masks
+from `HSS-IAD/`, and writes `reports/score_cell/<run-id>/<aggregation>.{json,csv}` (the metric table,
+`_docs/data-contracts.md` section 9). Each table is also logged to the local MLflow store
+`mlruns/runs` (run_kind `metrics`). `report` regenerates `reports/score_cell/report.md` with the
+gate of plan section 14 (2026-11-26) that #23 reads; do not edit it by hand.
+
+```bash
+uv run python -m project1.score_cell score --run-id <run-id> --attempt <n> --aggregation <name>   # one per config aggregation
+uv run python -m project1.score_cell report reports/score_cell reports/score_cell/report.md
+```
