@@ -1,8 +1,14 @@
-# Model card: Dinomaly2 baseline at 392 px on HSS-IAD Casting 1-3
+# Model card: Dinomaly2 on HSS-IAD Casting 1-3 (baseline 392 px, R0-644, K1)
 
 Labels: [P] published by the Dinomaly2 / HSS-IAD authors, [M] our measurement, [H] hypothesis or
 judgement, [A] assumption. Every metric below is [M], on the **dev** split, from **one training
-seed**. It is a baseline measurement, not a usable inspection model.
+seed** per run. They are measurements, not a usable inspection model.
+
+Three trained runs are described. Sections "Model" to "Results" describe the 392 px baseline
+(#20); the section "Runs at 644 px: R0-644 and K1" adds the round-0 644 px cell (R0-644) and
+the first kaizen round (K1). The 1022 px cells of round 0 were not trained (owner decision on
+cost and time, plan section 14, 2026-11-27); the selection rule of plan 7.6 is therefore not
+applied in round 0. All rows side by side: `reports/leaderboard.md`.
 
 ## Purpose and use
 
@@ -78,7 +84,7 @@ Training: 10000 steps, batch 16, L4 GPU, fp32, 1.19 GPU-hours [M]; loss 0.9767 a
 | `CUDA_LAUNCH_BLOCKING` | set to 1 | not set |
 | GPU / allocator | RTX 3090/4090/5090 | NVIDIA L4, `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` |
 | environment | Python 3.10, numpy 2.4.4 | Python 3.12.6, numpy 2.5.5 (torch 2.9.0+cu128 as upstream) |
-| evaluation in the loop | upstream metrics every 5000 steps | none; all metrics from one project module (`src/project1/metrics/`) |
+| evaluation in the loop | upstream metrics every 5000 steps | none; all metrics from one project module (`src/project1/core/metrics/`) |
 | image score | top 1% only | three aggregations, all reported |
 | upstream status | README: "Preview version ... some config is not exactly as in the paper." | upstream defaults are themselves unverified against the paper [A] |
 
@@ -122,17 +128,66 @@ replicates. The four co-primary metrics have equal rank; FNR is at an image-leve
 - Per-class numbers, P-AP and recall by defect size are in `reports/score_cell/report.md`
   (descriptive or secondary only).
 
+## Runs at 644 px: R0-644 and K1 [M]
+
+Registered in plan section 14 (2026-11-26) before any of their metrics existed. Same recipe as the
+baseline (10000 steps, batch 16, seed 9, same deviations as above) except the rows below. Inference
+of both on an NVIDIA L4 (attempt 1, 0 holdout opens), so latency is comparable with the baseline.
+
+| item | R0-644 (round 0, 644 px cell) | K1 (kaizen 1) |
+|---|---|---|
+| run-id | `r0s644-20261126T135424Z-l40s-small` | `k1b644-20261126T141828Z-h100-base` |
+| encoder | ViT-S/14 reg (`dinov2reg_vit_small_14`) | ViT-B/14 reg (`dinov2reg_vit_base_14`) |
+| input | 644 x 644 px | 644 x 644 px |
+| training GPU | L40S (the only difference from #23, registered) | requested H100; the container reported `NVIDIA H200` |
+| training, GPU-hours / loss step 1 -> 10000 | 1.17 / 1.0405 -> 0.0133 | 1.57 / 1.0378 -> 0.0165 |
+| train cost, in container / upper bound (USD) | 2.66 / 2.67 | 6.71 / 6.74 |
+| checkpoint (not published) | 149436059 bytes, sha256 `0d4fb80b83efb1e95dd06548f9fc76ddf30aaf6f6433614f4f4d28f9fbe02d9f` | 586618523 bytes, sha256 `601658f2d5c786d77ebb6490f1c50a2f2eeb00f9ceb218fcc9c6374514e01b22` |
+| project commit, training / inference | `9adf5e3cc9c268b795d89a79d6b78a7dd8b35e18` / `c14f567eb6d5cf6484ec7db8619c82afd55c2c3d` (clean) | same |
+| MLflow run, training / inference (private store) | `37332262078a4ecd88a11519595d7bfc` / `ed78340e2a7840af8f2cce5e78311563` | `1ebdd68e367b4d2287408a89c994b3a9` / `078206a3cbd74db6a23834e9ad2578ba` |
+| median latency per image (L4, batch 1) / peak VRAM allocated | 44.8 ms / 0.395 GiB | 128.6 ms / 1.040 GiB |
+
+Dev, pooled, `estimate [95% CI]` (sources: `reports/score_cell/<run-id>/<aggregation>.csv`):
+
+| run | aggregation | I-AUROC | AU-PRO@0.05 | AU-PRO@0.30 | FNR@FPR@0.05 |
+|---|---|---|---|---|---|
+| R0-644 | top_1pct | 0.6134 [0.4937, 0.7349] | 0.1843 [0.1172, 0.2642] | 0.5711 [0.4997, 0.6473] | 0.9630 [0.8148, 1.0000] |
+| R0-644 | top_0.1pct | 0.6319 [0.5162, 0.7525] | 0.1843 [0.1172, 0.2642] | 0.5711 [0.4997, 0.6473] | 1.0000 [0.7963, 1.0000] |
+| R0-644 | max | 0.6405 [0.5253, 0.7570] | 0.1843 [0.1172, 0.2642] | 0.5711 [0.4997, 0.6473] | 1.0000 [0.7963, 1.0000] |
+| K1 | top_1pct | 0.6396 [0.5253, 0.7611] | 0.2484 [0.1627, 0.3430] | 0.6186 [0.5445, 0.6941] | 1.0000 [0.8704, 1.0000] |
+| K1 | top_0.1pct | 0.6387 [0.5221, 0.7620] | 0.2484 [0.1627, 0.3430] | 0.6186 [0.5445, 0.6941] | 1.0000 [0.8519, 1.0000] |
+| K1 | max | 0.6612 [0.5393, 0.7850] | 0.2484 [0.1627, 0.3430] | 0.6186 [0.5445, 0.6941] | 1.0000 [0.7963, 1.0000] |
+
+### K1 conclusion (as registered)
+
+The K1 registration (plan section 14, 2026-11-26) defines success as: *the 95% confidence interval
+of the paired difference (K1 - R0-644, same dev images) excludes 0 on at least one of the two
+target metrics (I-AUROC and AU-PRO@0.05, pooled), and no co-primary metric has a difference
+interval lying entirely below 0.*
+
+By that definition **the K1 criterion is met on dev**: AU-PRO@0.05, K1 - R0-644 = 0.0641
+[0.0297, 0.1012], the interval excludes 0; no co-primary metric has a difference interval lying
+entirely below 0 (AU-PRO@0.30: 0.0474 [0.0232, 0.0772]; FNR@FPR@0.05 includes 0 for all three
+aggregations). **I-AUROC, the other target metric, has no interval excluding 0**: top_1pct 0.0262
+[-0.0352, 0.0935], top_0.1pct 0.0068 [-0.0696, 0.0845], max 0.0208 [-0.0650, 0.1030].
+**No multiple-comparison correction was applied** (two target metrics, as registered). The backbone
+was assessed on dev, so the dev result is optimistic; one training seed; the holdout stays closed
+until #37. K1 does not replace the round-0 table. Source:
+`reports/compare/k1b644-20261126T141828Z-h100-base__vs__r0s644-20261126T135424Z-l40s-small.json`
+(2000 paired replicates, seed 0).
+
 ## Limitations
 
-- One seed, one resolution (392 px), dev split only (95 images). The 644 / 1022 px runs and the
-  holdout evaluation have not been done.
+- One seed per run, dev split only (95 images). 392 and 644 px were trained; the 1022 px cells
+  were not run (owner decision 2026-11-27). The holdout evaluation has not been done.
 - Wide confidence intervals; per-class numbers rest on 18 to 52 images and are descriptive only.
-- Not usable for decisions: FNR at FPR 5% is 1.0, and the top three dev scores (first aggregation)
-  are good images.
+- Not usable for decisions: FNR at FPR 5% is between 0.96 and 1.00 for every run and aggregation,
+  and for the baseline the top three dev scores (first aggregation) are good images.
 - Almost all defects are tiny: 611 of the 623 dev regions are smaller than one 392 px patch
   (about 9.14 px on the 256 grid); 10 are 1-2 patches, 2 are 2-4 patches, none larger.
 - Latency and VRAM were measured on one GPU type (L4) with batch 1; they do not transfer to other
-  hardware.
+  hardware. Training GPUs differ between runs (L4, L40S, H100/H200), which does not change the
+  recipe but makes training time and cost not comparable across runs.
 - Upstream is a preview release; its defaults may differ from the paper.
 - The checkpoint is not published, so the numbers can be reproduced only by retraining
   (`reports/baseline_392/report.md`, section 10).
