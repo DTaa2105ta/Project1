@@ -103,6 +103,8 @@ uv run pytest tests/test_score_cell.py   # CPU, synthetic files
 uv run modal volume get project1-runs outputs/<run-id>/attempt-<n> runs/outputs/<run-id>   # local mirror of the #21 outputs (gitignored)
 uv run python -m project1.score_cell score --run-id <run-id> --attempt <n> --aggregation <name> [--aggregation <name> ...] [--workers N] [--eta-only]   # writes reports/score_cell/<run-id>/<name>.{json,csv}, logs to mlruns/runs; pixel metrics once per run
 uv run python -m project1.score_cell report reports/score_cell reports/score_cell/report.md   # report + gate of plan section 14 (2026-11-26) read by #23
+# After #36 demo (CPU, offline; dev images only; output demo_out/ is gitignored and never committed). Git Bash: set MSYS_NO_PATHCONV=1 for `modal volume get ... /`:
+uv run python -m project1.demo --run-id <run-id> --attempt 1   # GIFs, CV stills, contact sheet, index.html
 ```
 
 Run tests from the repo root with `uv run pytest`. The pytest temp dir is `.pytest_tmp` (set in pyproject, inside the repo, wiped on every run). Do not run tests or the agent from an elevated (admin) shell.

@@ -199,3 +199,17 @@ uv run python -m project1.score_cell score --run-id <run-id> --attempt <n> --agg
 uv run python -m project1.score_cell score --run-id <run-id> --attempt <n> --aggregation top_1pct --aggregation top_0.1pct --aggregation max
 uv run python -m project1.score_cell report reports/score_cell reports/score_cell/report.md
 ```
+
+## Offline demo (HTML and GIFs)
+
+Needs the local dataset in `HSS-IAD/` and the pulled run (`uv run modal volume get project1-runs / runs`).
+No GPU. Dev images only; holdout ids are refused.
+
+```bash
+uv run python -m project1.demo --run-id <run-id> --attempt 1
+uv run python -m project1.demo --run-id <run-id> --hit <part-of-image-id> --miss <part> --good <part>
+```
+
+Output in `demo_out/` (ignored by git, contains dataset images): `index.html` (opens offline),
+`hero.gif`, `hit_*.gif`, `miss_*.gif`, `good_*.gif`, `cv_still_*.png`, `contact_sheet.png`.
+Add result tables with `--metrics-csv <file>`. The examples are selected, not a performance measure.
