@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from project1.validation import (
+from project1.core.validation import (
     as_label_array,
     as_score_array,
     check_maps_and_masks,

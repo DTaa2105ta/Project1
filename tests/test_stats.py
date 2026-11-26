@@ -11,8 +11,8 @@ from dataclasses import FrozenInstanceError
 import numpy as np
 import pytest
 
-from project1.metrics import au_pro, i_auroc
-from project1.stats import (
+from project1.core.metrics import au_pro, i_auroc
+from project1.core.stats import (
     CONFIDENCE_LEVEL,
     DEFAULT_N_REPLICATES,
     MAX_UNDEFINED_FRACTION,

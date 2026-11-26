@@ -5,7 +5,9 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from project1.compare import (
+from project1.core.metrics import au_pro, i_auroc
+from project1.core.stats import paired_bootstrap_diff
+from project1.pipeline.compare import (
     KIND_AU_PRO,
     KIND_FNR,
     KIND_I_AUROC,
@@ -15,8 +17,6 @@ from project1.compare import (
     paired_diffs,
     verdict,
 )
-from project1.metrics import au_pro, i_auroc
-from project1.stats import paired_bootstrap_diff
 
 
 def _data(seed: int = 3):

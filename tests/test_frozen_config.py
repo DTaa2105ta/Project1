@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from project1.config import config_hash, load_config
+from project1.core.config import config_hash, load_config
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "configs" / "round0.yaml"

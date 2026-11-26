@@ -15,8 +15,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from project1.config import KNOWN_METRICS, SelectionConfig, load_config
-from project1.selection import (
+from project1.core.config import KNOWN_METRICS, SelectionConfig, load_config
+from project1.core.selection import (
     DECIDED_BY_AGGREGATION_ORDER,
     DECIDED_BY_COST,
     DECIDED_BY_MEAN_RANK,

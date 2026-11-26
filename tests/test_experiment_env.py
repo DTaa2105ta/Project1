@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from project1.experiment_env import (
+from project1.ops.experiment_env import (
     MODAL_MAX_TIMEOUT_S,
     OverrideError,
     Overrides,

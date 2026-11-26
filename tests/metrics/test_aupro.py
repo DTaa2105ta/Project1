@@ -11,8 +11,8 @@ import numpy as np
 import pytest
 from scipy import ndimage
 
-from project1.config import load_config
-from project1.metrics.aupro import au_pro
+from project1.core.config import load_config
+from project1.core.metrics.aupro import au_pro
 
 LIMITS = (0.05, 0.30)  # the limits asked of au_pro; parameters of the function, not config values
 ROUND0_CONFIG = Path(__file__).resolve().parents[2] / "configs" / "round0.yaml"

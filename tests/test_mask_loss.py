@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-import project1.mask_loss as ml
-from project1.mask_loss import (
+import project1.analysis.mask_loss as ml
+from project1.analysis.mask_loss import (
     DECISIVE_GRID,
     NATIVE_GRID,
     ImageLoss,
@@ -18,7 +18,7 @@ from project1.mask_loss import (
     render_report,
     summarize,
 )
-from project1.split import CLASSES, document_hash
+from project1.core.split import CLASSES, document_hash
 
 NATIVE = 56  # synthetic masks: 56 -> 14 is a factor 4, 56 -> 28 a factor 2
 

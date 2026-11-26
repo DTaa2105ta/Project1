@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from project1.metrics.operating_point import OperatingPoint, threshold_at_fpr
+from project1.core.metrics.operating_point import OperatingPoint, threshold_at_fpr
 
 
 def test_exact_target_is_hit():

@@ -5,7 +5,7 @@ import json
 import numpy as np
 from PIL import Image
 
-from project1 import casting_stats as cs
+from project1.analysis import casting_stats as cs
 
 
 def _save(path, arr, mode="L"):

@@ -11,10 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from project1 import smoke_1022_retry as retry
-from project1 import smoke_highres as hr
-from project1 import smoke_test as st
-from project1.data import PATCH
+from project1.analysis import smoke_1022_retry as retry
+from project1.analysis import smoke_highres as hr
+from project1.analysis import smoke_test as st
+from project1.core.data import PATCH
+from project1.ops import cost
 
 RESOLUTIONS = [140, 280, 420]
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,8 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 @pytest.fixture(autouse=True)
 def round_prices(monkeypatch):
     monkeypatch.setitem(st.GPU_USD_PER_SECOND, "L40S", 0.002)
-    monkeypatch.setattr(st, "CPU_USD_PER_CORE_SECOND", 0.0)
-    monkeypatch.setattr(st, "MEM_USD_PER_GIB_SECOND", 0.0)
+    monkeypatch.setattr(cost, "CPU_USD_PER_CORE_SECOND", 0.0)
+    monkeypatch.setattr(cost, "MEM_USD_PER_GIB_SECOND", 0.0)
 
 
 def rec(median=1.5, stamp="20261126T010000Z", **over):

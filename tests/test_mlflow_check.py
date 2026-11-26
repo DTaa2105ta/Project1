@@ -12,14 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from project1 import mlflow_check as mc
-from project1 import smoke_test as st
-from project1 import split, tracking
-from project1.config import load_config
+from project1.analysis import mlflow_check as mc
+from project1.analysis import smoke_test as st
+from project1.core import split
+from project1.core.config import load_config
+from project1.ops import tracking
 
 ROOT = Path(__file__).resolve().parents[1]
 SHA = "0123456789abcdef0123456789abcdef01234567"  # test-only fixture
-JOB_FILE = ROOT / "modal_jobs" / "mlflow_check.py"
+JOB_FILE = ROOT / "modal_jobs" / "legacy" / "mlflow_check.py"
 
 
 def cost_record(run_id, cost):

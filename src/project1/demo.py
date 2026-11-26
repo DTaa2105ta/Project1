@@ -31,17 +31,17 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
-from project1.config import config_hash, load_config
-from project1.contracts import (
+from project1.core.config import config_hash, load_config
+from project1.core.contracts import (
     MAPS_INDEX_FILE,
     InferenceMetadata,
     read_inference_metadata,
     read_maps,
     read_scores,
 )
-from project1.contracts.paths import INFERENCE_METADATA_FILE, LOCAL_ROOT, output_dir
-from project1.contracts.scores import SCORES_FILE
-from project1.data import MASK_EXT, MASK_SUFFIX, load_split, read_mask
+from project1.core.contracts.paths import INFERENCE_METADATA_FILE, LOCAL_ROOT, output_dir
+from project1.core.contracts.scores import SCORES_FILE
+from project1.core.data import MASK_EXT, MASK_SUFFIX, load_split, read_mask
 
 VMIN_PERCENTILE = 90.0
 VMAX_PERCENTILE = 99.9

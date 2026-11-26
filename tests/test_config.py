@@ -10,7 +10,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from project1.config import Config, config_hash, load_config
+from project1.core.config import Config, config_hash, load_config
 
 EXAMPLE = Path(__file__).parent / "fixtures" / "config_example.yaml"
 # Pinned: sha256 of the canonical JSON of the example. Changing the schema defaults or the

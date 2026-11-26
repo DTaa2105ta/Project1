@@ -1,4 +1,4 @@
-from project1.volume_counts import (
+from project1.analysis.volume_counts import (
     GPU_USD_PER_SECOND,
     JOB_CAP_USD,
     JOB_TIMEOUT_S,

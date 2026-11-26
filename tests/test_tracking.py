@@ -23,10 +23,11 @@ import pytest
 from mlflow import MlflowClient
 from mlflow.exceptions import MlflowException
 
-from project1 import split, tracking
-from project1.config import Config, config_hash, load_config
-from project1.smoke_test import GPU_USD_PER_SECOND, cost_usd, price_per_second
-from project1.volume_counts import estimate_cost
+from project1.analysis.smoke_test import GPU_USD_PER_SECOND, cost_usd, price_per_second
+from project1.analysis.volume_counts import estimate_cost
+from project1.core import split
+from project1.core.config import Config, config_hash, load_config
+from project1.ops import tracking
 
 ROOT = Path(__file__).resolve().parents[1]
 CONCURRENT_WRITERS = 4  # test fixture, [A] PM
@@ -156,8 +157,8 @@ def test_concurrent_threads_lose_no_run(store, split_file):
 
 PROCESS_WRITER = """
 import json, sys
-from project1 import tracking
-from project1.config import load_config
+from project1.ops import tracking
+from project1.core.config import load_config
 a = json.loads(sys.argv[1])
 with tracking.track_run(
     tracking_path=a["store"], run_id=a["run_id"], run_kind="train",

@@ -2,7 +2,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from project1.count_discrepancies import class_gap, count_rows
+from project1.analysis.count_discrepancies import class_gap, count_rows
 
 
 def _mk(p: Path, v: int = 10) -> None:
@@ -26,7 +26,7 @@ def test_gap_and_counts(tmp_path: Path) -> None:
 def test_main_when_no_gap(tmp_path: Path, monkeypatch) -> None:
     import sys
 
-    from project1.count_discrepancies import main
+    from project1.analysis.count_discrepancies import main
 
     data = tmp_path / "d"
     for c in ("class1", "class2", "class3"):

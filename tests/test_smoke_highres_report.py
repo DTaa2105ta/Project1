@@ -11,13 +11,14 @@ from pathlib import Path
 
 import pytest
 
-from project1 import smoke_highres as hr
-from project1 import smoke_highres_report as shr
-from project1 import smoke_report as sr
-from project1 import smoke_test as st
-from project1.config import load_config
-from project1.data import PATCH
-from project1.dinomaly2_adapter import DEVIATIONS
+from project1.analysis import smoke_highres as hr
+from project1.analysis import smoke_highres_report as shr
+from project1.analysis import smoke_report as sr
+from project1.analysis import smoke_test as st
+from project1.core.config import load_config
+from project1.core.data import PATCH
+from project1.model.dinomaly2_adapter import DEVIATIONS
+from project1.ops import cost
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "reports" / "smoke_highres" / "results"
@@ -32,8 +33,8 @@ def round_prices(monkeypatch):
     monkeypatch.setitem(st.GPU_USD_PER_SECOND, "L4", 0.001)
     monkeypatch.setitem(st.GPU_USD_PER_SECOND, "L40S", 0.002)
     monkeypatch.setitem(st.GPU_USD_PER_SECOND, "T4", 0.0005)
-    monkeypatch.setattr(st, "CPU_USD_PER_CORE_SECOND", 0.0)
-    monkeypatch.setattr(st, "MEM_USD_PER_GIB_SECOND", 0.0)
+    monkeypatch.setattr(cost, "CPU_USD_PER_CORE_SECOND", 0.0)
+    monkeypatch.setattr(cost, "MEM_USD_PER_GIB_SECOND", 0.0)
 
 
 def rec(

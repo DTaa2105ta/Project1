@@ -13,9 +13,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from project1 import score_cell as sc
-from project1.config import load_config
-from project1.contracts import (
+from project1.core.config import load_config
+from project1.core.contracts import (
     MAP_GRID,
     SCORES_FILE,
     ContractError,
@@ -34,13 +33,14 @@ from project1.contracts import (
     write_scores,
     write_train_metadata,
 )
-from project1.contracts import scores as scores_module
-from project1.contracts.paths import RUN_METADATA_FILE
-from project1.data import PATCH
-from project1.metrics import au_pro, fnr_at_fpr, i_auroc, p_ap, recall_by_size_at_targets
-from project1.metrics.secondary import SIZE_BIN_EDGES
-from project1.split import CLASSES, FORMAT_VERSION, document_hash
-from project1.tracking import create_experiment, metric_key, open_store
+from project1.core.contracts import scores as scores_module
+from project1.core.contracts.paths import RUN_METADATA_FILE
+from project1.core.data import PATCH
+from project1.core.metrics import au_pro, fnr_at_fpr, i_auroc, p_ap, recall_by_size_at_targets
+from project1.core.metrics.secondary import SIZE_BIN_EDGES
+from project1.core.split import CLASSES, FORMAT_VERSION, document_hash
+from project1.ops.tracking import create_experiment, metric_key, open_store
+from project1.pipeline import score_cell as sc
 
 REPO = Path(__file__).resolve().parents[1]
 CONFIG_PATH = REPO / "configs" / "round0.yaml"

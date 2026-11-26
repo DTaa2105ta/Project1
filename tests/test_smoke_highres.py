@@ -10,9 +10,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from project1 import smoke_highres as hr
-from project1 import smoke_test as st
-from project1.data import PATCH
+from project1.analysis import smoke_highres as hr
+from project1.analysis import smoke_test as st
+from project1.core.data import PATCH
+from project1.ops import cost
 
 RESOLUTIONS = [140, 280, 420]  # 100, 400, 900 patch tokens at patch size 14
 J1, J2, J3, J4 = (280, "L4"), (420, "L4"), (280, "L40S"), (420, "L40S")
@@ -22,8 +23,8 @@ J1, J2, J3, J4 = (280, "L4"), (420, "L4"), (280, "L40S"), (420, "L40S")
 def round_prices(monkeypatch):
     monkeypatch.setitem(st.GPU_USD_PER_SECOND, "L4", 0.001)
     monkeypatch.setitem(st.GPU_USD_PER_SECOND, "L40S", 0.002)
-    monkeypatch.setattr(st, "CPU_USD_PER_CORE_SECOND", 0.0)
-    monkeypatch.setattr(st, "MEM_USD_PER_GIB_SECOND", 0.0)
+    monkeypatch.setattr(cost, "CPU_USD_PER_CORE_SECOND", 0.0)
+    monkeypatch.setattr(cost, "MEM_USD_PER_GIB_SECOND", 0.0)
 
 
 def record(kind="ok", job=J1, stamp="A", cost=0.5):
@@ -117,7 +118,7 @@ def test_parameters_are_the_pinned_values():
 
 
 def test_backbone_is_a_known_backbone():
-    from project1.dinomaly2_adapter import BACKBONE_SPECS
+    from project1.model.dinomaly2_adapter import BACKBONE_SPECS
 
     assert hr.BACKBONE in BACKBONE_SPECS
 

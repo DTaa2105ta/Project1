@@ -13,10 +13,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from project1 import dinomaly2_adapter as adapter
-from project1 import smoke_test as st
-from project1.config import load_config
-from project1.contracts import (
+from project1.analysis import smoke_test as st
+from project1.core.config import load_config
+from project1.core.contracts import (
     MAP_GRID,
     MAPS_FILE,
     MAPS_INDEX_FILE,
@@ -28,8 +27,12 @@ from project1.contracts import (
     read_maps,
     read_scores,
 )
-from project1.contracts.paths import INFERENCE_METADATA_FILE
-from project1.inference import (
+from project1.core.contracts.paths import INFERENCE_METADATA_FILE
+from project1.core.metrics.aupro import au_pro
+from project1.core.split import CLASSES, FORMAT_VERSION
+from project1.model import dinomaly2_adapter as adapter
+from project1.ops import cost
+from project1.pipeline.inference import (
     RUN_TOLERANCE,
     InferenceError,
     aggregate,
@@ -42,8 +45,6 @@ from project1.inference import (
     top_k_count,
     write_attempt,
 )
-from project1.metrics.aupro import au_pro
-from project1.split import CLASSES, FORMAT_VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = load_config(ROOT / "configs" / "round0.yaml")
@@ -295,7 +296,7 @@ def test_compare_attempts_needs_the_same_ids(tmp_path):
 
 def _load_job():
     spec = importlib.util.spec_from_file_location(
-        "infer_dev_under_test", ROOT / "modal_jobs" / "infer_dev.py"
+        "infer_dev_under_test", ROOT / "modal_jobs" / "infer.py"
     )
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -309,8 +310,8 @@ job = _load_job()
 @pytest.fixture
 def round_prices(monkeypatch):
     monkeypatch.setitem(st.GPU_USD_PER_SECOND, "L4", 0.001)
-    monkeypatch.setattr(st, "CPU_USD_PER_CORE_SECOND", 0.0)
-    monkeypatch.setattr(st, "MEM_USD_PER_GIB_SECOND", 0.0)
+    monkeypatch.setattr(cost, "CPU_USD_PER_CORE_SECOND", 0.0)
+    monkeypatch.setattr(cost, "MEM_USD_PER_GIB_SECOND", 0.0)
 
 
 def test_map_path_uses_the_post_processing_constants_of_the_table():
