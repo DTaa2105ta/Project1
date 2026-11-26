@@ -1,7 +1,101 @@
 # project1: HSS-IAD x Dinomaly2
 
-Detection of very small surface defects on cast parts (HSS-IAD, Casting 1-3) with Dinomaly2 as baseline.
-See `_docs/plan.md` for the plan and `_docs/tasks.md` for the backlog.
+**Purpose.** Measure how well an unsupervised anomaly detector, Dinomaly2, finds and localizes very
+small surface defects on cast parts (HSS-IAD, subsets Casting 1-3). It is trained on good images
+only. The measurement follows a frozen protocol with 95% bootstrap confidence intervals. This is a
+personal, non-commercial project, with no DENSO data or process assumptions. Plan: `_docs/plan.md`;
+backlog: `_docs/tasks.md`; model card: [docs/model-card.md](docs/model-card.md).
+
+GIF: pending
+
+## Quickstart (no GPU, no dataset)
+
+```bash
+git clone <this repository> project1 && cd project1
+uv sync                      # Python 3.12 environment from uv.lock (CPU only)
+uv run pytest                # all tests run on synthetic data
+uv run python -m project1.score_cell report reports/score_cell reports/score_cell/report.md
+git diff --exit-code reports/score_cell/report.md   # the regenerated report is byte-identical
+```
+
+The last two commands rebuild the results report from the committed metric tables
+(`reports/score_cell/<run-id>/<aggregation>.{json,csv}`) and print the gate line.
+
+## With the dataset and the checkpoint
+
+The checkpoint is not published. This path needs the HSS-IAD images in `HSS-IAD/` (see
+Attribution) and access to the project's Modal Volume `project1-runs`. No GPU is used here.
+
+```bash
+git submodule update --init --recursive
+# Local mirror of the dev inference outputs (Git Bash: MSYS_NO_PATHCONV=1 is needed for modal volume get)
+MSYS_NO_PATHCONV=1 uv run modal volume get project1-runs outputs/<run-id>/attempt-1 runs/outputs/<run-id>
+# Dev metrics with CIs. 19 workers ran out of memory on Windows; this completed:
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run python -m project1.score_cell score --run-id <run-id> \
+    --attempt 1 --aggregation top_1pct --aggregation top_0.1pct --aggregation max --workers 6
+uv run python -m project1.score_cell report reports/score_cell reports/score_cell/report.md
+```
+
+Training and inference themselves run on Modal (see the task sections below and
+`reports/baseline_392/report.md`, section 10).
+
+### Demo (offline HTML and GIFs, dev images only)
+
+```bash
+D=reports/score_cell/baseline392-20261125T200809Z-l4-small
+PYTHONUTF8=1 uv run python -m project1.demo --run-id baseline392-20261125T200809Z-l4-small \
+    --metrics-csv $D/top_1pct.csv --metrics-csv $D/top_0.1pct.csv --metrics-csv $D/max.csv \
+    --hit 14_28_33_913-1_1_1 --hit 15_33_59_940-3_1_1 --hit 14_32_14_792-1_1_3 \
+    --miss 14_35_30_213-1_2_1 --good 10_02_14_060-3_2_1
+```
+
+The output goes to `demo_out/`, which is ignored by git because it contains dataset images. The
+examples are hand-picked to show localization; they are not detections and not a measure of
+performance.
+
+## Results [M]
+
+Run `baseline392-20261125T200809Z-l4-small`: 392 px, DINOv2 ViT-S/14 with registers, one
+multi-class model, **one training seed**. The **dev split** has 95 images (41 good, 54 defective),
+pooled over the three classes. Cells are `estimate [95% CI]` (2000 bootstrap replicates). FNR is
+at an image-level FPR target of 5%; the achieved FPR is 0.0488 for every aggregation.
+
+| metric (pooled, dev) | top_1pct (first in config) | top_0.1pct | max |
+|---|---|---|---|
+| I-AUROC | 0.6631 [0.5515, 0.7846] | 0.6626 [0.5488, 0.7782] | 0.6685 [0.5560, 0.7809] |
+| AU-PRO@0.05 | 0.1347 [0.0806, 0.2081] | 0.1347 [0.0806, 0.2081] | 0.1347 [0.0806, 0.2081] |
+| AU-PRO@0.30 | 0.5175 [0.4416, 0.5981] | 0.5175 [0.4416, 0.5981] | 0.5175 [0.4416, 0.5981] |
+| FNR@FPR@0.05 | 1.0000 [0.7222, 1.0000] | 1.0000 [0.6477, 1.0000] | 1.0000 [0.6296, 1.0000] |
+
+The gate of plan section 14 (2026-11-26) is PASS. That is only a minimum check (better than
+chance); it does not mean the model is usable. At FPR 5%, no defective dev image is flagged under
+any aggregation. Details, per-class tables and secondary metrics: `reports/score_cell/report.md`.
+Inference on an L4 GPU took a median of 19.5 ms per image (batch 1, warm) with 0.193 GiB peak VRAM
+(definitions in the model card).
+
+### Short error analysis
+
+- [M] `scores.json`, first aggregation (`top_1pct`): **3 of the 41 good dev images score above the
+  highest-scored defective image.** All 3 are Casting_class3. This is why FNR at FPR 5% is 1.0:
+  the threshold that lets at most 2 good images through sits above every defective score.
+- [M] For 2 of those 3 images, the highest map cell lies within 10 cells of the 256 x 256 map
+  border.
+- [M] Dev ground-truth regions by size (256-grid masks, units of one 392 px patch, about 9.14 px):
+  611 smaller than 1 patch, 10 of 1-2 patches, 2 of 2-4 patches, 0 larger (623 in total).
+- [H] Possible causes, not tested: responses at image borders and on part edges or bores that look
+  unusual but are normal; defects much smaller than one patch, so the anomaly signal is diluted
+  before the image score is taken; few class 3 training images (341) for a part with varied
+  structure.
+
+## Attribution and license
+
+- Dataset: HSS-IAD (Wang et al., ICME 2025, arXiv:2504.12689,
+  <https://github.com/Qiqigeww/HSS-IAD-Dataset>), used non-commercially with attribution. No
+  dataset image is in this repository.
+- Method: Dinomaly2 (Guo et al., arXiv:2510.17611, <https://github.com/guojiajeremy/Dinomaly2>);
+  encoder: DINOv2 with registers (Meta, Apache-2.0).
+- This repository's code: Apache License 2.0 ([LICENSE](LICENSE)); third-party notices:
+  [NOTICE](NOTICE).
 
 ## Setup
 

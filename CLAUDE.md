@@ -105,6 +105,8 @@ uv run python -m project1.score_cell score --run-id <run-id> --attempt <n> --agg
 uv run python -m project1.score_cell report reports/score_cell reports/score_cell/report.md   # report + gate of plan section 14 (2026-11-26) read by #23
 # After #36 demo (CPU, offline; dev images only; output demo_out/ is gitignored and never committed). Git Bash: set MSYS_NO_PATHCONV=1 for `modal volume get ... /`:
 uv run python -m project1.demo --run-id <run-id> --attempt 1   # GIFs, CV stills, contact sheet, index.html
+# The release demo (PYTHONUTF8=1 on Windows; D=reports/score_cell/baseline392-20261125T200809Z-l4-small):
+uv run python -m project1.demo --run-id baseline392-20261125T200809Z-l4-small --metrics-csv $D/top_1pct.csv --metrics-csv $D/top_0.1pct.csv --metrics-csv $D/max.csv --hit 14_28_33_913-1_1_1 --hit 15_33_59_940-3_1_1 --hit 14_32_14_792-1_1_3 --miss 14_35_30_213-1_2_1 --good 10_02_14_060-3_2_1
 ```
 
 Run tests from the repo root with `uv run pytest`. The pytest temp dir is `.pytest_tmp` (set in pyproject, inside the repo, wiped on every run). Do not run tests or the agent from an elevated (admin) shell.

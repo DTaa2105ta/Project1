@@ -1,0 +1,36 @@
+project1: HSS-IAD x Dinomaly2
+Copyright 2026 Dtaa
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE). It is a personal,
+non-commercial research project; it uses no DENSO data and makes no assumption about any DENSO
+process.
+
+It builds on the third-party works below. They are NOT redistributed in this repository unless
+stated, and each keeps its own terms. Each entry was checked at its source on 2026-11-26.
+
+1. Dinomaly2
+   Source:  https://github.com/guojiajeremy/Dinomaly2
+            (git submodule third_party/Dinomaly2, pinned to commit
+            d03187ac76e167e81d4711dc0c4ae3bb0c8f5c17; code not modified)
+   License: no license file found in the repository. Its README states: "This project is
+            currently released under **Apache-2.0 License**. If your method is based on
+            Dinomaly series, please acknowledge it in your work ..."
+   Paper:   Guo et al., "Dinomaly2: A Unified Framework for Unsupervised Image Anomaly
+            Detection", arXiv:2510.17611.
+
+2. DINOv2 with registers (pretrained encoder weights dinov2_vits14_reg4_pretrain.pth)
+   Source:  https://github.com/facebookresearch/dinov2 ; weights downloaded at run time from
+            https://dl.fbaipublicfiles.com/dinov2/ by the Dinomaly2 code (not in this repository)
+   License: Apache License 2.0 (LICENSE file in the repository; its README: "DINOv2 code and
+            model weights are released under the Apache License 2.0").
+   Papers:  Oquab et al., "DINOv2: Learning Robust Visual Features without Supervision",
+            arXiv:2304.07193; Darcet et al., "Vision Transformers Need Registers",
+            arXiv:2309.16588.
+
+3. HSS-IAD dataset (subsets Casting_class1, Casting_class2, Casting_class3)
+   Source:  https://github.com/Qiqigeww/HSS-IAD-Dataset (images via the link in its README)
+   License: no license file found; the README states no license or terms of use. Used here for
+            non-commercial research only, with attribution. No image of the dataset is included
+            in this repository.
+   Paper:   Wang, Gao, Hu, Yu, Tong, Li and Zhang, "HSS-IAD: A Heterogeneous Same-Sort
+            Industrial Anomaly Detection Dataset", IEEE ICME 2025; arXiv:2504.12689.
