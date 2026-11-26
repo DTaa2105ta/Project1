@@ -180,6 +180,26 @@ edit it by hand; a test fails if it is stale) and holds the table, the checks pe
 comparison, a draft plan section 14 entry if 1022 px does not run on the L40S, and the differences
 from the Dinomaly2 README/paper.
 
+## Dev metrics with bootstrap CIs, one cell (task #22)
+
+CPU only. Reads the #21 outputs of one run-id from the local mirror `runs/` (made with
+`modal volume get project1-runs ...`) through the `project1.contracts` readers, the native dev masks
+from `HSS-IAD/`, and writes `reports/score_cell/<run-id>/<aggregation>.{json,csv}` (the metric table,
+`_docs/data-contracts.md` section 9). Each table is also logged to the local MLflow store
+`mlruns/runs` (run_kind `metrics`). `report` regenerates `reports/score_cell/report.md` with the
+gate of plan section 14 (2026-11-26) that #23 reads; do not edit it by hand.
+
+Repeat `--aggregation` to score several cells in one run: the pixel metrics (AU-PRO, P-AP, recall by
+size) are bootstrapped once and shared, and the bootstrap jobs run in `--workers` processes (default:
+CPU count - 1; the values do not depend on it). Point estimates, the seconds per evaluation and an
+ETA are printed before the first bootstrap; `--eta-only` stops there and writes nothing.
+
+```bash
+uv run python -m project1.score_cell score --run-id <run-id> --attempt <n> --aggregation top_1pct --aggregation top_0.1pct --aggregation max --eta-only
+uv run python -m project1.score_cell score --run-id <run-id> --attempt <n> --aggregation top_1pct --aggregation top_0.1pct --aggregation max
+uv run python -m project1.score_cell report reports/score_cell reports/score_cell/report.md
+```
+
 ## Offline demo (HTML and GIFs)
 
 Needs the local dataset in `HSS-IAD/` and the pulled run (`uv run modal volume get project1-runs / runs`).

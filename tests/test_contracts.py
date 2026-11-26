@@ -26,6 +26,8 @@ from project1.contracts import (
     THRESHOLDS_FILE,
     ContractError,
     InferenceMetadata,
+    MetricRow,
+    MetricTable,
     Provenance,
     ProvenanceBase,
     ScoreRow,
@@ -36,18 +38,23 @@ from project1.contracts import (
     checkpoint_relpath,
     dev_count,
     expected_map_bytes,
+    metric_table,
+    metric_table_paths,
     next_attempt,
     output_dir,
     paths,
     provenance,
     read_inference_metadata,
     read_maps,
+    read_metric_table,
+    read_metric_table_csv,
     read_scores,
     read_thresholds_header,
     read_train_metadata,
     scores,
     write_inference_metadata,
     write_maps,
+    write_metric_table,
     write_scores,
     write_thresholds_header,
     write_train_metadata,
@@ -649,6 +656,7 @@ def test_document_examples_are_valid_against_the_readers(tmp_path: Path):
         "inference_metadata.json",
         "thresholds.json",
         "thresholds.json#2",
+        "agg_a.json",
     }
     kw = {"config_hash": CONFIG_HASH, "split_hash": SPLIT_HASH}
     for name, body in examples.items():
@@ -673,7 +681,107 @@ def test_document_examples_are_valid_against_the_readers(tmp_path: Path):
     index = json.loads(examples["maps_index.json"])
     assert index["dtype"] == str(np.dtype(MAP_DTYPE)) and index["shape"][1:] == [MAP_GRID] * 2
     assert_dev_only(index["image_ids"], split)
+    table = read_metric_table(tmp_path / "agg_a.json", **kw)
+    assert table.aggregation == "agg_a" and table.row("FNR@FPR@0.05").achieved_fpr is not None
 
 
 def provenance_fields_of(model) -> list[str]:
     return list(model.model_fields)
+
+
+# ---- metric table (task #22) ----
+def make_metric_table(aggregation: str = AGGS[0]) -> MetricTable:
+    """Test-only table: a full row, a row with empty fields, a per-class row."""
+    rows = [
+        MetricRow(
+            metric="FNR@FPR@0.05",
+            scope=metric_table.POOLED_SCOPE,
+            estimate=0.1 + 0.2,  # not exactly representable: checks repr round-trip
+            ci_lower=0.25,
+            ci_upper=1.0,
+            achieved_fpr=1 / 3,
+            n_good=3,
+            n_defective=4,
+            note="image-level FPR target 0.05",
+        ),
+        MetricRow(
+            metric="recall@pixel-FPR0.05/size4-inf",
+            scope=CLASSES[0],
+            n_good=1,
+            n_defective=2,
+            n_regions=0,
+            note="no region in this group; a, b",
+        ),
+        MetricRow(
+            metric="P-AP",
+            scope=CLASSES[2],
+            estimate=0.5,
+            ci_lower=0.4,
+            ci_upper=0.6,
+            n_good=2,
+            n_defective=2,
+        ),
+    ]
+    return MetricTable(
+        run_id=RUN_ID,
+        resolution=392,
+        aggregation=aggregation,
+        config_hash=CONFIG_HASH,
+        split_hash=SPLIT_HASH,
+        rows=rows,
+    )
+
+
+def test_metric_table_round_trips_through_json_and_csv(tmp_path: Path):
+    table = make_metric_table()
+    json_path, csv_path = write_metric_table(tmp_path, table)
+    assert (json_path, csv_path) == metric_table_paths(tmp_path, RUN_ID, AGGS[0])
+    assert json_path == tmp_path / RUN_ID / f"{AGGS[0]}.json"
+    kw = {"config_hash": CONFIG_HASH, "split_hash": SPLIT_HASH}
+    assert read_metric_table(json_path, **kw) == table
+    assert read_metric_table_csv(csv_path, **kw) == table
+    header = csv_path.read_text(encoding="utf-8").splitlines()[0].split(",")
+    assert tuple(header) == metric_table.ROW_COLUMNS + PROVENANCE_FIELDS
+    data = json.loads(json_path.read_text(encoding="utf-8"))
+    assert {k for k in PROVENANCE_FIELDS} <= set(data) and data["aggregation"] == AGGS[0]
+    assert "estimate" not in data["rows"][1]  # an empty field is absent
+
+
+def test_metric_table_is_byte_identical_and_never_overwritten(tmp_path: Path):
+    first = write_metric_table(tmp_path / "a", make_metric_table())
+    second = write_metric_table(tmp_path / "b", make_metric_table())
+    for p, q in zip(first, second, strict=True):
+        assert p.read_bytes() == q.read_bytes() and bytes([13]) not in p.read_bytes()  # no CR
+    with pytest.raises(ContractError, match="already exists"):
+        write_metric_table(tmp_path / "a", make_metric_table())
+
+
+def test_metric_table_refuses_bad_content(tmp_path: Path):
+    table = make_metric_table()
+    with pytest.raises(ValueError, match="duplicate"):
+        MetricTable(**{**table.model_dump(), "rows": [table.rows[0], table.rows[0]]})
+    with pytest.raises(ValueError, match="scope"):
+        MetricRow(metric="P-AP", scope="Casting_class9", n_good=1, n_defective=1)
+    with pytest.raises(ValueError, match="all"):
+        MetricRow(metric="P-AP", scope=CLASSES[0], estimate=0.5, n_good=1, n_defective=1)
+    with pytest.raises(ValueError, match="above"):
+        MetricRow(
+            metric="P-AP",
+            scope=CLASSES[0],
+            estimate=0.5,
+            ci_lower=0.6,
+            ci_upper=0.4,
+            n_good=1,
+            n_defective=1,
+        )
+    with pytest.raises(ValueError, match="aggregation"):
+        MetricTable(**{**table.model_dump(), "aggregation": provenance.NO_AGGREGATION})
+    json_path, csv_path = write_metric_table(tmp_path, table)
+    with pytest.raises(ContractError, match="config_hash"):
+        read_metric_table(json_path, config_hash=OTHER_HASH, split_hash=SPLIT_HASH)
+    with pytest.raises(ContractError, match="split_hash"):
+        read_metric_table_csv(csv_path, config_hash=CONFIG_HASH, split_hash=OTHER_HASH)
+
+
+def test_metric_table_pooled_scope_has_not_drifted_from_tracking():
+    assert metric_table.POOLED_SCOPE == tracking.POOLED_SCOPE

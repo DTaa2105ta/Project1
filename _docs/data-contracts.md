@@ -7,7 +7,7 @@ issue; the plan wins over all three. Hashes in the examples are shortened to `aa
 characters in a real file).
 
 Contents: 1 Shared conventions, 2 Provenance and versioning, 3 Anomaly maps, 4 Score file,
-5 Run metadata, 6 Thresholds file and index, 7 Storage, 8 Conflicts.
+5 Run metadata, 6 Thresholds file and index, 7 Storage, 8 Conflicts, 9 Metric table.
 
 ## 1. Shared conventions
 
@@ -222,7 +222,7 @@ Example `thresholds.json` with an empty REVIEW band (both thresholds `+inf`: eve
 |---|---|---|
 | `split.json` | #8 (`project1.split`) | `sha256` key is the `split_hash` |
 | Config and its hash | #3, #4 (`project1.config`) | `config_hash` |
-| Metric table | #22 | columns spell the provenance block; per-class scopes spelled as the class names |
+| Metric table | #22 | defined in section 9 (`contracts/metric_table.py`) |
 | MLflow run record | #19 (`project1.tracking`) | own `schema_version`; `aggregation` is `none` there |
 | Exported static files | #29 | omits `aggregation` when the tag is `none` |
 | Label file for the genba walk | #28 | not defined here |
@@ -267,3 +267,47 @@ Nothing is silently resolved; each line names the issue that has to change.
   `RUN_ID_PATTERN`; #20 says #47 wins on conflict, so nothing changes.
 - Wording of #20, #21, #22, #27, #28, #29, #30, #45 is not changed here; the PM does it after this
   issue is accepted.
+
+## 9. Metric table
+
+Owner #22 (`src/project1/contracts/metric_table.py`); writer `project1.score_cell score`; readers its
+`report` and #24 (the 9 combinations). One table per cell of the round-0 table (one run-id, one
+aggregation), as two files with the same content: `<out>/<run-id>/<aggregation>.json` and
+`<out>/<run-id>/<aggregation>.csv` (`metric_table_paths`; `<out>` is `reports/score_cell` in round 0).
+
+- JSON: the provenance block **with** `aggregation` (section 2) as top-level keys, and `rows`.
+- CSV: header `metric, scope, estimate, ci_lower, ci_upper, achieved_fpr, n_good, n_defective,
+  n_regions, note`, then the provenance columns `schema_version, run_id, resolution, aggregation,
+  config_hash, split_hash` (the same on every line). LF line ends, UTF-8.
+- A row: `metric` (name, below), `scope` (`pooled` or a class name; per-class rows are descriptive
+  only), `estimate` (the metric on all images of the scope), `ci_lower` / `ci_upper` (95% percentile
+  bootstrap, `project1.stats.bootstrap_ci`), `achieved_fpr` (FNR@FPR rows only: the image-level FPR
+  `fnr_at_fpr` reached), `n_good` / `n_defective` (images behind the row), `n_regions` (recall rows
+  only: defect regions in the size group), `note` (free text: "descriptive only", "secondary, not
+  used for selection", the pixel-FPR label).
+- Metric names: `I-AUROC`, `AU-PRO@0.05`, `AU-PRO@0.30` (`config.KNOWN_METRICS`); `FNR@FPR@<target>`
+  per entry of `fpr_targets`; `P-AP`; `recall@pixel-FPR<target>/size<low>-<high>` per entry of
+  `recall_by_size.pixel_fpr_targets` and size group (`SIZE_BIN_EDGES`, in 392 px patch units, the
+  last group `size<edge>-inf`). Names use only characters MLflow accepts on every platform after
+  `tracking.metric_key`.
+- Invariants: `(metric, scope)` unique; `estimate`, `ci_lower`, `ci_upper` all present or all empty
+  (empty = the metric is undefined on those images, e.g. a size group without a region) and
+  `ci_lower <= ci_upper`; an empty field is absent from a JSON row and an empty CSV cell; floats use
+  `repr` in both files; rows keep the writer's order (pooled first, then the classes). The writer
+  never overwrites.
+
+Example `agg_a.json` (two rows; values made up):
+
+```json
+{
+  "aggregation": "agg_a", "config_hash": "aaaa...", "resolution": 392,
+  "rows": [
+    {"achieved_fpr": 0.04878048780487805, "ci_lower": 0.75, "ci_upper": 1.0, "estimate": 0.9,
+     "metric": "FNR@FPR@0.05", "n_defective": 54, "n_good": 41, "note": "image-level FPR target 0.05",
+     "scope": "pooled"},
+    {"metric": "recall@pixel-FPR0.05/size4-inf", "n_defective": 11, "n_good": 7, "n_regions": 0,
+     "note": "no region in this group; descriptive only", "scope": "Casting_class1"}
+  ],
+  "run_id": "baseline392-20260101T000000Z-l4-small", "schema_version": 1, "split_hash": "bbbb..."
+}
+```

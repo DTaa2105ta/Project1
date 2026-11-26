@@ -7,8 +7,12 @@ AU-PRO@0.05, AU-PRO@0.30 and FNR@FPR).
 Inputs: ``N`` anomaly maps and ``N`` binary masks of shape ``(N, H, W)``; a higher score is more
 anomalous and mask value 1 is defect. ``H`` and ``W`` are free, so one function serves every
 resolution. Good images (empty masks) belong in the stack. Nothing here reads the config: the
-caller passes the pixel FPR targets (``recall_by_size.pixel_fpr_targets``), and passes masks that
-are already resized to the model input resolution. Results do not depend on image order.
+caller passes the pixel FPR targets (``recall_by_size.pixel_fpr_targets``), and passes maps and
+masks on the same grid. In round 0 that is the evaluation grid ``contracts.maps.MAP_GRID`` (256,
+plan section 14, 2026-11-25): native masks resized with ``project1.data.resize_mask(mask,
+MAP_GRID)``, and ``patch_size = data.PATCH * MAP_GRID / resolutions[0]`` (392 px patch units at
+every resolution), computed by the caller (``project1.score_cell``). Results do not depend on
+image order.
 
 P-AP
     Average precision over all pixels of all images pooled (good images included), not a mean of
@@ -48,7 +52,9 @@ from project1.metrics.regions import label_regions
 from project1.validation import check_maps_and_masks, check_positive_rate
 
 PATCH_SIZE = 14
-"""Side of one ViT patch in pixels (plan sections 4.3 and 8); size = area / this ** 2."""
+"""Side of one ViT patch in pixels of the model input (plan sections 4.3 and 8); the default of
+``patch_size``, right only for arrays at the model input resolution. On the 256 evaluation grid
+the caller passes ``data.PATCH * MAP_GRID / resolutions[0]`` instead (module docstring)."""
 
 SIZE_BIN_EDGES = (1, 2, 4)
 """Group edges in patches: groups ``<1``, ``1-2``, ``2-4``, ``>=4``, lower edge inclusive. [A]"""
