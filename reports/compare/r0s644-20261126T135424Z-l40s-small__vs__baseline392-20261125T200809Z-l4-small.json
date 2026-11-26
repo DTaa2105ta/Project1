@@ -1,0 +1,271 @@
+{
+  "attempt_a": 1,
+  "attempt_b": 1,
+  "config_hash": "fe2b1e76505ff71b118fee246040cb3b6ff95cb4870cd5d3b43e1b5eed994529",
+  "n_defective": 54,
+  "n_good": 41,
+  "resolution_a": 644,
+  "resolution_b": 392,
+  "rows": [
+    {
+      "a": {
+        "confidence_level": 0.95,
+        "estimate": 0.6133694670280037,
+        "lower": 0.49366531165311656,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.7348690153568201
+      },
+      "aggregation": "top_1pct",
+      "b": {
+        "confidence_level": 0.95,
+        "estimate": 0.6630532971996387,
+        "lower": 0.5514792231255645,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.7845754290876241
+      },
+      "diff": {
+        "confidence_level": 0.95,
+        "estimate": -0.049683830171635024,
+        "lower": -0.11517615176151752,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.006334688346883368
+      },
+      "metric": "I-AUROC",
+      "verdict": "no evidence (CI of A-B contains 0)"
+    },
+    {
+      "a": {
+        "confidence_level": 0.95,
+        "estimate": 0.6318879855465221,
+        "lower": 0.5162488708220415,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.7525067750677505
+      },
+      "aggregation": "top_0.1pct",
+      "b": {
+        "confidence_level": 0.95,
+        "estimate": 0.6626016260162602,
+        "lower": 0.5487691960252936,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.7782407407407406
+      },
+      "diff": {
+        "confidence_level": 0.95,
+        "estimate": -0.030713640469738013,
+        "lower": -0.10614272809394754,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.042908762420957536
+      },
+      "metric": "I-AUROC",
+      "verdict": "no evidence (CI of A-B contains 0)"
+    },
+    {
+      "a": {
+        "confidence_level": 0.95,
+        "estimate": 0.6404697380307136,
+        "lower": 0.5252710027100271,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.7570009033423667
+      },
+      "aggregation": "max",
+      "b": {
+        "confidence_level": 0.95,
+        "estimate": 0.6684733514001806,
+        "lower": 0.5559846431797651,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.7809394760614272
+      },
+      "diff": {
+        "confidence_level": 0.95,
+        "estimate": -0.028003613369466995,
+        "lower": -0.11247741644083106,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.05647018970189702
+      },
+      "metric": "I-AUROC",
+      "verdict": "no evidence (CI of A-B contains 0)"
+    },
+    {
+      "a": {
+        "confidence_level": 0.95,
+        "estimate": 0.9629629629629629,
+        "lower": 0.8148148148148148,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 1.0
+      },
+      "aggregation": "top_1pct",
+      "b": {
+        "confidence_level": 0.95,
+        "estimate": 1.0,
+        "lower": 0.7222222222222222,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 1.0
+      },
+      "diff": {
+        "confidence_level": 0.95,
+        "estimate": -0.03703703703703709,
+        "lower": -0.12962962962962965,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.14814814814814814
+      },
+      "metric": "FNR@FPR@0.05",
+      "verdict": "no evidence (CI of A-B contains 0)"
+    },
+    {
+      "a": {
+        "confidence_level": 0.95,
+        "estimate": 1.0,
+        "lower": 0.7962962962962963,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 1.0
+      },
+      "aggregation": "top_0.1pct",
+      "b": {
+        "confidence_level": 0.95,
+        "estimate": 1.0,
+        "lower": 0.647685185185186,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 1.0
+      },
+      "diff": {
+        "confidence_level": 0.95,
+        "estimate": 0.0,
+        "lower": -0.12962962962962965,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.2592592592592592
+      },
+      "metric": "FNR@FPR@0.05",
+      "verdict": "no evidence (CI of A-B contains 0)"
+    },
+    {
+      "a": {
+        "confidence_level": 0.95,
+        "estimate": 1.0,
+        "lower": 0.7962962962962963,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 1.0
+      },
+      "aggregation": "max",
+      "b": {
+        "confidence_level": 0.95,
+        "estimate": 1.0,
+        "lower": 0.6296296296296297,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 1.0
+      },
+      "diff": {
+        "confidence_level": 0.95,
+        "estimate": 0.0,
+        "lower": -0.16666666666666663,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.31481481481481477
+      },
+      "metric": "FNR@FPR@0.05",
+      "verdict": "no evidence (CI of A-B contains 0)"
+    },
+    {
+      "a": {
+        "confidence_level": 0.95,
+        "estimate": 0.18431016716294546,
+        "lower": 0.11721513877037373,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.2642478541477496
+      },
+      "aggregation": null,
+      "b": {
+        "confidence_level": 0.95,
+        "estimate": 0.13473792385083816,
+        "lower": 0.08063284152085366,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.20807814279508
+      },
+      "diff": {
+        "confidence_level": 0.95,
+        "estimate": 0.0495722433121073,
+        "lower": 0.01874331063919997,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.08176865282540902
+      },
+      "metric": "AU-PRO@0.05",
+      "verdict": "A better"
+    },
+    {
+      "a": {
+        "confidence_level": 0.95,
+        "estimate": 0.5711469099943979,
+        "lower": 0.4996657719334694,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.6472831580269717
+      },
+      "aggregation": null,
+      "b": {
+        "confidence_level": 0.95,
+        "estimate": 0.5174708025010323,
+        "lower": 0.44161404895921147,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.5981013602264361
+      },
+      "diff": {
+        "confidence_level": 0.95,
+        "estimate": 0.0536761074933656,
+        "lower": 0.029557065273755113,
+        "n_replicates": 2000,
+        "n_undefined": 0,
+        "seed": 0,
+        "upper": 0.07725343136289907
+      },
+      "metric": "AU-PRO@0.30",
+      "verdict": "A better"
+    }
+  ],
+  "run_a": "r0s644-20261126T135424Z-l40s-small",
+  "run_b": "baseline392-20261125T200809Z-l4-small",
+  "seed": 0,
+  "split_hash": "f3047971aa9a1e478bc2c75253d079a7fa61dd47952604728c95a880187c3caf"
+}
