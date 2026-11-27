@@ -10,6 +10,7 @@ jobs' own local checks (``--dry-run``) or print the ``modal run`` command to lau
 * ``compare``: ``project1.pipeline.compare.main`` (same arguments).
 * ``leaderboard``: ``project1.pipeline.leaderboard.write`` (+ ``trace_lines`` with ``--trace``).
 * ``demo``: ``project1.demo.main`` (same arguments).
+* ``dev-viz``: ``project1.dev_viz.main`` (same arguments).
 * ``mlflow-ui``: the documented ``uvx --from mlflow==3.18.0 mlflow ui`` command, on 127.0.0.1.
 """
 
@@ -102,6 +103,12 @@ def _demo(args: argparse.Namespace) -> int:
     return int(demo.main(args.rest) or 0)
 
 
+def _dev_viz(args: argparse.Namespace) -> int:
+    from project1 import dev_viz
+
+    return int(dev_viz.main(args.rest) or 0)
+
+
 def _leaderboard(args: argparse.Namespace) -> int:
     from project1.pipeline import leaderboard
 
@@ -143,6 +150,7 @@ def build_parser() -> argparse.ArgumentParser:
         ("evaluate", _evaluate, "python -m project1.score_cell"),
         ("compare", _compare, "python -m project1.compare"),
         ("demo", _demo, "python -m project1.demo"),
+        ("dev-viz", _dev_viz, "python -m project1.dev_viz"),
     ):
         p = sub.add_parser(name, help=f"same arguments as `{target}`", add_help=False)
         p.add_argument("rest", nargs=argparse.REMAINDER)
@@ -161,7 +169,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-PASSTHROUGH = {"evaluate": _evaluate, "compare": _compare, "demo": _demo}
+PASSTHROUGH = {"evaluate": _evaluate, "compare": _compare, "demo": _demo, "dev-viz": _dev_viz}
 
 
 def main(argv: Sequence[str] | None = None) -> int:

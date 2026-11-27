@@ -344,6 +344,21 @@ def test_timeout_from_cap_launches_and_price(round_prices):
     assert job.job_timeout_s() == 750  # floor((1.5 / 2) / 0.001), test-only prices
 
 
+def test_timeout_from_a_smaller_launch_cap(round_prices):
+    assert job.job_timeout_s(0.5) == 500  # floor(0.5 / 0.001)
+    assert job.job_timeout_s(0.75) == 750  # the share itself is allowed
+    for bad in (0.0, -1.0, 0.76):
+        with pytest.raises(ValueError, match="cap_usd"):
+            job.job_timeout_s(bad)
+
+
+def test_launch_refusal_uses_the_launch_cap(tmp_path, round_prices):
+    job.write_record(
+        job.record_path(tmp_path, RUN_ID, 1), {"run_id": RUN_ID, "cost_usd_upper": 0.8}
+    )
+    assert job.launch_refusal(tmp_path, RUN_ID, 0.5) is None  # 0.8 + 0.5 <= 1.5
+
+
 def test_launch_refusal_counts_launches_and_cost(tmp_path, round_prices):
     assert job.launch_refusal(tmp_path, RUN_ID) is None
     job.write_record(

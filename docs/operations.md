@@ -47,6 +47,7 @@ uv run p1 evaluate report reports/score_cell reports/score_cell/report.md
 uv run p1 compare --run-a <A> --run-b <B> --workers 6
 uv run p1 leaderboard [--trace]
 uv run p1 demo --run-id <run-id> --attempt 1 [--metrics-csv <csv> ...] [--hit/--miss/--good <id part>]
+uv run p1 dev-viz --run-id <run-id> --attempt <n> [--parity-attempt <m>]   # demo_out/dev_viz/<run-id>/, every dev image
 uv run p1 mlflow-ui [--store mlruns/runs] [--print-only]   # 127.0.0.1:5000 only
 ```
 
@@ -58,6 +59,7 @@ uv run modal run modal_jobs/train.py --seed 9 --dry-run          # with the P1_*
 uv run modal run --detach modal_jobs/train.py --seed 9
 uv run modal run modal_jobs/train.py --seed 9 --loadback <run-id>
 uv run modal run modal_jobs/infer.py --run-id <run-id>            # one launch = one attempt
+uv run modal run modal_jobs/infer.py --run-id <run-id> --cap-usd 0.5   # same job, smaller launch cap
 ```
 
 Local mirror of outputs and of the MLflow store (`runs/`, `mlruns/` are gitignored):
@@ -106,7 +108,8 @@ holds the actual bill. Prices: `project1.ops.cost` (modal.com/pricing, read 2026
 | `reports/infer_dev/results/baseline392-20261125T200809Z-l4-small.launch-2.json` | infer | L4 | 23.8 | 0.011 |
 | `reports/infer_dev/results/r0s644-20261126T135424Z-l40s-small.launch-1.json` | infer | L4 | 34.9 | 0.016 |
 | `reports/infer_dev/results/k1b644-20261126T141828Z-h100-base.launch-1.json` | infer | L4 | 39.8 | 0.115 |
-| **total of these records** | | | | **11.588** |
+| `reports/infer_dev/results/k1b644-20261126T141828Z-h100-base.launch-2.json` | infer (#36 dev viz, cap 0.50) | L4 | 37.7 | 0.024 |
+| **total of these records** | | | | **11.612** |
 
 Not in this total: the smoke and check jobs (their records are under `reports/archive/`), and
 three train records that are not committed (a failed R0-644 launch, an invalid K1 launch and the
