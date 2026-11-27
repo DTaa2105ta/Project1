@@ -2,7 +2,8 @@
 
 ``score_drift(ref, new)`` compares the image scores seen in deployment (``new``) with a reference
 sample, normally the **dev good** image scores of the deployed configuration
-(``docs/monitoring.md``). Nothing here is a metric of the protocol, and nothing reads the holdout.
+(``docs/architecture.md``, Monitoring). Nothing here is a metric of the protocol, and nothing
+reads the holdout.
 
 Convention (stated once, tested by hand-computed values):
 

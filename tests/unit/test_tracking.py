@@ -23,11 +23,10 @@ import pytest
 from mlflow import MlflowClient
 from mlflow.exceptions import MlflowException
 
-from project1.analysis.volume_counts import estimate_cost
 from project1.core import split
 from project1.core.config import Config, config_hash, load_config
 from project1.ops import tracking
-from project1.ops.cost import GPU_USD_PER_SECOND, cost_usd, price_per_second
+from project1.ops.cost import GPU_USD_PER_SECOND, cost_usd, estimate_cost, price_per_second
 
 ROOT = Path(__file__).resolve().parents[2]
 CONCURRENT_WRITERS = 4  # test fixture, [A] PM

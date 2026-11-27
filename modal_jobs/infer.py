@@ -38,8 +38,6 @@ from pathlib import Path
 
 import modal
 
-from project1.analysis.dinomaly2_check import SUBMODULE_PATH, check_submodule
-from project1.analysis.volume_counts import sha256_file
 from project1.core.contracts import RUNS_VOLUME, checkpoint_dir, next_attempt, output_dir
 from project1.core.contracts.paths import RUN_METADATA_FILE
 from project1.model import dinomaly2_adapter as adapter
@@ -51,9 +49,11 @@ from project1.ops.cost import (
     gib,
     load_results,
     price_per_second,
+    sha256_file,
     timeout_for,
 )
 from project1.ops.git import git_state
+from project1.ops.submodule import SUBMODULE_PATH, check_submodule
 from project1.ops.tracking import MLFLOW_MOUNT, MLFLOW_VOLUME, RUNS_DIR
 from project1.pipeline.inference import RUN_TOLERANCE
 
@@ -77,7 +77,7 @@ RESULTS_DIR = REPO_ROOT / "reports" / "infer_dev" / "results"
 # [H] cost estimate inputs: the #20 load-back launch (start-up, model build, checkpoint load) and
 # the L4 small-backbone seconds per image of the 392 px smoke test.
 ESTIMATE_LOADBACK_DIR = REPO_ROOT / "reports" / "baseline_392" / "results"
-ESTIMATE_SMOKE_DIR = REPO_ROOT / "reports" / "smoke_392" / "results"
+ESTIMATE_SMOKE_DIR = REPO_ROOT / "reports" / "archive" / "smoke_392" / "results"
 
 UPSTREAM_DIR = "/opt/Dinomaly2"
 REMOTE_DIR = "/opt/project1"

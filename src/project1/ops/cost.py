@@ -1,5 +1,5 @@
-"""Modal prices, cost and budget helpers (moved verbatim from ``analysis.smoke_test`` and
-``analysis.smoke_report``, Refs #38; those modules re-export them).
+"""Modal prices, cost and budget helpers, and the file hash the jobs record (moved verbatim from
+``analysis.smoke_test``, ``analysis.smoke_report`` and ``analysis.volume_counts``, Refs #38).
 
 Cost convention: ``usd = seconds * price_per_second``, GPU + reserved CPU + reserved memory
 lines of the Modal bill. Standard library only.
@@ -7,11 +7,13 @@ lines of the Modal bill. Standard library only.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Sequence
 from pathlib import Path
 
-from project1.analysis.volume_counts import GPU_USD_PER_SECOND as T4_USD_PER_SECOND
+# T4 price, source: https://modal.com/pricing, read 2026-11-25 (the page shows no effective date).
+T4_USD_PER_SECOND = 0.000164
 
 # Modal list prices read from https://modal.com/pricing on 2026-11-25 (the page shows no
 # effective date). USD per second.
@@ -136,3 +138,16 @@ def latest_by_key(results: Sequence[dict]) -> dict[tuple[str, str], dict]:
     for r in sorted((r for r in results if r.get("ok")), key=lambda r: r["run_id"]):
         out[(r["gpu"], r["backbone"])] = r
     return out
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def estimate_cost(seconds: float, price_per_second: float = T4_USD_PER_SECOND) -> dict:
+    """GPU-hours and USD for ``seconds`` of GPU time (``usd = seconds * price_per_second``)."""
+    return {"seconds": seconds, "gpu_hours": seconds / 3600, "usd": seconds * price_per_second}

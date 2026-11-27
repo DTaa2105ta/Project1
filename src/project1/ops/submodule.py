@@ -1,7 +1,7 @@
-"""Pin check and report helpers for the Dinomaly2 Modal check job (task #15).
+"""Dinomaly2 submodule pin check used by the training and inference jobs (moved verbatim from
+``analysis.dinomaly2_check``, Refs #38).
 
-Standard library only (no torch), so it runs locally and in CPU-only CI. The GPU job itself is
-``modal_jobs/dinomaly2_check.py``.
+Standard library only (no torch), so it runs locally and in CPU-only CI.
 
 Pin rule: ``third_party/Dinomaly2`` is a git submodule. It counts as *pinned* iff
 
@@ -10,8 +10,6 @@ Pin rule: ``third_party/Dinomaly2`` is a git submodule. It counts as *pinned* if
    (the gitlink, ``git ls-tree HEAD third_party/Dinomaly2``), and
 3. the submodule working tree has no local edits (``git status --porcelain`` is empty), because
    the upstream code must not be edited.
-
-Cost convention is the one of ``project1.volume_counts``: ``usd = seconds * price_per_second``.
 """
 
 from __future__ import annotations
@@ -21,17 +19,8 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from project1.analysis.volume_counts import GPU_NAME, GPU_USD_PER_SECOND
-
 SUBMODULE_PATH = "third_party/Dinomaly2"
 SENTINEL_FILE = "models/uad.py"  # a file the Dinomaly2 model code cannot be imported without
-
-# Owner budget cap for task #15 (issue #15, Constraints), counted against the $50 project cap.
-JOB_CAP_USD = 1.00
-# Upper bound on the job timeout implied by the cap: cap / price per second, in seconds.
-MAX_TIMEOUT_S = int(JOB_CAP_USD / GPU_USD_PER_SECOND)
-# The job needs about a minute once the image exists; 15 minutes is generous and below the bound.
-JOB_TIMEOUT_S = min(900, MAX_TIMEOUT_S)
 
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
@@ -123,55 +112,3 @@ def check_submodule(repo_root: Path) -> PinStatus:
         exists=exists, recorded=status.recorded, checked_out=status.checked_out, dirty=dirty
     )
     return status
-
-
-def human_size(n_bytes: int) -> str:
-    """``n_bytes`` as ``84.2 MiB`` style text (binary units, one decimal)."""
-    size = float(n_bytes)
-    for unit in ("B", "KiB", "MiB", "GiB"):
-        if size < 1024 or unit == "GiB":
-            return f"{n_bytes} B" if unit == "B" else f"{size:.1f} {unit}"
-        size /= 1024
-    raise AssertionError("unreachable")
-
-
-def download_complete(local_size: int, remote_size: int | None) -> bool | None:
-    """True iff the local file has the size the server announced; None if the server gave none."""
-    if remote_size is None:
-        return None
-    return local_size == remote_size
-
-
-def render_weights_report(info: dict) -> str:
-    """Markdown table for the weights record the GPU job returns (see the job for the keys)."""
-    done = {True: "yes", False: "**NO**", None: "unknown (no Content-Length)"}[
-        info["download_complete"]
-    ]
-    rows = [
-        ("file name", info["file_name"]),
-        ("size on Volume", f"{info['size_bytes']} B ({human_size(info['size_bytes'])})"),
-        ("size announced by server", str(info["remote_size_bytes"])),
-        ("download complete (sizes equal)", done),
-        (
-            "downloaded in this run",
-            "yes" if info["downloaded_now"] else "no (cached on the Volume)",
-        ),
-        ("source URL", info["url"]),
-        ("sha256", info["sha256"]),
-        ("stored at", info["path"]),
-        ("missing keys when loaded", str(info["missing_keys"])),
-        ("unexpected keys when loaded", str(info["unexpected_keys"])),
-    ]
-    lines = ["| item | value |", "|---|---|"]
-    lines += [f"| {k} | {v} |" for k, v in rows]
-    return "\n".join(lines)
-
-
-def cost_line(seconds: float, label: str) -> str:
-    """One printable cost line, same wording as the task #14 job."""
-    gpu_hours = seconds / 3600
-    usd = seconds * GPU_USD_PER_SECOND
-    return (
-        f"cost estimate ({label}): {seconds:.1f} s = {gpu_hours:.5f} GPU-h = ${usd:.5f} "
-        f"({GPU_NAME} at ${GPU_USD_PER_SECOND}/s; cap ${JOB_CAP_USD})"
-    )

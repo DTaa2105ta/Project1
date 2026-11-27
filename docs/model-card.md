@@ -37,7 +37,7 @@ non-commercially with attribution; the dataset is not in this repository.
 
 | set | images | source of the count |
 |---|---|---|
-| train (good only) | 2023: class1 440, class2 1242, class3 341 | `reports/baseline_392/report.md` [M] |
+| train (good only) | 2023: class1 440, class2 1242, class3 341 | `reports/archive/baseline_392/report.md` [M] |
 | dev | 95: 41 good, 54 defective (class1 7 / 11, class2 23 / 29, class3 11 / 14) | `split.json`, metric CSVs [M] |
 | holdout | 65: 28 good, 37 defective; **never opened** in this work (0 holdout opens logged) | `split.json` |
 
@@ -89,7 +89,7 @@ Training: 10000 steps, batch 16, L4 GPU, fp32, 1.19 GPU-hours [M]; loss 0.9767 a
 | upstream status | README: "Preview version ... some config is not exactly as in the paper." | upstream defaults are themselves unverified against the paper [A] |
 
 The full list (26 rows, with file and line references) is section 6 of
-`reports/baseline_392/report.md`.
+`reports/archive/baseline_392/report.md`.
 
 ## Inference cost: definition and values [M]
 
@@ -190,4 +190,4 @@ until #37. K1 does not replace the round-0 table. Source:
   recipe but makes training time and cost not comparable across runs.
 - Upstream is a preview release; its defaults may differ from the paper.
 - The checkpoint is not published, so the numbers can be reproduced only by retraining
-  (`reports/baseline_392/report.md`, section 10).
+  (`reports/archive/baseline_392/report.md`, section 10).

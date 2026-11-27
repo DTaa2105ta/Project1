@@ -1,6 +1,6 @@
 # CLAUDE.md — HSS-IAD × Dinomaly2
 
-Guidance for coding agents working in this repo. Keep this file short; details live in `_docs/plan.md` and `_docs/tasks.md`.
+Guidance for coding agents working in this repo. Keep this file short; details live in `_docs/plan.md` and the GitHub issues.
 
 ## What this project is
 
@@ -11,7 +11,7 @@ Negative results are valid deliverables if measured correctly and explained.
 ## Sources of truth (read before acting)
 
 1. `_docs/plan.md` (v0.8, written in Vietnamese): problem, frozen protocol (§7), metrics (§8), success criteria (§9), roadmap (§10), tech stack (§11), decision log (§14).
-2. `_docs/tasks.md`: backlog of small tasks, numbered 1:1 with GitHub issues #1–#48 (#55 is the GPU spend ledger and has no task). **Do one task per session.** Task 1 comes first; the rest are loosely ordered. Read the task's own description plus the plan sections it references.
+2. GitHub issues: the backlog of small tasks (the spend ledger is in `docs/operations.md`). **Do one task per session.** Read the issue's own description plus the plan sections it references.
 
 If code, tasks and plan disagree, **the plan wins**. Never silently resolve a conflict: report it and, if a plan change is needed, draft an entry for plan §14.
 
@@ -54,19 +54,20 @@ If code, tasks and plan disagree, **the plan wins**. Never silently resolve a co
 
 ## Commands
 
-Only commands that exist are listed; update this section as tasks add them. Code layout:
-`src/project1/{core,model,pipeline,ops,analysis,legacy}` (`docs/architecture.md`); every older
-`python -m project1.<name>` still works through a shim. Windows: `PYTHONUTF8=1` for any modal command.
+Only commands that exist are listed. Code layout: `src/project1/{core,model,pipeline,ops,analysis}`
+(`docs/architecture.md`). Setup, the GPU launch commands, known failures and the spend table:
+`docs/operations.md`. Windows: `PYTHONUTF8=1` for any modal command.
 
 ```bash
-# Setup and quality
-uv sync
+# One-time setup (Modal and MLflow: docs/operations.md section 1)
+uv sync && uv run pre-commit install
+git submodule update --init --recursive         # Dinomaly2 submodule; the dl group is installed only by the Modal image
+uv run modal setup                              # Modal login; token stays in ~/.modal.toml
+uv run modal volume create project1-runs        # once; also project1-mlflow (and hssiad-casting for the data)
+
+# Quality
 uv run pytest                                   # all tiers; or one: -m unit | -m integration | -m regression
 uv run ruff check . && uv run ruff format --check .
-uv run pre-commit install && uv run pre-commit run --all-files
-uv run pytest tests/unit/test_contracts.py      # data contracts (task 47)
-uv run pytest tests/unit/test_frozen_config.py  # configs/round0.yaml must match configs/round0.sha256 (task 4)
-git submodule update --init --recursive         # Dinomaly2 submodule; the dl group is installed only by the Modal image
 
 # p1 CLI (never launches a Modal job; prints the launch command instead)
 uv run p1 train --exp configs/experiments/<r0_392_vits|r0_644_vits|k1_644_vitb>.yaml --dry-run [--record <train record>]
@@ -77,30 +78,6 @@ uv run p1 compare --run-a <A> --run-b <B> --workers 6   # reports/compare/<A>__v
 uv run p1 leaderboard [--trace]                 # reports/leaderboard.{md,json}; --trace prints the source of every number
 uv run p1 demo --run-id <run-id> --attempt 1 [--metrics-csv <csv> ...] [--hit/--miss/--good <id part>]   # demo_out/, never committed
 uv run p1 mlflow-ui [--store mlruns/runs] [--print-only]   # MLflow UI on 127.0.0.1:5000 (MLFLOW_ALLOW_FILE_STORE=true)
-
-# GPU jobs on Modal (owner-approved launches only; each refuses to start past its cap)
-uv run modal run modal_jobs/train.py --seed 9 --dry-run      # with P1_* from `p1 train --exp ... --dry-run`
-uv run modal run --detach modal_jobs/train.py --seed 9       # one training per results folder
-uv run modal run modal_jobs/train.py --seed 9 --loadback <run-id>
-uv run modal run modal_jobs/infer.py --run-id <run-id> [--dry-run]   # one launch = one attempt on project1-runs
-# Finished smoke/check jobs: modal_jobs/legacy/ (dinomaly2_check, hello_gpu, mlflow_check, smoke_392, smoke_highres, smoke_1022_retry)
-
-# Local mirror and MLflow (guide: docs/mlflow-guide.md)
-uv run modal volume create project1-runs        # once; also project1-mlflow
-MSYS_NO_PATHCONV=1 uv run modal volume get project1-runs outputs/<run-id>/attempt-<n> runs/outputs/<run-id>
-mkdir -p mlruns && uv run modal volume get project1-mlflow check mlruns && uv run python -m project1.tracking rebase mlruns/check
-
-# Report generators (committed reports must stay byte-identical: tests/regression)
-uv run python -m project1.smoke_report reports/smoke_392/results reports/smoke_392/report.md
-uv run python -m project1.smoke_highres_report reports/smoke_highres/results reports/smoke_highres/report.md
-uv run python -m project1.baseline_report reports/baseline_392/results reports/baseline_392/report.md
-
-# Docker (CPU image, default dependency group only)
-docker compose run --rm app p1 leaderboard
-docker compose up -d mlflow && docker compose down   # UI on 127.0.0.1:5000
-
-# The release demo (D=reports/score_cell/baseline392-20261125T200809Z-l4-small):
-uv run p1 demo --run-id baseline392-20261125T200809Z-l4-small --metrics-csv $D/top_1pct.csv --metrics-csv $D/top_0.1pct.csv --metrics-csv $D/max.csv --hit 14_28_33_913-1_1_1 --hit 15_33_59_940-3_1_1 --hit 14_32_14_792-1_1_3 --miss 14_35_30_213-1_2_1 --good 10_02_14_060-3_2_1
 ```
 
 Run tests from the repo root with `uv run pytest`. The pytest temp dir is `.pytest_tmp` (set in pyproject, inside the repo, wiped on every run). Do not run tests or the agent from an elevated (admin) shell.
@@ -121,7 +98,7 @@ Do not add PyTorch or other DL libraries to the default dependencies or to CI; t
 ## Documents
 
 - `_docs/plan.md` - the plan (Vietnamese): protocol, metrics, roadmap, decision log
-- `_docs/tasks.md` - the task backlog
-- `docs/architecture.md`, `docs/monitoring.md`, `docs/model-card.md`, `docs/tasks-history.md` - architecture, deployment watch list, model card, per-task notes
+- GitHub issues - the task backlog (bodies of the issues open before the 2026-11-27 cleanup: `_docs/archive/issues-v1.md`, local only)
+- `docs/architecture.md`, `docs/operations.md`, `docs/model-card.md` - architecture and monitoring watch list; setup, commands, failures and spend; model card
 - `_docs/data-contracts.md` - the data contracts (file layouts, provenance, shared conventions); code in `src/project1/core/contracts/`
-- `_docs/process.md`, `_docs/task-template.md`, `_docs/team/` - flow, issue template, and the PM / engineer / ML / QA / architect role files with their session prompts
+- `_docs/process.md`, `_docs/task-template.md`, `_docs/team/` - flow, issue template, and the PM / engineer / ML / QA / architect role files with their session prompts (local only, gitignored)
