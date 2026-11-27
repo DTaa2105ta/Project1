@@ -101,6 +101,7 @@ per run. Cells are `estimate [95% CI]`; FNR is at an image-level FPR target of 5
   <https://github.com/Qiqigeww/HSS-IAD-Dataset>), used non-commercially with attribution. No
   dataset image is in this repository.
 - Method: Dinomaly2 (Guo et al., arXiv:2510.17611, <https://github.com/guojiajeremy/Dinomaly2>);
-  encoder: DINOv2 with registers (Meta, Apache-2.0).
+  git submodule `third_party/Dinomaly2` pinned to `d03187ac76e167e81d4711dc0c4ae3bb0c8f5c17`, code not
+  edited; encoder: DINOv2 with registers (Meta, Apache-2.0).
 - This repository's code: Apache License 2.0 ([LICENSE](LICENSE)); third-party notices:
   [NOTICE](NOTICE).
