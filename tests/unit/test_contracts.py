@@ -631,7 +631,7 @@ def test_contracts_package_does_not_import_mlflow_or_torch():
 
 
 # ---- the worked examples of the document are valid against the module ----
-DOC = Path(__file__).resolve().parents[1] / "_docs" / "data-contracts.md"
+DOC = Path(__file__).resolve().parents[2] / "_docs" / "data-contracts.md"
 
 
 def doc_examples() -> dict[str, str]:

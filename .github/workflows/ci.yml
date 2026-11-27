@@ -17,5 +17,9 @@ jobs:
         run: uv run ruff check .
       - name: Ruff format check
         run: uv run ruff format --check .
-      - name: Pytest
-        run: uv run pytest
+      - name: Pytest, unit tier
+        run: uv run pytest -m unit
+      - name: Pytest, integration tier
+        run: uv run pytest -m integration
+      - name: Pytest, regression tier (committed reports are byte-identical)
+        run: uv run pytest -m regression

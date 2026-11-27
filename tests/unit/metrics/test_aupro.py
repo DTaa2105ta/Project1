@@ -15,7 +15,7 @@ from project1.core.config import load_config
 from project1.core.metrics.aupro import au_pro
 
 LIMITS = (0.05, 0.30)  # the limits asked of au_pro; parameters of the function, not config values
-ROUND0_CONFIG = Path(__file__).resolve().parents[2] / "configs" / "round0.yaml"
+ROUND0_CONFIG = Path(__file__).resolve().parents[3] / "configs" / "round0.yaml"
 RESOLUTIONS = load_config(ROUND0_CONFIG).resolutions  # frozen values are read, never hard-coded
 
 

@@ -46,7 +46,7 @@ from project1.pipeline.inference import (
     write_attempt,
 )
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 CONFIG = load_config(ROOT / "configs" / "round0.yaml")
 AGGS = list(CONFIG.aggregations)
 ATTEMPT_FILES = (MAPS_FILE, MAPS_INDEX_FILE, SCORES_FILE, INFERENCE_METADATA_FILE)

@@ -22,7 +22,7 @@ from project1.ops.experiment import (
     to_env,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 EXP = ROOT / "configs" / "experiments"
 RUNS = {
     "r0_392_vits.yaml": "reports/baseline_392/results/baseline392-20261125T200809Z-l4-small.json",

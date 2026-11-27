@@ -18,7 +18,7 @@ from project1.core.data import PATCH
 from project1.ops import cost
 
 RESOLUTIONS = [140, 280, 420]
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture(autouse=True)

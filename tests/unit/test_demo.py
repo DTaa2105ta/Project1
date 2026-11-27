@@ -22,7 +22,7 @@ from project1.core.contracts import (
 from project1.core.contracts.paths import INFERENCE_METADATA_FILE
 from project1.core.split import document_hash
 
-CONFIG = Path(__file__).resolve().parents[1] / "configs" / "round0.yaml"
+CONFIG = Path(__file__).resolve().parents[2] / "configs" / "round0.yaml"
 SIZE = (600, 600)
 RUN_ID = "synthetic-run"
 

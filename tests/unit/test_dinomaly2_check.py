@@ -19,7 +19,7 @@ from project1.analysis.dinomaly2_check import (
 )
 from project1.analysis.volume_counts import GPU_USD_PER_SECOND
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 SHA_A = "a" * 40
 SHA_B = "b" * 40
 

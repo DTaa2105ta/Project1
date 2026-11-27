@@ -29,7 +29,7 @@ from project1.core import split
 from project1.core.config import Config, config_hash, load_config
 from project1.ops import tracking
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CONCURRENT_WRITERS = 4  # test fixture, [A] PM
 COMMIT = "0123456789abcdef0123456789abcdef01234567"  # test-only fixture: 40 hex characters
 SUBMODULE = "89abcdef0123456789abcdef0123456789abcdef"  # test-only fixture

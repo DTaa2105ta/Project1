@@ -62,6 +62,9 @@ torchvision = { index = "pytorch-cu128", marker = "sys_platform == 'linux'" }
 testpaths = ["tests"]
 addopts = "--basetemp=.pytest_tmp --import-mode=importlib"
 markers = [
+    "unit: fast tests of one module (tests/unit; assigned by tests/conftest.py)",
+    "integration: several stages chained on synthetic data (tests/integration)",
+    "regression: committed reports equal a fresh regeneration, byte for byte (tests/regression)",
     "dl: needs torch; run by hand with `uv run --group dl pytest -m dl`, never in CPU CI",
 ]
 

@@ -7,7 +7,7 @@ import pytest
 
 from project1.core import split as sp
 
-CONFIG = Path(__file__).resolve().parent.parent / "configs" / "round0.yaml"
+CONFIG = Path(__file__).resolve().parents[2] / "configs" / "round0.yaml"
 # (good, defective) per class; round-half-up of 60%: 12->7 (7.2), 5->3 (3.0), 10->6, 4->2 (2.4)
 COUNTS = {"Casting_class1": (12, 19), "Casting_class2": (10, 5), "Casting_class3": (4, 7)}
 # dev targets: good 12->7, 10->6, 4->2 ; defective 19->11 (11.4), 5->3, 7->4 (4.2)
@@ -207,7 +207,7 @@ def test_cli_refuses_to_overwrite_different_split(data, tmp_path):
 
 
 def test_committed_split_is_valid():
-    path = Path(__file__).resolve().parent.parent / "split.json"
+    path = Path(__file__).resolve().parents[2] / "split.json"
     if not path.is_file():
         pytest.skip("split.json not generated yet")
     from project1.core.config import config_hash, load_config
