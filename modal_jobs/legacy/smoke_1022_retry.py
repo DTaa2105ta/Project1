@@ -28,10 +28,11 @@ from pathlib import Path
 
 import modal
 
-from project1.analysis import smoke_1022_retry as retry
-from project1.analysis import smoke_highres as hr
 from project1.analysis.dinomaly2_check import SUBMODULE_PATH, check_submodule
-from project1.analysis.smoke_test import (
+from project1.analysis.volume_counts import sha256_file
+from project1.legacy import smoke_1022_retry as retry
+from project1.legacy import smoke_highres as hr
+from project1.legacy.smoke_test import (
     CPU_CORES,
     MEMORY_GIB,
     finalize_result,
@@ -41,7 +42,6 @@ from project1.analysis.smoke_test import (
     render_results_table,
     write_result,
 )
-from project1.analysis.volume_counts import sha256_file
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = REPO_ROOT / "configs" / "round0.yaml"
@@ -102,8 +102,8 @@ def _run(params: dict) -> dict:
         import torch
         import torchvision
 
-        from project1.analysis.smoke_test import pick_dev_ids
         from project1.core.data import CastingDataset
+        from project1.legacy.smoke_test import pick_dev_ids
         from project1.model import dinomaly2_adapter as adapter
 
         device = "cuda"

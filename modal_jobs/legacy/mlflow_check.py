@@ -29,9 +29,9 @@ from pathlib import Path
 
 import modal
 
-from project1.analysis import mlflow_check as mc
 from project1.analysis.dinomaly2_check import check_submodule
-from project1.analysis.smoke_test import CPU_CORES, MEMORY_GIB, git_state, write_result
+from project1.legacy import mlflow_check as mc
+from project1.legacy.smoke_test import CPU_CORES, MEMORY_GIB, git_state, write_result
 from project1.ops.tracking import CHECK_DIR, MLFLOW_MOUNT, MLFLOW_VOLUME, RUNS_DIR
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

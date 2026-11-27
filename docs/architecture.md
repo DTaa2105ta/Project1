@@ -13,7 +13,8 @@ reader refuses an id that `split.json` puts in the holdout.
 | `project1.model` | `dinomaly2_adapter`: the thin adapter around the pinned upstream submodule (`third_party/Dinomaly2`, never edited) |
 | `project1.pipeline` | `inference` (map post-processing and image scores), `score_cell` (metrics with CIs), `compare` (paired differences), `leaderboard`, `monitor` (deployment drift) |
 | `project1.ops` | `tracking` (MLflow file store), `experiment_env` and `experiment` (run overrides, experiment files), `cost`, `git`, `run_checks` |
-| `project1.analysis` | one-off studies and their report generators (data statistics, duplicates, mask loss, smoke tests, baseline report) |
+| `project1.analysis` | data studies and their report generators (data statistics, duplicates, mask loss, count discrepancies), plus the submodule pin check and volume hashing used by the jobs |
+| `project1.legacy` | finished one-off smoke tests and checks (smoke 392 / high-res / 1022 retry, baseline report, MLflow check), kept only so their committed reports regenerate; live code must not import it |
 | `project1.cli` | the `p1` command; each subcommand calls one of the functions above |
 | `modal_jobs/` | `train.py`, `infer.py` (GPU jobs on Modal); `legacy/` holds the finished smoke and check jobs |
 

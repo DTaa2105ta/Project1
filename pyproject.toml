@@ -78,9 +78,9 @@ extend-exclude = ["third_party"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/project1/analysis/duplicates.py" = ["E501"]  # long report-text literals
-"src/project1/analysis/smoke_report.py" = ["E501"]  # long report-text literals
-"src/project1/analysis/baseline_report.py" = ["E501"]  # long report-text literals
-"src/project1/analysis/smoke_highres_report.py" = ["E501"]  # long report-text literals
+"src/project1/legacy/smoke_report.py" = ["E501"]  # long report-text literals
+"src/project1/legacy/baseline_report.py" = ["E501"]  # long report-text literals
+"src/project1/legacy/smoke_highres_report.py" = ["E501"]  # long report-text literals
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM"]

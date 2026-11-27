@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from project1.analysis import mlflow_check as mc
-from project1.analysis import smoke_test as st
 from project1.core import split
 from project1.core.config import load_config
+from project1.legacy import mlflow_check as mc
+from project1.legacy import smoke_test as st
 from project1.ops import tracking
 
 ROOT = Path(__file__).resolve().parents[2]

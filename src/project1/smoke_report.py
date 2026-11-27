@@ -1,4 +1,4 @@
-from project1.analysis.smoke_report import (
+from project1.legacy.smoke_report import (
     main,  # shim: `python -m project1.smoke_report` (moved, Refs #38)
 )
 

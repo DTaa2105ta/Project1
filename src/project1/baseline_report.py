@@ -1,4 +1,4 @@
-from project1.analysis.baseline_report import (
+from project1.legacy.baseline_report import (
     main,  # shim: `python -m project1.baseline_report` (moved, Refs #38)
 )
 

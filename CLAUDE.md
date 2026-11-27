@@ -55,7 +55,7 @@ If code, tasks and plan disagree, **the plan wins**. Never silently resolve a co
 ## Commands
 
 Only commands that exist are listed; update this section as tasks add them. Code layout:
-`src/project1/{core,model,pipeline,ops,analysis}` (`docs/architecture.md`); every older
+`src/project1/{core,model,pipeline,ops,analysis,legacy}` (`docs/architecture.md`); every older
 `python -m project1.<name>` still works through a shim. Windows: `PYTHONUTF8=1` for any modal command.
 
 ```bash

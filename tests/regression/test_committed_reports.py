@@ -10,12 +10,12 @@ import os
 import re
 from pathlib import Path
 
-from project1.analysis import baseline_report as br
-from project1.analysis import smoke_highres_report as shr
-from project1.analysis import smoke_report as sr
-from project1.analysis import smoke_test as st
 from project1.core.config import config_hash, load_config
 from project1.core.data import load_split
+from project1.legacy import baseline_report as br
+from project1.legacy import smoke_highres_report as shr
+from project1.legacy import smoke_report as sr
+from project1.legacy import smoke_test as st
 from project1.pipeline import leaderboard as lb
 from project1.pipeline import score_cell as sc
 

@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from project1.analysis import smoke_report as sr
-from project1.analysis import smoke_test as st
 from project1.core.config import load_config
+from project1.legacy import smoke_report as sr
+from project1.legacy import smoke_test as st
 from project1.model.dinomaly2_adapter import DEVIATIONS
 from project1.ops import cost
 

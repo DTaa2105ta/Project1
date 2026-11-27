@@ -24,8 +24,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from project1.analysis import smoke_highres as hr
-from project1.analysis import smoke_test as st
+from project1.legacy import smoke_highres as hr
+from project1.legacy import smoke_test as st
 from project1.model.dinomaly2_adapter import BATCH_SIZE
 
 # --- Parameters of issue #77 -------------------------------------------------------------------
