@@ -26,7 +26,7 @@ One tier: `uv run pytest -m unit` (or `integration`, `regression`). Without uv:
 
 ```mermaid
 flowchart LR
-  S[split.json + frozen config] --> T[train<br/>Modal GPU]
+  S[split.json + frozen config] --> T[train<br/>Modal GPU L4/ L40S/ H100]
   X[configs/experiments] -. P1_* .-> T
   T -->|checkpoint + TrainMetadata| V[(Modal Volume)]
   V --> I[infer<br/>Modal L4]
