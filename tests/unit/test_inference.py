@@ -13,7 +13,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from project1.analysis import smoke_test as st
 from project1.core.config import load_config
 from project1.core.contracts import (
     MAP_GRID,
@@ -309,7 +308,7 @@ job = _load_job()
 
 @pytest.fixture
 def round_prices(monkeypatch):
-    monkeypatch.setitem(st.GPU_USD_PER_SECOND, "L4", 0.001)
+    monkeypatch.setitem(cost.GPU_USD_PER_SECOND, "L4", 0.001)
     monkeypatch.setattr(cost, "CPU_USD_PER_CORE_SECOND", 0.0)
     monkeypatch.setattr(cost, "MEM_USD_PER_GIB_SECOND", 0.0)
 

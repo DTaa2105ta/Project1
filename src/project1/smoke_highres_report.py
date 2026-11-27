@@ -1,4 +1,4 @@
-from project1.analysis.smoke_highres_report import (
+from project1.legacy.smoke_highres_report import (
     main,  # shim: `python -m project1.smoke_highres_report` (moved, Refs #38)
 )
 

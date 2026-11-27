@@ -24,7 +24,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from project1.analysis import smoke_test as st
+from project1.legacy import smoke_test as st
 from project1.model.dinomaly2_adapter import (
     DEVIATIONS,
     LL_RATIO,

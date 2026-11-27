@@ -14,13 +14,13 @@ from pathlib import Path
 
 import pytest
 
-from project1.analysis import baseline_report as br
-from project1.analysis import smoke_test as st
 from project1.analysis.dinomaly2_check import PinStatus
 from project1.core.config import config_hash, load_config
 from project1.core.contracts import ContractError, TrainMetadata
 from project1.core.contracts.paths import CHECKPOINT_DIR_PATTERN
 from project1.core.contracts.provenance import RUN_ID_PATTERN
+from project1.legacy import baseline_report as br
+from project1.legacy import smoke_test as st
 from project1.model.dinomaly2_adapter import DEVIATIONS
 from project1.ops import cost
 from project1.ops.tracking import RUN_ID_PATTERN as TRACKING_RUN_ID_PATTERN

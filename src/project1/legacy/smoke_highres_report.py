@@ -27,9 +27,10 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from project1.analysis import smoke_highres as hr
-from project1.analysis import smoke_test as st
-from project1.analysis.smoke_report import (
+from project1.core.data import PATCH
+from project1.legacy import smoke_highres as hr
+from project1.legacy import smoke_test as st
+from project1.legacy.smoke_report import (
     CAP_OTHERS_USD,
     CAP_SMALLEST_USD,
     ROUND0_STEPS,
@@ -40,7 +41,6 @@ from project1.analysis.smoke_report import (
     project_cost,
     tokens_per_image,
 )
-from project1.core.data import PATCH
 from project1.model.dinomaly2_adapter import BATCH_SIZE, DEVIATIONS
 
 # --- commands and locations (printed in the report; relative paths only) ---------------------

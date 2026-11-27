@@ -23,8 +23,8 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from project1.analysis import smoke_test as st
-from project1.analysis.smoke_report import (
+from project1.legacy import smoke_test as st
+from project1.legacy.smoke_report import (
     PAPER_ID,
     PAPER_LR_QUOTE,
     UPSTREAM_ENV,

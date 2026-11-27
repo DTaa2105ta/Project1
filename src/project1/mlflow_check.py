@@ -1,4 +1,4 @@
-from project1.analysis.mlflow_check import (
+from project1.legacy.mlflow_check import (
     main,  # shim: `python -m project1.mlflow_check` (moved, Refs #38)
 )
 

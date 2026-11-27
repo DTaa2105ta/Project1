@@ -23,7 +23,8 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from project1.analysis.smoke_test import (
+from project1.core.config import load_config
+from project1.legacy.smoke_test import (
     CPU_CORES,
     CPU_USD_PER_CORE_SECOND,
     MEM_USD_PER_GIB_SECOND,
@@ -33,7 +34,6 @@ from project1.analysis.smoke_test import (
     smoke_resolution,
     spent_so_far,
 )
-from project1.core.config import load_config
 from project1.ops import tracking
 
 JOB_CAP_USD = 0.50  # owner decision 2026-11-25 (comment on #55): total over all launches

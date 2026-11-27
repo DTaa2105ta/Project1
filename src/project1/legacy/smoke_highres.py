@@ -15,9 +15,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from project1.analysis import smoke_test as st
-from project1.analysis.smoke_report import tokens_per_image
 from project1.core.data import PATCH
+from project1.legacy import smoke_test as st
+from project1.legacy.smoke_report import tokens_per_image
 
 # --- Parameters of issue #18 (owner decisions of 2026-11-25) ------------------------------------
 ISSUE_CAP_USD = 4.00  # decision (4); #55 ledger. NOT smoke_test.ISSUE_CAP_USD (#17's $3.00)

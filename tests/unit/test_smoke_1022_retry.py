@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from project1.analysis import smoke_1022_retry as retry
-from project1.analysis import smoke_highres as hr
-from project1.analysis import smoke_test as st
 from project1.core.data import PATCH
+from project1.legacy import smoke_1022_retry as retry
+from project1.legacy import smoke_highres as hr
+from project1.legacy import smoke_test as st
 from project1.ops import cost
 
 RESOLUTIONS = [140, 280, 420]
