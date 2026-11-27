@@ -3,12 +3,10 @@
 **Purpose.** Measure how well an unsupervised anomaly detector, Dinomaly2, finds and localizes very
 small surface defects on cast parts (HSS-IAD, subsets Casting 1-3). It is trained on good images
 only. The measurement follows a frozen protocol with paired 95% bootstrap confidence intervals.
-This is a personal, non-commercial project, with no DENSO data or process assumptions. Plan:
-`_docs/plan.md`; model card: [docs/model-card.md](docs/model-card.md); architecture:
-[docs/architecture.md](docs/architecture.md); earlier per-task notes:
-[docs/tasks-history.md](docs/tasks-history.md).
+This is a personal, non-commercial project. Architecture:
+[docs/architecture.md](docs/architecture.md).
 
-## Quickstart (no GPU, no dataset)
+## Quickstart
 
 ```bash
 git clone <this repository> project1 && cd project1
