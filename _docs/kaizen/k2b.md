@@ -168,3 +168,31 @@ selection rule (section 4) and the denominator rule stay as registered.
   metrics. A grid region takes the type of the native region(s) it overlaps. A merged region
   with mixed types is listed as "other" [A]. The native region lost at 256 has no grid region,
   and it is reported in the region count.
+
+## Amendment 2 (2026-11-28, owner decision, before any phase C result)
+
+Written and committed before any phase C GPU job or result exists. It overrides section 3, the
+phase C spec (`_docs/kaizen/k2b_phase_c.md`) and Amendment 1 wherever they differ (per-class
+training, A0, cap, seeds). Everything else stays as registered: the frozen post-processing
+(`_docs/kaizen/k2b_frozen.md`: S1 only, sigma 0), the selection rule (section 4), the
+denominator rule, and Amendment 1 (a)-(c). Reason: the owner has only $17 left on Modal, and A0
+per class alone projects $19.93 (K1's measured 0.556 s/step on H100, three 10,000-step models).
+
+- **(a)** Arms train **multi-class** on the three Casting classes, as K1 did. Per-class training
+  is dropped.
+- **(b)** **A0** is the existing K1 run `k1b644-20261126T141828Z-h100-base` with the frozen S1
+  sigma 0 maps of phase B attempt 3. Nothing is retrained for A0.
+- **(c)** **A2m:** native 518 px crops, uniform sampling, overlapping tiles stride 259 (mean over
+  covering tiles), 10,000 steps, K1 recipe otherwise. **A1m:** full frame 1022 with
+  `torch.nn.functional.scaled_dot_product_attention` in the encoder attention behind a flag
+  (default off), K1 recipe otherwise. A1m is conditional on (e).
+- **(d)** Per-class metrics are read from the multi-class models and are descriptive only.
+- **(e)** GPU cap **$15 in total** for phase C; the rest of the $17 stays untouched and the cap is
+  never exceeded. First, 100-step timing smokes of A2m and A1m on H100 and on L40S, printing the
+  measured step time and the projected cost per GPU. Each arm trains on the GPU with the lower
+  projected cost (GPU type is the only allowed deviation from K1's recipe, and it is recorded).
+  A1m is launched, in parallel with A2m, only if projected A2m + A1m + $1.50 (inference and
+  evaluation) fits the cap; otherwise A2m runs alone and A1m is recorded as infeasible under the
+  cap, with the numbers.
+- **(f)** Two extra seeds for the winner only if A2m passes the selection rule and they fit what
+  remains of the cap. If no arm passes, nothing more is spent and no speculative arm is started.
