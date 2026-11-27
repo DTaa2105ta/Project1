@@ -18,6 +18,7 @@ Cost: CPU and memory only (``CPU_CORES_EVAL`` cores, ``MEMORY_GIB_EVAL`` GiB); t
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -28,7 +29,7 @@ from project1.ops.cost import CPU_USD_PER_CORE_SECOND, MEM_USD_PER_GIB_SECOND
 
 CPU_CORES_EVAL = 8.0
 MEMORY_GIB_EVAL = 16
-CAP_USD = 0.60
+CAP_USD = float(os.environ.get("K2B_EVAL_CAP_USD") or 0.60)  # read at import: sets the timeout
 PRICE = CPU_CORES_EVAL * CPU_USD_PER_CORE_SECOND + MEMORY_GIB_EVAL * MEM_USD_PER_GIB_SECOND
 TIMEOUT_S = int(CAP_USD / PRICE)
 
