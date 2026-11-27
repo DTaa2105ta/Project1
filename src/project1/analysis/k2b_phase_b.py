@@ -175,7 +175,8 @@ def recall_ci(maps_a, maps_b, inputs, regions, target: float, keys: list[str]) -
 
         def metric(data, _y, key=key):
             sel, which = data[0], int(data[1][0])
-            det, tot = ks.recall_groups(peaks[which], regions, threshold(which, sel), sel)[key]
+            groups = ks.recall_groups(peaks[which], regions, threshold(which, sel), sel)
+            det, tot = groups.get(key, (0, 0))  # no region of this group in the resample: NaN
             return det / tot if tot else float("nan")
 
         d = paired_bootstrap_diff(

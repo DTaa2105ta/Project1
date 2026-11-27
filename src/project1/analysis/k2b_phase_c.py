@@ -369,7 +369,7 @@ def run(args) -> tuple[dict, dict]:
 
     arms = [a for a in maps if a not in (ROW_A0, ROW_REF)]
     verdicts = {}
-    for name in [*arms, ROW_REF]:
+    for name in [] if getattr(args, "skip_ci", False) else [*arms, ROW_REF]:
         rows, rule = coprimary_diffs(maps[name], maps[ROW_A0], a0_inputs, config, args.workers)
         entry = {"coprimary": rows, "p_ap": pap_diff(maps[name], maps[ROW_A0], a0_inputs)}
         entry["recall"] = {}

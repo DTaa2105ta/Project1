@@ -55,7 +55,7 @@ image = (
     image=image,
     volumes={"/data": data_volume, "/runs": runs_volume},
 )
-def evaluate(arms: list[str], panels: bool, workers: int) -> dict:
+def evaluate(arms: list[str], panels: bool, workers: int, skip_ci: bool = False) -> dict:
     import argparse
     import os
     import tempfile
@@ -75,11 +75,25 @@ def evaluate(arms: list[str], panels: bool, workers: int) -> dict:
         data=Path("/data"),
         runs_root=Path("/runs"),
         panel_dir=panel_dir,
+        skip_ci=skip_ci,
     )
     result, maps = pc.run(args)
     config = load_config(args.config)
-    rows = pc.csv_rows(result)
+    rows = pc.csv_rows(result) if not skip_ci else []
     png = {}
+    try:
+        _panels(result, maps, args, config, sc, pc, panels, png)
+    except Exception:  # the numbers must come back even if a panel fails
+        import traceback
+
+        result["panel_error"] = traceback.format_exc()
+    result["holdout_log_exists"] = Path("holdout_access.jsonl").exists()
+    result["container_seconds"] = time.monotonic() - t0
+    return {"result": json.loads(json.dumps(result, default=float)), "csv_rows": rows, "png": png}
+
+
+def _panels(result, maps, args, config, sc, pc, panels, png) -> None:
+    panel_dir = args.panel_dir
     if panels:
         names = [a for a in maps if a not in (pc.ROW_A0, pc.ROW_REF)]
         best = result["selection"]["kept_arm"] or max(
@@ -98,14 +112,17 @@ def evaluate(arms: list[str], panels: bool, workers: int) -> dict:
             result, maps, list(a0.image_ids), a0.labels, a0.classes, args, best
         )
         result["panel_arm"] = best
-        png = {p.name: p.read_bytes() for p in panel_dir.glob("*.png")}
-    result["holdout_log_exists"] = Path("holdout_access.jsonl").exists()
-    result["container_seconds"] = time.monotonic() - t0
-    return {"result": json.loads(json.dumps(result, default=float)), "csv_rows": rows, "png": png}
+        png.update({p.name: p.read_bytes() for p in panel_dir.glob("*.png")})
 
 
 @app.local_entrypoint()
-def main(arm: str = "", panels: bool = False, workers: int = 7, tag: str = "phase_c") -> None:
+def main(
+    arm: str = "",
+    panels: bool = False,
+    workers: int = 7,
+    tag: str = "phase_c",
+    skip_ci: bool = False,
+) -> None:
     from project1.analysis import k2b_phase_c as pc
 
     arms = [a for a in arm.split(",") if a]
@@ -120,7 +137,7 @@ def main(arm: str = "", panels: bool = False, workers: int = 7, tag: str = "phas
     t0 = time.monotonic()
     out, error = None, None
     try:
-        out = evaluate.remote(arms, panels, workers)
+        out = evaluate.remote(arms, panels, workers, skip_ci)
     except BaseException as exc:
         error = f"{type(exc).__name__}: {str(exc)[:300]}"
     wall = time.monotonic() - t0
@@ -151,7 +168,10 @@ def main(arm: str = "", panels: bool = False, workers: int = 7, tag: str = "phas
         png_dir = Path(f"demo_out/k2b_eval_{tag}")
     json_path.parent.mkdir(parents=True, exist_ok=True)
     json_path.write_text(json.dumps(out["result"], indent=1) + "\n", encoding="utf-8")
-    pc.write_csv(csv_path, out["csv_rows"])
+    if out["csv_rows"]:
+        pc.write_csv(csv_path, out["csv_rows"])
+    if out["result"].get("panel_error"):
+        print("PANEL ERROR:", out["result"]["panel_error"], file=sys.stderr)
     png_dir.mkdir(parents=True, exist_ok=True)
     for name, data in out["png"].items():
         (png_dir / name).write_bytes(data)
