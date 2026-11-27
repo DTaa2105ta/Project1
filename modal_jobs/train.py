@@ -636,7 +636,8 @@ def _train(params: dict) -> dict:
                 del x
                 torch.cuda.empty_cache()
                 if not out["attention_parity"]["within"]:
-                    raise TrainingStopped("SDPA parity outside its tolerance; no training")
+                    problems.append("SDPA parity outside its tolerance; no training")
+                    raise TrainingStopped(problems[-1])
             out["model"] = {
                 "backbone": params["backbone"],
                 "trainable_params": built.n_trainable,
@@ -665,7 +666,8 @@ def _train(params: dict) -> dict:
                     "peak_alloc_mib": torch.cuda.max_memory_allocated() / 2**20,
                     "peak_reserved_mib": torch.cuda.max_memory_reserved() / 2**20,
                 }
-                raise TrainingStopped(f"CUDA out of memory: {str(exc)[:300]}") from exc
+                problems.append(f"CUDA out of memory: {str(exc)[:300]}")  # ok must be False
+                raise TrainingStopped(problems[-1]) from exc
             out["train_seconds"] = time.monotonic() - t_train
             train = out["train"]
             for step, value in enumerate(train["losses"], start=1):

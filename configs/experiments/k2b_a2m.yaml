@@ -1,0 +1,14 @@
+# K2b arm A2m (k2b.md section 3, Amendments 1 and 2): multi-class, native 518 px crops with uniform
+# origins, K1 recipe otherwise. GPU L40S: lower projected cost than H100 in the 100-step smokes
+# (0.576 s vs 0.333 s per step; $3.66 vs $4.01), the only allowed deviation from K1 (Amendment 2 (e)).
+name: k2ba2m
+resolution: 518
+crop: 518
+backbone: dinov2reg_vit_base_14
+steps: 10000
+seed: 9
+gpu: L40S
+cap_usd: 4.5
+allow_no_estimate: true
+arm: "k2b:A2m"
+registration: "_docs/kaizen/k2b.md section 3, Amendment 1 (bc770c6), Amendment 2 (086e202)"
