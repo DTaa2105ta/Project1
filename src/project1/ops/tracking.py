@@ -285,8 +285,14 @@ def _check_start(
     gpu_type: str,
     extra_params: Mapping[str, object],
     extra_tags: Mapping[str, object],
+    allow_kaizen_resolution: bool = False,
 ) -> None:
-    """Raise ``IncompleteRunError`` naming the field when a start field is missing or invalid."""
+    """Raise ``IncompleteRunError`` naming the field when a start field is missing or invalid.
+
+    ``allow_kaizen_resolution`` (k2b A2m, default False): the model input size may be outside the
+    frozen ``resolutions`` (a kaizen change, k2b.md section 5), but must be a positive multiple of
+    14; the run is then tagged ``kaizen_resolution=true``.
+    """
     problems: list[str] = []
     if not isinstance(run_id, str) or not RUN_ID_PATTERN.match(run_id):
         problems.append(f"run_id {run_id!r} does not match {RUN_ID_PATTERN.pattern}")
@@ -299,7 +305,15 @@ def _check_start(
         )
     if isinstance(seed, bool) or not isinstance(seed, int):
         problems.append(f"seed {seed!r} is not an int (the training seed, not split.seed)")
-    if resolution not in config.resolutions:
+    if allow_kaizen_resolution:
+        if (
+            isinstance(resolution, bool)
+            or not isinstance(resolution, int)
+            or resolution <= 0
+            or resolution % 14
+        ):
+            problems.append(f"kaizen resolution {resolution!r} is not a positive multiple of 14")
+    elif resolution not in config.resolutions:
         problems.append(f"resolution {resolution!r} is not in the config's {config.resolutions}")
     for name, sha in (("submodule_commit", submodule_commit), ("git_commit", git_commit)):
         if not isinstance(sha, str) or not _GIT_SHA.match(sha):
@@ -359,6 +373,7 @@ def track_run(
     aggregation: str = NO_AGGREGATION,
     extra_params: Mapping[str, object] | None = None,
     extra_tags: Mapping[str, object] | None = None,
+    allow_kaizen_resolution: bool = False,
 ) -> Iterator[TrackedRun]:
     """Log one run into the file store at ``tracking_path``; see the module docstring.
 
@@ -373,6 +388,8 @@ def track_run(
     lacks a required field it is ended FAILED and ``IncompleteRunError`` names the fields.
     """
     extra_params, extra_tags = dict(extra_params or {}), dict(extra_tags or {})
+    if allow_kaizen_resolution:
+        extra_tags.setdefault("kaizen_resolution", "true")
     _check_start(
         run_id=run_id,
         run_kind=run_kind,
@@ -386,6 +403,7 @@ def track_run(
         gpu_type=gpu_type,
         extra_params=extra_params,
         extra_tags=extra_tags,
+        allow_kaizen_resolution=allow_kaizen_resolution,
     )
     try:
         split_hash = verify_file(Path(split_path))

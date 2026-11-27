@@ -267,6 +267,7 @@ def _run(params: dict) -> dict:
                 "attn_impl": attn_impl,
             },
             extra_tags=params.get("tags") or {},
+            allow_kaizen_resolution=crop is not None,
         ) as run:
             client, _ = open_store(RUNS_DIR)
             tags = client.get_run(run.mlflow_run_id).data.tags

@@ -202,3 +202,18 @@ def test_tiled_grid_maps_constant_and_full_cover():
     out = tiled_grid_maps(g, tiles, 518, 1024, "S1")
     assert out.shape == (1, 256, 256)
     assert np.allclose(out, 0.25)
+
+
+def test_size_bin_label_and_size_groups():
+    from project1.analysis.k2b_sweep import size_bin_label
+
+    assert size_bin_label(3.0, 2.0, (1, 2, 4)) == "<1"  # 0.75 patch
+    assert size_bin_label(4.0, 2.0, (1, 2, 4)) == "1-2"  # exactly 1: lower edge inclusive
+    assert size_bin_label(12.0, 2.0, (1, 2, 4)) == "2-4"
+    assert size_bin_label(16.0, 2.0, (1, 2, 4)) == ">=4"
+    peaks = [np.array([0.9, 0.1])]
+    regions = [
+        GridRegion(0, 1, TYPE_OTHER, 20.0, 1, "<1"),
+        GridRegion(0, 2, TYPE_OTHER, 20.0, 1, "<1"),
+    ]
+    assert recall_groups(peaks, regions, 0.5)["size:<1"] == (1, 2)

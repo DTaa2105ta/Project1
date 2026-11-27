@@ -190,6 +190,7 @@ class GridRegion:
     region_type: str
     width: float  # native px, from the largest-overlap native region
     n_native: int  # native regions overlapping
+    size_bin: str = ""  # phase C: recall-by-size group ("<1", "1-2", "2-4", ">=4"); "" = not used
 
 
 def width_bucket(width: float) -> str:
@@ -300,6 +301,8 @@ def recall_groups(
             add(f"type:{r.region_type}", hit)
             add(f"width:{width_bucket(r.width)}", hit)
             add("half_patch_644:" + ("under" if r.width < HALF_PATCH_644_PX else "over"), hit)
+            if r.size_bin:
+                add(f"size:{r.size_bin}", hit)
     return {k: (v[0], v[1]) for k, v in tally.items()}
 
 
@@ -374,3 +377,16 @@ def postprocess_tiled(
         s = sigma_grid(sigma_patch, native)
         blurred = np.stack([blur_sweep(m, s) for m in fused])
     return blurred.astype(np.float32)
+
+
+def size_bin_label(area_px: float, patch_size: float, edges: Sequence[float]) -> str:
+    """Recall-by-size group of a region: area in patches (``area / patch_size**2``) against
+    ``edges`` (``core.metrics.secondary.SIZE_BIN_EDGES``), lower edge inclusive."""
+    size = area_px / patch_size**2
+    lows = [None, *edges]
+    for lo, hi in zip(lows, [*edges, None], strict=True):
+        if hi is None or size < hi:
+            if lo is None:
+                return f"<{hi:g}"
+            return f">={lo:g}" if hi is None else f"{lo:g}-{hi:g}"
+    raise AssertionError

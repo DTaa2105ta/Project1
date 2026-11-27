@@ -617,6 +617,7 @@ def _train(params: dict) -> dict:
                 **{k: str(v) for k, v in k2b_parameters().items()},
             },
             extra_tags=k2b_tags(params["backbone"]),
+            allow_kaizen_resolution=OVERRIDES.crop is not None,
         ) as run:
             out["mlflow"] = {"mlflow_run_id": run.mlflow_run_id, "store": "project1-mlflow:runs"}
             adapter.seed_everything(params["seed"])
