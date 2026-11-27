@@ -262,6 +262,17 @@ def recall_keys() -> list[str]:
     )
 
 
+def present_keys(regions, n_images: int) -> list[str]:
+    """The groups of :func:`recall_keys` that hold at least one region (a CI of an empty group is
+    undefined). Groups with no region are reported as 0/0 in the point counts; no region is
+    dropped: every region is in ``all``."""
+    peaks = [np.zeros(0)] * n_images
+    for r in regions:
+        peaks[r.image] = np.zeros(max(len(peaks[r.image]), r.label))
+    counts = ks.recall_groups(peaks, regions, 1.0)
+    return [k for k in recall_keys() if counts.get(k, (0, 0))[1] > 0]
+
+
 # ------------------------------------------------------------------------------------------------
 # run
 # ------------------------------------------------------------------------------------------------
@@ -368,13 +379,15 @@ def run(args) -> tuple[dict, dict]:
         print(f"{name}: AU-PRO@0.05 {point['aupro_005']:.4f}")
 
     arms = [a for a in maps if a not in (ROW_A0, ROW_REF)]
+    keys = present_keys(regions, len(a0_inputs.image_ids))
+    result["recall_ci_groups"] = keys
     verdicts = {}
     for name in [] if getattr(args, "skip_ci", False) else [*arms, ROW_REF]:
         rows, rule = coprimary_diffs(maps[name], maps[ROW_A0], a0_inputs, config, args.workers)
         entry = {"coprimary": rows, "p_ap": pap_diff(maps[name], maps[ROW_A0], a0_inputs)}
         entry["recall"] = {}
         for t in config.recall_by_size.pixel_fpr_targets:
-            rc = recall_ci(maps[name], maps[ROW_A0], a0_inputs, regions, t, recall_keys())
+            rc = recall_ci(maps[name], maps[ROW_A0], a0_inputs, regions, t, keys)
             entry["recall"][f"{t:g}"] = {k: _pair(v) for k, v in rc.items()}
         if name != ROW_REF:
             entry["selection"] = selection_verdict(rule, config.aggregations)

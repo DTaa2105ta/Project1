@@ -79,7 +79,13 @@ def evaluate(arms: list[str], panels: bool, workers: int, skip_ci: bool = False)
     )
     result, maps = pc.run(args)
     config = load_config(args.config)
-    rows = pc.csv_rows(result) if not skip_ci else []
+    rows = []
+    try:
+        rows = pc.csv_rows(result) if not skip_ci else []
+    except Exception:  # rebuilt locally from the JSON if needed
+        import traceback
+
+        result["csv_error"] = traceback.format_exc()
     png = {}
     try:
         _panels(result, maps, args, config, sc, pc, panels, png)

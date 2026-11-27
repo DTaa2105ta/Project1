@@ -11,7 +11,8 @@ def ci(est, lo, hi):
     return {"estimate": est, "lower": lo, "upper": hi}
 
 
-def diffs(target=ci(0.05, 0.01, 0.09), **over):
+def diffs(target=None, **over):
+    target = target or ci(0.05, 0.01, 0.09)
     d = {"AU-PRO@0.05": target, "AU-PRO@0.30": ci(0.0, -0.02, 0.02)}
     for a in AGGS:
         d[f"I-AUROC/{a}"] = ci(0.0, -0.05, 0.05)
@@ -53,3 +54,16 @@ def test_parse_arm():
         "k2ba2m518-20261128T000000Z-h100-base",
         1,
     )
+
+
+def test_present_keys_skips_empty_groups_only():
+    from project1.analysis.k2b_phase_c import present_keys
+    from project1.analysis.k2b_sweep import TYPE_DISC, GridRegion
+
+    regions = [
+        GridRegion(0, 1, TYPE_DISC, 11.3, 1, "<1"),
+        GridRegion(1, 1, TYPE_DISC, 9.0, 1, "<1"),
+    ]
+    keys = present_keys(regions, 3)
+    assert "all" in keys and "size:<1" in keys and "type:stamped disc" in keys
+    assert "size:>=4" not in keys and "type:scratch-like" not in keys
