@@ -48,10 +48,9 @@ from mlflow.entities import Param, ViewType
 from mlflow.entities import Run as MlflowRun
 from mlflow.utils.validation import MAX_TAG_VAL_LENGTH
 
-from project1.analysis.volume_counts import estimate_cost
 from project1.core.config import Config, config_hash
 from project1.core.split import verify_file
-from project1.ops.cost import GPU_USD_PER_SECOND, cost_usd, price_per_second
+from project1.ops.cost import GPU_USD_PER_SECOND, cost_usd, estimate_cost, price_per_second
 
 FILE_STORE_ENV = "MLFLOW_ALLOW_FILE_STORE"  # MLflow 3.x refuses a file store without it
 EXPERIMENT_NAME = "project1"

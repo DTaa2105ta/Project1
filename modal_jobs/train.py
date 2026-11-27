@@ -45,8 +45,6 @@ from pathlib import Path
 
 import modal
 
-from project1.analysis.dinomaly2_check import SUBMODULE_PATH, check_submodule
-from project1.analysis.volume_counts import sha256_file
 from project1.core.contracts import (
     RUNS_VOLUME,
     TrainMetadata,
@@ -67,6 +65,7 @@ from project1.ops.cost import (
     load_results,
     price_per_second,
     project_cost,
+    sha256_file,
     spent_so_far,
     timeout_for,
 )
@@ -78,6 +77,7 @@ from project1.ops.experiment_env import (
 )
 from project1.ops.git import git_state
 from project1.ops.run_checks import loss_decreased, loss_medians, smoke_resolution
+from project1.ops.submodule import SUBMODULE_PATH, check_submodule
 from project1.ops.tracking import MLFLOW_MOUNT, MLFLOW_VOLUME, RUNS_DIR, track_run
 
 # --- experiment overrides (plan section 14, 2026-11-26): P1_* environment variables, read at
@@ -109,7 +109,7 @@ RUN_ID_PREFIX = OVERRIDES.experiment or "baseline"
 LOADBACK_BATCH_RULE = "the first BATCH_SIZE train ids in sorted order, model in eval mode"
 LOADBACK_TOLERANCE = 0.0  # exactly equal float32 loss values, same GPU type
 LOSS_CHECK_FRACTION = 0.10  # no-decrease rule: median of the last 10% < median of the first 10%
-NUM_WORKERS = 4  # as modal_jobs/smoke_392.py
+NUM_WORKERS = 4  # as the smoke_392 job (removed, Refs #38)
 LOADBACK_TIMEOUT_CEILING_S = 600  # loading a checkpoint and one batch takes minutes at most
 LOADBACK_MIN_TIMEOUT_S = 120  # the load-back is not launched with less than this left
 
@@ -125,7 +125,7 @@ RESULTS_DIR = (
     if OVERRIDES.active
     else REPO_ROOT / "reports" / "baseline_392" / "results"
 )
-SMOKE_RESULTS_DIR = REPO_ROOT / "reports" / "smoke_392" / "results"
+SMOKE_RESULTS_DIR = REPO_ROOT / "reports" / "archive" / "smoke_392" / "results"
 
 UPSTREAM_DIR = "/opt/Dinomaly2"
 REMOTE_DIR = "/opt/project1"  # config, its recorded hash and split.json baked into the image
@@ -419,7 +419,7 @@ weights_volume = modal.Volume.from_name(WEIGHTS_VOLUME, create_if_missing=True)
 runs_volume = modal.Volume.from_name(RUNS_VOLUME)  # must exist: `modal volume create`
 mlflow_volume = modal.Volume.from_name(MLFLOW_VOLUME)  # must exist (task #19)
 
-# The first layers are those of modal_jobs/smoke_1022_retry.py, so Modal reuses its cached image.
+# The first layers are those of the smoke_1022_retry job (removed, Refs #38); Modal reuses them.
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .uv_sync(str(REPO_ROOT), groups=["dl"], extra_options="--no-dev")

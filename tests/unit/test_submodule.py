@@ -4,20 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from project1.analysis.dinomaly2_check import (
-    JOB_CAP_USD,
-    JOB_TIMEOUT_S,
+from project1.ops.submodule import (
     SENTINEL_FILE,
     SUBMODULE_PATH,
     check_submodule,
-    cost_line,
-    download_complete,
     evaluate_pin,
-    human_size,
     parse_gitlink,
-    render_weights_report,
 )
-from project1.analysis.volume_counts import GPU_USD_PER_SECOND
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SHA_A = "a" * 40
@@ -57,45 +50,6 @@ def test_evaluate_pin_no_gitlink_and_dirty_tree():
     msgs = evaluate_pin(exists=True, recorded=None, checked_out=SHA_A, dirty=True)
     assert any("not a pinned submodule" in m for m in msgs)
     assert any("local modifications" in m for m in msgs)
-
-
-def test_human_size():
-    assert human_size(512) == "512 B"
-    assert human_size(88291785) == "84.2 MiB"
-    assert human_size(3 * 1024**3) == "3.0 GiB"
-
-
-def test_download_complete_three_states():
-    assert download_complete(100, 100) is True
-    assert download_complete(99, 100) is False
-    assert download_complete(100, None) is None
-
-
-def test_timeout_is_below_the_cap_bound():
-    assert JOB_TIMEOUT_S * GPU_USD_PER_SECOND <= JOB_CAP_USD
-
-
-def test_cost_line_hand_computed():
-    # 3600 s = 1 GPU-hour = 3600 * 0.000164 = $0.5904
-    line = cost_line(3600.0, "x")
-    assert "1.00000 GPU-h" in line and "$0.59040" in line
-
-
-def test_render_weights_report_marks_incomplete_download():
-    info = {
-        "file_name": "w.pth",
-        "size_bytes": 10,
-        "remote_size_bytes": 20,
-        "download_complete": False,
-        "downloaded_now": True,
-        "url": "https://example.test/w.pth",
-        "sha256": "0" * 64,
-        "path": "/weights/w.pth",
-        "missing_keys": [],
-        "unexpected_keys": [],
-    }
-    text = render_weights_report(info)
-    assert "w.pth" in text and "https://example.test/w.pth" in text and "**NO**" in text
 
 
 # --- real git repositories in a temp dir (git is on every CI runner) -----------------------------

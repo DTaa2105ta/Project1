@@ -4,7 +4,8 @@
 small surface defects on cast parts (HSS-IAD, subsets Casting 1-3). It is trained on good images
 only. The measurement follows a frozen protocol with paired 95% bootstrap confidence intervals.
 This is a personal, non-commercial project. Architecture:
-[docs/architecture.md](docs/architecture.md).
+[docs/architecture.md](docs/architecture.md); setup, commands, known failures and spend:
+[docs/operations.md](docs/operations.md); model card: [docs/model-card.md](docs/model-card.md).
 
 ## Quickstart
 
