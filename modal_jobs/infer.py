@@ -100,9 +100,18 @@ class PreflightError(RuntimeError):
 # =================================================================================================
 
 
-def job_timeout_s() -> int:
-    """``floor((ISSUE_CAP_USD / MAX_LAUNCHES) / price_per_second(GPU))`` (no ceiling)."""
-    return timeout_for(GPU, ISSUE_CAP_USD / MAX_LAUNCHES, ceiling_s=10**9)
+def job_timeout_s(cap_usd: float | None = None) -> int:
+    """``floor(share / price_per_second(GPU))`` (no ceiling).
+
+    ``share`` is ``ISSUE_CAP_USD / MAX_LAUNCHES``, or ``cap_usd`` when a launch is given its own,
+    smaller cap (``--cap-usd``; #36 dev visualisation). A cap above the share is refused.
+    """
+    share = ISSUE_CAP_USD / MAX_LAUNCHES
+    if cap_usd is not None:
+        if not 0 < cap_usd <= share:
+            raise ValueError(f"cap_usd {cap_usd} must be in (0, {share}] (the per-launch share)")
+        share = cap_usd
+    return timeout_for(GPU, share, ceiling_s=10**9)
 
 
 def preflight(config_path: Path, hash_path: Path, split_path: Path) -> tuple[dict, object]:
@@ -158,7 +167,7 @@ def launch_records(results_dir: Path, run_id: str) -> list[dict]:
     return [r for r in records if r.get("run_id") == run_id]
 
 
-def launch_refusal(results_dir: Path, run_id: str) -> str | None:
+def launch_refusal(results_dir: Path, run_id: str, cap_usd: float | None = None) -> str | None:
     """A reason not to launch for ``run_id`` (``None`` when a launch may start)."""
     earlier = launch_records(results_dir, run_id)
     if len(earlier) >= MAX_LAUNCHES:
@@ -167,7 +176,7 @@ def launch_refusal(results_dir: Path, run_id: str) -> str | None:
             "another needs the owner's approval from the reserve, logged on #55"
         )
     spent = sum(r.get("cost_usd_upper") or 0.0 for r in earlier)
-    worst = cost_usd(job_timeout_s(), GPU)
+    worst = cost_usd(job_timeout_s(cap_usd), GPU)
     if not can_launch(spent, worst, ISSUE_CAP_USD):
         return f"spent ${spent:.3f} + worst case ${worst:.3f} passes the cap ${ISSUE_CAP_USD:.2f}"
     return None
@@ -490,8 +499,12 @@ def _estimate(n_images: int) -> float | None:
 
 
 @app.local_entrypoint()
-def main(run_id: str, dry_run: bool = False) -> None:
-    """``--run-id`` of a training run (#20 or #23); ``--dry-run`` only runs the local checks."""
+def main(run_id: str, dry_run: bool = False, cap_usd: float = 0.0) -> None:
+    """``--run-id`` of a training run (#20 or #23); ``--dry-run`` only runs the local checks.
+
+    ``--cap-usd`` (> 0) gives this launch its own cap, below the per-launch share: the Modal
+    timeout becomes ``floor(cap_usd / price per second)``. The model, maps and scores are the same.
+    """
     from project1.core.contracts import dev_count
 
     pin = check_submodule(REPO_ROOT)
@@ -502,7 +515,11 @@ def main(run_id: str, dry_run: bool = False) -> None:
     except PreflightError as exc:
         _fail(str(exc))
     n_dev = dev_count(SPLIT_PATH)
-    timeout = job_timeout_s()
+    cap = cap_usd if cap_usd > 0 else None
+    try:
+        timeout = job_timeout_s(cap)
+    except ValueError as exc:
+        _fail(str(exc))
     estimate = _estimate(n_dev)
     earlier = launch_records(RESULTS_DIR, run_id)
     print(
@@ -512,7 +529,7 @@ def main(run_id: str, dry_run: bool = False) -> None:
         f"{'n/a' if estimate is None else f'${estimate:.3f}'} per launch; cap "
         f"${ISSUE_CAP_USD:.2f} over {MAX_LAUNCHES} launches; earlier launches {len(earlier)}"
     )
-    refusal = launch_refusal(RESULTS_DIR, run_id)
+    refusal = launch_refusal(RESULTS_DIR, run_id, cap)
     if refusal:
         _fail(f"refused: {refusal}")
     if dry_run:
@@ -535,7 +552,8 @@ def main(run_id: str, dry_run: bool = False) -> None:
     t0 = time.monotonic()
     remote, error = None, None
     try:
-        remote = infer.remote(params)
+        fn = infer if cap is None else infer.with_options(timeout=timeout)
+        remote = fn.remote(params)
     except BaseException as exc:  # timeout, lost connection, Ctrl-C: the launch still counts
         error = f"{type(exc).__name__}: {str(exc)[:300] or 'no message'}"
     wall = time.monotonic() - t0
@@ -547,6 +565,7 @@ def main(run_id: str, dry_run: bool = False) -> None:
             "params": params,
             "gpu": GPU,
             "timeout_seconds": timeout,
+            "cap_usd": cap,
             "wall_seconds": wall,
             "cost_usd_upper": cost_usd(wall, GPU),
             "gpu_hours_upper": wall / 3600,
