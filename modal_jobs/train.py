@@ -190,6 +190,9 @@ def preflight(
         check_resolution(OVERRIDES.resolution, list(config.resolutions))
     except OverrideError as exc:
         raise PreflightError(str(exc)) from exc
+    resolution = OVERRIDES.resolution or smoke_resolution(config.resolutions)
+    if OVERRIDES.crop is not None:  # k2b A2m: native crops; the crop side is the model input size
+        resolution = OVERRIDES.crop
     info = {
         "config_hash": computed,
         "recorded_config_hash": recorded,
@@ -199,7 +202,7 @@ def preflight(
         "seed": seed,
         "seed_ok": True,
         "split_seed": config.split.seed,
-        "resolution": OVERRIDES.resolution or smoke_resolution(config.resolutions),
+        "resolution": resolution,
     }
     if OVERRIDES.active:
         info["experiment_overrides"] = dict(OVERRIDES.env)
@@ -400,7 +403,30 @@ def run_parameters(seed: int, resolution: int, split_seed: int) -> dict:
         "loss_check_fraction": LOSS_CHECK_FRACTION,
         "loadback_batch_rule": LOADBACK_BATCH_RULE,
         "loadback_tolerance": LOADBACK_TOLERANCE,
+        **k2b_parameters(),
     }
+
+
+def k2b_parameters() -> dict:
+    """The k2b flags of this run (``{}`` when none is set, so default records are unchanged)."""
+    out: dict = {}
+    if OVERRIDES.crop is not None:
+        out["crop"] = OVERRIDES.crop
+        out["crop_sampling"] = "uniform"
+        out["input"] = "native-scale crops, no resize"
+    if OVERRIDES.attn != "eager":
+        out["attn_impl"] = OVERRIDES.attn
+    if OVERRIDES.arm is not None:
+        out["arm"] = OVERRIDES.arm
+    return out
+
+
+def k2b_tags(backbone: str) -> dict:
+    """MLflow tags ``experiment``, ``arm``, ``backbone`` from ``P1_ARM`` (``{}`` when unset)."""
+    if OVERRIDES.arm is None:
+        return {}
+    kaizen, arm = OVERRIDES.arm.split(":")
+    return {"experiment": kaizen, "arm": arm, "backbone": backbone}
 
 
 # =================================================================================================
@@ -541,7 +567,14 @@ def _train(params: dict) -> dict:
             problems.append("split.json on the Volume differs from the local one")
             return out
         res = params["resolution"]
-        train_ds = CastingDataset(DATA_MOUNT, split_file, "train", res)
+        if OVERRIDES.crop is not None:  # k2b A2m: native crops, uniform origins
+            from project1.core.data import NativeCropDataset
+
+            train_ds = NativeCropDataset(DATA_MOUNT, split_file, "train", res, mode="uniform")
+            fixed_ds = NativeCropDataset(DATA_MOUNT, split_file, "train", res, mode="center")
+        else:
+            train_ds = CastingDataset(DATA_MOUNT, split_file, "train", res)
+            fixed_ds = train_ds
         ids = train_ds.ids
         parts = [i.split("/") for i in ids]
         in_split = set(ids) & set(split_index(split_file))
@@ -581,14 +614,28 @@ def _train(params: dict) -> dict:
                 "batch_size": adapter.BATCH_SIZE,
                 "lr_schedule": json.dumps(LR_SCHEDULE),
                 "train_images": len(ids),
+                **{k: str(v) for k, v in k2b_parameters().items()},
             },
+            extra_tags=k2b_tags(params["backbone"]),
         ) as run:
             out["mlflow"] = {"mlflow_run_id": run.mlflow_run_id, "store": "project1-mlflow:runs"}
             adapter.seed_everything(params["seed"])
             t_build = time.monotonic()
-            built = adapter.build_model(UPSTREAM_DIR, params["backbone"], WEIGHTS_DIR, device)
+            built = adapter.build_model(
+                UPSTREAM_DIR, params["backbone"], WEIGHTS_DIR, device, attn_impl=OVERRIDES.attn
+            )
             weights_volume.commit()
             out["build_seconds"] = time.monotonic() - t_build
+            if OVERRIDES.attn != "eager":  # k2b A1m: eager vs SDPA on fixed inputs, before training
+                x = torch.stack([fixed_ds[i]["image"] for i in range(2)]).to(device)
+                mean = torch.tensor(adapter.IMAGENET_MEAN, device=device).view(1, 3, 1, 1)
+                std = torch.tensor(adapter.IMAGENET_STD, device=device).view(1, 3, 1, 1)
+                out["attention_parity"] = adapter.attention_parity(built, (x - mean) / std)
+                print(f"attention parity eager vs {OVERRIDES.attn}: {out['attention_parity']}")
+                del x
+                torch.cuda.empty_cache()
+                if not out["attention_parity"]["within"]:
+                    raise TrainingStopped("SDPA parity outside its tolerance; no training")
             out["model"] = {
                 "backbone": params["backbone"],
                 "trainable_params": built.n_trainable,
@@ -629,7 +676,7 @@ def _train(params: dict) -> dict:
             def save_checkpoint(directory: Path) -> None:
                 built.model.zero_grad(set_to_none=True)
                 torch.cuda.empty_cache()
-                value, batch_ids = fixed_batch_loss(built, train_ds, device)
+                value, batch_ids = fixed_batch_loss(built, fixed_ds, device)
                 out["fixed_batch"] = {"ids": batch_ids, "loss": value, "mode": "eval"}
                 run.log_metric("fixed_batch_loss", value, scope=LOSS_SCOPE)
                 directory.mkdir(parents=True, exist_ok=False)  # never reuse a run id
@@ -643,6 +690,7 @@ def _train(params: dict) -> dict:
                         "resolution": res,
                         "fixed_batch_loss": value,
                         "fixed_batch_ids": batch_ids,
+                        **k2b_parameters(),
                     },
                     model_path,
                 )

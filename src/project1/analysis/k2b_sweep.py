@@ -301,3 +301,76 @@ def recall_groups(
             add(f"width:{width_bucket(r.width)}", hit)
             add("half_patch_644:" + ("under" if r.width < HALF_PATCH_644_PX else "over"), hit)
     return {k: (v[0], v[1]) for k, v in tally.items()}
+
+
+# ------------------------------------------------------------------------------------------------
+# k2b phase C: tiled arms (A2m) -- stitch per-tile maps into the native frame
+# ------------------------------------------------------------------------------------------------
+
+UNCOVERED_SCORE = 0.0  # 1 - cosine >= 0: a pixel no tile covers keeps the lowest possible score
+
+
+def stitch_mean(
+    tile_maps: np.ndarray, tiles: Sequence[Sequence[int]], crop: int, native: int
+) -> np.ndarray:
+    """Mean over the covering tiles of ``tile_maps`` ``(T, crop, crop)`` placed at ``tiles``
+    ``[(y, x), ...]`` in a ``native x native`` frame (k2b.md section 3).
+
+    A pixel covered by no tile gets ``UNCOVERED_SCORE``, so a GT region there can only be a miss;
+    it is never dropped from a denominator.
+    """
+    total = np.zeros((native, native))
+    count = np.zeros((native, native))
+    for m, (y, x) in zip(tile_maps, tiles, strict=True):
+        total[y : y + crop, x : x + crop] += m
+        count[y : y + crop, x : x + crop] += 1
+    out = np.full((native, native), UNCOVERED_SCORE)
+    covered = count > 0
+    out[covered] = total[covered] / count[covered]
+    return out
+
+
+def tiled_grid_maps(
+    group_maps: np.ndarray,
+    tiles: Sequence[Sequence[int]],
+    crop: int,
+    native: int,
+    fusion: str,
+) -> np.ndarray:
+    """Tiled steps 1-3: per tile, token grid -> ``crop`` (``align_corners=True``) -> fusion;
+    stitch by the mean over covering tiles at ``native``; bilinear to the 256 grid
+    (``align_corners=False``). ``group_maps``: ``(n, T, 3, s, s)``. float64."""
+    w_up = bilinear_matrix(group_maps.shape[-1], crop, True)
+    w_down = bilinear_matrix(native, GRID, False)
+    out = np.empty((group_maps.shape[0], GRID, GRID))
+    for i, img in enumerate(group_maps.astype(np.float64)):
+        per_tile = []
+        for g in img:
+            if fusion == "max":
+                per_tile.append(np.maximum(w_up @ g[0] @ w_up.T, w_up @ g[1] @ w_up.T))
+            elif fusion in ("mean", "S1", "S2"):
+                src = {"mean": (g[0] + g[1]) / 2.0, "S1": g[0], "S2": g[1]}[fusion]
+                per_tile.append(w_up @ src @ w_up.T)
+            else:
+                raise ValueError(f"unknown fusion {fusion!r}")
+        out[i] = w_down @ stitch_mean(np.stack(per_tile), tiles, crop, native) @ w_down.T
+    return out
+
+
+def postprocess_tiled(
+    group_maps: np.ndarray,
+    tiles: Sequence[Sequence[int]],
+    crop: int,
+    native: int,
+    fusion: str,
+    sigma_patch: float | None,
+) -> np.ndarray:
+    """Full map path of a tiled arm; ``R_eff = native`` for the sigma (k2b.md section 2).
+    ``sigma_patch=None`` = the upstream 5 x 5 sigma-4 kernel (the job's default map)."""
+    fused = tiled_grid_maps(group_maps, tiles, crop, native, fusion)
+    if sigma_patch is None:
+        blurred = np.stack([blur_upstream(m) for m in fused])
+    else:
+        s = sigma_grid(sigma_patch, native)
+        blurred = np.stack([blur_sweep(m, s) for m in fused])
+    return blurred.astype(np.float32)

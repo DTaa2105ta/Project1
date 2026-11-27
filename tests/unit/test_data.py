@@ -341,3 +341,35 @@ def test_works_with_a_standard_dataloader(world):
     assert batch["label"].dtype == torch.int64
     assert len(batch["id"]) == 4 and len(batch["class_name"]) == 4
     assert [i for ids in first for i in ids] == ds.ids
+
+
+# ---- k2b A2m: native crops -----------------------------------------------------------------------
+
+
+def test_tile_origins_k2b():
+    from project1.core.data import tile_origins
+
+    assert tile_origins(1024, 518, 259) == [0, 259, 506]
+    assert tile_origins(1036, 518, 259) == [0, 259, 518]  # exact fit: no extra tile
+    with pytest.raises(ValueError):
+        tile_origins(500, 518, 259)
+
+
+def test_native_crop_dataset_modes(world):
+    from project1.core.data import NativeCropDataset
+
+    root, split = world["root"], world["split"]
+    ds = NativeCropDataset(root, split, "train", 28, mode="uniform")
+    assert all(i.split("/")[1:3] == ["train", "good"] for i in ds.ids)
+    item = ds.get_arrays(0, origin=(NATIVE - 28, 0))  # the last valid row origin
+    assert item["image"].shape == (3, 28, 28) and item["origin"] == (NATIVE - 28, 0)
+    with pytest.raises(ValueError):
+        ds.get_arrays(0, origin=(NATIVE - 27, 0))  # one past the last valid origin
+    centre = NativeCropDataset(root, split, "train", 28, mode="center").get_arrays(0)
+    assert centre["origin"] == ((NATIVE - 28) // 2,) * 2
+    full = NativeCropDataset(root, split, "dev", 28, mode="full").get_arrays(0)
+    assert full["image"].shape == (3, NATIVE, NATIVE) and full["mask"].shape == (1, NATIVE, NATIVE)
+    with pytest.raises(ValueError):
+        ds.get_arrays(0)  # uniform needs a drawn origin
+    with pytest.raises(HoldoutAccessError):
+        NativeCropDataset(root, split, "holdout", 28, mode="full")

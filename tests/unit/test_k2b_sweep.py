@@ -158,3 +158,47 @@ def test_recall_denominator_never_shrinks():
     assert recall_groups(peaks, regions, 0.5, np.array([0, 0, 2]))["all"] == (2, 4)
     with pytest.raises(AssertionError):
         recall_groups(peaks, regions[:2], 0.5)  # an image whose regions are not all listed
+
+
+# ---- phase C: tiled arms -------------------------------------------------------------------------
+
+
+def test_stitch_mean_over_covering_tiles():
+    """Two 4-px tiles on a 6-px frame overlapping in columns 2-3: the overlap is their mean."""
+    from project1.analysis.k2b_sweep import stitch_mean
+
+    tiles = np.stack([np.full((4, 4), 1.0), np.full((4, 4), 3.0)])
+    out = stitch_mean(tiles, [(0, 0), (0, 2)], crop=4, native=6)
+    assert out[0, 0] == 1.0 and out[0, 2] == 2.0 and out[0, 3] == 2.0 and out[0, 5] == 3.0
+    assert np.all(out[4:] == 0.0)  # rows 4-5: no tile covers them
+
+
+def test_region_outside_every_tile_is_a_miss_and_stays_counted():
+    """A GT region in pixels covered by no tile keeps score 0: a miss, still in the denominator."""
+    from project1.analysis.k2b_sweep import UNCOVERED_SCORE, stitch_mean
+
+    tiles = np.stack([np.full((4, 4), 0.9)])
+    m = stitch_mean(tiles, [(0, 0)], crop=4, native=8)
+    assert m[6, 6] == UNCOVERED_SCORE == 0.0
+    masks = np.zeros((1, 8, 8), np.uint8)
+    masks[0, 1:3, 1:3] = 1  # inside the tile
+    masks[0, 6:8, 6:8] = 1  # outside every tile
+    peaks = region_peaks(m[None], masks)
+    regions = [GridRegion(0, 1, TYPE_OTHER, 20.0, 1), GridRegion(0, 2, TYPE_DISC, 11.3, 1)]
+    out = recall_groups(peaks, regions, threshold=0.5)
+    assert out["all"] == (1, 2)
+    assert out["type:stamped disc"] == (0, 1)
+
+
+def test_tiled_grid_maps_constant_and_full_cover():
+    """Constant per-tile S1 maps stitch to the same constant on the 256 grid (mean of equals)."""
+    from project1.analysis.k2b_sweep import tiled_grid_maps
+    from project1.core.data import tile_origins
+
+    origins = tile_origins(1024, 518, 259)
+    tiles = [(y, x) for y in origins for x in origins]
+    g = np.zeros((1, len(tiles), 3, 37, 37), np.float32)
+    g[:, :, 0] = 0.25
+    out = tiled_grid_maps(g, tiles, 518, 1024, "S1")
+    assert out.shape == (1, 256, 256)
+    assert np.allclose(out, 0.25)

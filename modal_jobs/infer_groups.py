@@ -20,11 +20,21 @@ is never opened (the job reports the access log count, expected 0).
 Budget: ``ISSUE_CAP_USD`` over at most ``MAX_LAUNCHES`` launches; the Modal timeout of a launch is
 its share of the cap divided by the L4 price per second. Each launch writes
 ``reports/k2b/results/<run-id>.groups-launch-<k>.json``.
+
+K2b phase C (Amendment 2): the k2b flags are read from the checkpoint (``crop``, ``attn_impl``,
+written by ``modal_jobs/train.py`` only when set). With no flag the job is exactly the phase B job
+(the K1 parity re-run). ``crop`` set (arm A2m): the dev images are read at native size
+(``NativeCropDataset(mode="full")``) and scored with overlapping tiles
+(``adapter.infer_tiled_group_maps``, origins ``tile_origins(native, crop, TILE_STRIDE)``);
+``group_maps.npy`` is then ``(n, T, 3, s, s)``. ``attn_impl`` = ``sdpa`` (arm A1m): the encoder
+attention uses SDPA. ``K2B_INFER_CAP_USD`` sets the phase C share (default: the phase B
+cap); ``--arm`` adds the MLflow tags ``experiment``, ``arm``, ``backbone``.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -52,6 +62,10 @@ from project1.pipeline.inference import RUN_TOLERANCE
 
 GPU = "L4"  # the GPU of K1's inference attempts 1 and 2 (parity needs the same GPU type)
 ISSUE_CAP_USD = 3.00  # k2b phase B cap (owner, 2026-11-28)
+# k2b phase C: the share of the $15 phase cap given to this job, read at import so that the Modal
+# timeout below follows it (unset = the phase B cap).
+CAP_ENV_VAR = "K2B_INFER_CAP_USD"
+JOB_CAP_USD = float(os.environ.get(CAP_ENV_VAR) or ISSUE_CAP_USD)
 MAX_LAUNCHES = 2
 ALLOC_ENV_VAR = "PYTORCH_CUDA_ALLOC_CONF"
 CUDA_ALLOC_CONF = "expandable_segments:True"
@@ -60,6 +74,7 @@ RUNS_MOUNT = "/runs"
 RUN_KIND = "inference"
 GROUP_MAPS_FILE = "group_maps.npy"
 GROUP_INDEX_FILE = "group_maps_index.json"
+TILE_STRIDE = 259  # k2b.md section 3: 518 px tiles, stride 259
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = REPO_ROOT / "configs" / "round0.yaml"
@@ -80,8 +95,8 @@ WEIGHTS_VOLUME = "project1-backbones"
 WEIGHTS_DIR = f"{WEIGHTS_MOUNT}/backbones/weights"
 
 
-def job_timeout_s() -> int:
-    return timeout_for(GPU, ISSUE_CAP_USD / MAX_LAUNCHES, ceiling_s=10**9)
+def job_timeout_s(cap_usd: float = JOB_CAP_USD) -> int:
+    return timeout_for(GPU, cap_usd / MAX_LAUNCHES, ceiling_s=10**9)
 
 
 def launch_records(run_id: str) -> list[dict]:
@@ -204,7 +219,16 @@ def _run(params: dict) -> dict:
         res = meta.resolution
         out["resolution"], out["backbone"] = res, meta.backbone
 
-        dev_ds = CastingDataset(DATA_MOUNT, split_file, SUBSET, res)
+        saved = torch.load(model_path, map_location="cpu", weights_only=True)
+        crop = saved.get("crop")
+        attn_impl = saved.get("attn_impl", "eager")
+        out["k2b_flags"] = {"crop": crop, "attn_impl": attn_impl}
+        if crop is not None:
+            from project1.core.data import NativeCropDataset
+
+            dev_ds = NativeCropDataset(DATA_MOUNT, split_file, SUBSET, crop, mode="full")
+        else:
+            dev_ds = CastingDataset(DATA_MOUNT, split_file, SUBSET, res)
         ids = dev_ds.ids
         assert_dev_only(ids, REMOTE_SPLIT, source="dev dataset ids")
         if len(ids) != dev_count(REMOTE_SPLIT) or ids != sorted(ids):
@@ -238,8 +262,11 @@ def _run(params: dict) -> dict:
                 "purpose": "k2b phase B: per-group token-grid maps",
                 "map_postprocessing": json.dumps(adapter.MAP_POSTPROCESSING, sort_keys=True),
                 "run_tolerance": repr(RUN_TOLERANCE),
-                "issue_cap_usd": ISSUE_CAP_USD,
+                "issue_cap_usd": params["cap_usd"],
+                "crop": str(crop),
+                "attn_impl": attn_impl,
             },
+            extra_tags=params.get("tags") or {},
         ) as run:
             client, _ = open_store(RUNS_DIR)
             tags = client.get_run(run.mlflow_run_id).data.tags
@@ -247,13 +274,26 @@ def _run(params: dict) -> dict:
                 raise RuntimeError(
                     f"MLflow attempt {tags['attempt']} differs from the Volume attempt {attempt}"
                 )
-            built = adapter.build_model(UPSTREAM_DIR, meta.backbone, WEIGHTS_DIR, device)
-            saved = torch.load(model_path, map_location=device, weights_only=True)
+            built = adapter.build_model(
+                UPSTREAM_DIR, meta.backbone, WEIGHTS_DIR, device, attn_impl=attn_impl
+            )
             built.model.load_state_dict(saved["model_state_dict"], strict=True)
             del saved
-            result = adapter.infer_group_maps(
-                built, dev_ds, list(range(len(ids))), device, resolution=res
-            )
+            if crop is not None:
+                from project1.core.data import tile_origins
+
+                native = int(dev_ds.get_arrays(0)["image"].shape[-1])
+                origins = tile_origins(native, crop, TILE_STRIDE)
+                result = adapter.infer_tiled_group_maps(
+                    built, dev_ds, list(range(len(ids))), device, crop=crop, origins=origins
+                )
+                result["native"] = native
+                if result["min_tiles_covering_a_pixel"] < 1:
+                    raise RuntimeError("a native pixel is covered by no tile")
+            else:
+                result = adapter.infer_group_maps(
+                    built, dev_ds, list(range(len(ids))), device, resolution=res
+                )
             maps = result.pop("maps")
             group_maps = result.pop("group_maps")
             result.pop("scores")
@@ -305,6 +345,11 @@ def _run(params: dict) -> dict:
                         "shape": list(group_maps.shape),
                         "dtype": "float32",
                         "groups": {"S1": [0, 1, 2, 3], "S2": [4, 5, 6, 7]},
+                        "crop": crop,
+                        "attn_impl": attn_impl,
+                        "tiles": result.get("tiles"),
+                        "native": result.get("native"),
+                        "tile_stride": TILE_STRIDE if crop is not None else None,
                         "note": "1 - cosine per fused layer group at the token grid; "
                         "combined = mean of S1 and S2 (upstream fusion)",
                     },
@@ -375,7 +420,7 @@ def infer_groups(params: dict) -> dict:
 
 
 @app.local_entrypoint()
-def main(run_id: str, dry_run: bool = False) -> None:
+def main(run_id: str, dry_run: bool = False, arm: str = "") -> None:
     from project1.core.config import config_hash, load_config
     from project1.core.split import verify_file
 
@@ -388,16 +433,23 @@ def main(run_id: str, dry_run: bool = False) -> None:
         _fail("config hash differs from the frozen hash")
     earlier = launch_records(run_id)
     spent = sum(r.get("cost_usd_upper") or 0.0 for r in earlier)
-    timeout = job_timeout_s()
+    cap_usd = JOB_CAP_USD
+    timeout = job_timeout_s(cap_usd)
     worst = cost_usd(timeout, GPU)
     projection, basis = projected_usd(run_id)
+    if projection is None:  # k2b phase C: the phase B launch of K1 scaled by the tokens per image
+        prefix = run_id.split("-", 1)[0]
+        tokens = {"k2ba2m518": 9 * 37 * 37, "k2ba1m1022": 73 * 73}.get(prefix)
+        if tokens:
+            projection = cost_usd(792 + 45 * (tokens / (46 * 46) - 1), GPU)
+            basis = f"phase B K1 launch 792 s wall + 45 s work x {tokens / 2116:.2f} tokens ratio"
     print(
         f"preflight ok: {GPU} ${price_per_second(GPU) * 3600:.3f}/h; timeout {timeout} s "
         f"(worst case ${worst:.3f}); PROJECTED COST "
         f"{'n/a' if projection is None else f'${projection:.3f}'} [H] ({basis}); "
-        f"cap ${ISSUE_CAP_USD:.2f}; spent so far ${spent:.3f} in {len(earlier)} launch(es)"
+        f"cap ${cap_usd:.2f}; spent so far ${spent:.3f} in {len(earlier)} launch(es)"
     )
-    if len(earlier) >= MAX_LAUNCHES or not can_launch(spent, worst, ISSUE_CAP_USD):
+    if len(earlier) >= MAX_LAUNCHES or not can_launch(spent, worst, cap_usd):
         _fail("refused: launch count or cap")
     if dry_run:
         print("dry run: nothing launched")
@@ -412,7 +464,11 @@ def main(run_id: str, dry_run: bool = False) -> None:
         "submodule_commit": pin.recorded,
         "git_commit": git_commit,
         "git_dirty": git_dirty,
+        "cap_usd": cap_usd,
     }
+    if arm:
+        kaizen, name = arm.split(":")
+        params["tags"] = {"experiment": kaizen, "arm": name, "backbone": "dinov2reg_vit_base_14"}
     launch = len(earlier) + 1
     path = RESULTS_DIR / f"{run_id}.groups-launch-{launch}.json"
     if path.exists():

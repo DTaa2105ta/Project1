@@ -76,3 +76,28 @@ def test_resolution_must_be_frozen():
 
 def test_modal_timeout_limit_is_24_hours():
     assert MODAL_MAX_TIMEOUT_S == 24 * 3600
+
+
+def test_k2b_flags_default_off_and_parse():
+    base = read_overrides({"P1_EXPERIMENT": "k1b"})
+    assert (base.crop, base.attn, base.arm) == (None, "eager", None)
+    o = read_overrides(
+        {"P1_EXPERIMENT": "k2ba2m", "P1_CROP": "518", "P1_ARM": "k2b:A2m", "P1_ATTN": "eager"}
+    )
+    assert (o.crop, o.attn, o.arm) == (518, "eager", "k2b:A2m")
+    assert read_overrides({"P1_EXPERIMENT": "k2ba1m", "P1_ATTN": "sdpa"}).attn == "sdpa"
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"P1_EXPERIMENT": "k2b", "P1_CROP": "500"},  # not a multiple of 14
+        {"P1_EXPERIMENT": "k2b", "P1_CROP": "518", "P1_RESOLUTION": "644"},  # both sizes
+        {"P1_EXPERIMENT": "k2b", "P1_ATTN": "flash"},
+        {"P1_EXPERIMENT": "k2b", "P1_ARM": "A2m"},  # no kaizen prefix
+        {"P1_CROP": "518"},  # no experiment name
+    ],
+)
+def test_k2b_flags_refuse(env):
+    with pytest.raises(OverrideError):
+        read_overrides(env)

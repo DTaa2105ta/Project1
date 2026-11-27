@@ -57,6 +57,10 @@ class Experiment(BaseModel):
     cap_usd: PositiveFloat
     registration: str = Field(min_length=1)
     allow_no_estimate: bool = False
+    # k2b flags (P1_CROP, P1_ATTN, P1_ARM); defaults = off, mapped to no variable
+    crop: PositiveInt | None = None
+    attn_impl: Literal["eager", "sdpa"] = "eager"
+    arm: str | None = None
 
     @field_validator("name")
     @classmethod
@@ -140,7 +144,7 @@ def to_env(exp: Experiment, defaults: Mapping[str, object]) -> dict[str, str]:
     """The ``P1_*`` variables that make the job run ``exp`` (``{}`` for the baseline)."""
     differing = {k: getattr(exp, k) for k in defaults if getattr(exp, k) != defaults[k]}
     if exp.name == BASELINE_NAME:
-        if differing or exp.allow_no_estimate:
+        if differing or exp.allow_no_estimate or exp.crop or exp.attn_impl != "eager" or exp.arm:
             raise ExperimentError(
                 f"name {BASELINE_NAME!r} means no P1_* variable, but these values differ from "
                 f"the job defaults: {differing or {'allow_no_estimate': True}}"
@@ -158,6 +162,13 @@ def to_env(exp: Experiment, defaults: Mapping[str, object]) -> dict[str, str]:
         env[keys[field]] = _env_number(value) if field == "cap_usd" else str(value)
     if exp.allow_no_estimate:
         env["P1_ALLOW_NO_ESTIMATE"] = "1"
+    if exp.crop is not None:
+        env["P1_CROP"] = str(exp.crop)
+        env.pop("P1_RESOLUTION", None)  # the crop side is the model input size
+    if exp.attn_impl != "eager":
+        env["P1_ATTN"] = exp.attn_impl
+    if exp.arm is not None:
+        env["P1_ARM"] = exp.arm
     return dict(sorted(env.items()))
 
 

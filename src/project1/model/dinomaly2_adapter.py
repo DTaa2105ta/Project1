@@ -216,13 +216,85 @@ class BuiltModel:
     n_encoder: int
 
 
+ATTN_IMPLS = ("eager", "sdpa")  # k2b A1m flag; eager = upstream ``Attention.forward`` (default)
+SDPA_PARITY_TOLERANCE = 1e-4  # [A] max |diff| of the en/de feature maps, eager vs sdpa, fp32
+
+
+def _sdpa_attention_forward(self, x):
+    """Upstream DINOv2 ``Attention.forward`` with softmax(QK^T)V done by
+    ``torch.nn.functional.scaled_dot_product_attention`` (k2b A1m). Same qkv/proj layers, same
+    scale (``self.scale`` = ``head_dim ** -0.5``), no dropout (upstream ``attn_drop`` p = 0)."""
+    import torch.nn.functional as F
+
+    B, N, C = x.shape
+    qkv = self.qkv(x).reshape(B, N, 3, self.num_heads, C // self.num_heads).permute(2, 0, 3, 1, 4)
+    q, k, v = qkv[0], qkv[1], qkv[2]
+    x = F.scaled_dot_product_attention(q, k, v, dropout_p=0.0, scale=self.scale)
+    x = x.transpose(1, 2).reshape(B, N, C)
+    x = self.proj(x)
+    return self.proj_drop(x)
+
+
+def set_encoder_attention(encoder: object, impl: str) -> int:
+    """Switch every encoder block's attention between upstream eager and SDPA; returns the count.
+
+    ``sdpa`` binds :func:`_sdpa_attention_forward` as an instance attribute of each block's
+    ``attn`` module; ``eager`` removes it, so the upstream class method runs again. Upstream code is
+    never edited. Only the encoder (frozen, under ``no_grad``) is touched; the decoder keeps its
+    linear attention.
+    """
+    import types
+
+    if impl not in ATTN_IMPLS:
+        raise ValueError(f"attention implementation must be one of {ATTN_IMPLS}, got {impl!r}")
+    n = 0
+    for blk in encoder.blocks:
+        attn = blk.attn
+        if attn.attn_drop.p != 0.0:
+            raise RuntimeError("encoder attention dropout is not 0; SDPA wrapper not valid")
+        if impl == "sdpa":
+            attn.forward = types.MethodType(_sdpa_attention_forward, attn)
+        elif "forward" in attn.__dict__:
+            del attn.forward
+        n += 1
+    return n
+
+
+def attention_parity(built: BuiltModel, x: object) -> dict:
+    """Max |diff| of the model's encoder and decoder feature maps, eager vs SDPA, on input ``x``
+    (normalised, eval mode, no grad). Leaves the encoder in SDPA mode."""
+    import torch
+
+    built.model.eval()
+    with torch.no_grad():
+        set_encoder_attention(built.model.encoder, "eager")
+        en_a, de_a = built.model(x)
+        set_encoder_attention(built.model.encoder, "sdpa")
+        en_b, de_b = built.model(x)
+    en = max(float((a - b).abs().max()) for a, b in zip(en_a, en_b, strict=True))
+    de = max(float((a - b).abs().max()) for a, b in zip(de_a, de_b, strict=True))
+    return {
+        "max_abs_diff_encoder": en,
+        "max_abs_diff_decoder": de,
+        "tolerance": SDPA_PARITY_TOLERANCE,
+        "within": max(en, de) <= SDPA_PARITY_TOLERANCE,
+        "input_shape": list(x.shape),
+    }
+
+
 def build_model(
-    upstream_dir: str | Path, backbone: str, weights_dir: str, device: str
+    upstream_dir: str | Path,
+    backbone: str,
+    weights_dir: str,
+    device: str,
+    attn_impl: str = "eager",
 ) -> BuiltModel:
     """Build Dinomaly with the upstream defaults (``dinomaly_2D.py``) for ``backbone``.
 
     Loads the DINOv2-with-registers weights through the repo's own ``vit_encoder.load`` (cached in
     ``weights_dir``). Raises ``KeyError`` for a backbone outside ``BACKBONE_SPECS``.
+    ``attn_impl="sdpa"`` (k2b A1m) switches the encoder attention (:func:`set_encoder_attention`);
+    the default ``"eager"`` builds exactly the upstream model.
     """
     from functools import partial
 
@@ -273,6 +345,8 @@ def build_model(
         context_aware_recenter=True,  # --cr 1 (default)
     ).to(device)
     model.init_weights()
+    if attn_impl != "eager":
+        set_encoder_attention(encoder, attn_impl)
     trainable = nn.ModuleList([bottleneck, decoder])
     return BuiltModel(
         model=model,
@@ -573,6 +647,110 @@ def infer_group_maps(
         "n_images": len(indices),
         "token_grid": int(group_maps.shape[-1]),
         "group_channels": ["S1", "S2", "combined"],
+        "outputs_all_finite": bool(np.isfinite(maps).all() and np.isfinite(group_maps).all()),
+        "group_maps": group_maps,
+        "maps": maps,
+        "scores": scores,
+        "seconds": seconds,
+        "seconds_per_image": summarize_seconds(seconds),
+        "peak_alloc_mib": _mib(torch.cuda.max_memory_allocated(device)),
+        "peak_reserved_mib": _mib(torch.cuda.max_memory_reserved(device)),
+    }
+
+
+def infer_tiled_group_maps(
+    built: BuiltModel,
+    dataset: object,
+    indices: list[int],
+    device: str,
+    *,
+    crop: int,
+    origins: list[int],
+) -> dict:
+    """k2b A2m inference: overlapping native tiles, per-tile group maps, stitched default map.
+
+    ``dataset`` returns the **native** image (``NativeCropDataset(mode="full")``). Per image, the
+    ``len(origins) ** 2`` tiles of side ``crop`` (origins per axis, row-major y then x) go through
+    the model as one batch (eval mode). Per tile, upstream ``cal_anomaly_maps`` at the token grid
+    gives S1, S2 and their mean (stored, float32 ``(n, T, 3, s, s)``), and at ``crop`` gives the
+    mean-fused map, which is stitched into the native frame by the **mean over the covering
+    tiles**; that native map then takes the default path (bilinear to ``MAP_GRID``, 5 x 5 sigma-4
+    blur) and is returned as ``maps``. Frozen S1 maps are built offline from ``group_maps``
+    (``project1.analysis.k2b_sweep``). Pixels covered by no tile would keep 0, the lowest score;
+    the tiles here cover every pixel (the minimum cover count is returned).
+    """
+    import numpy as np
+    import torch
+    import torch.nn.functional as F
+
+    from project1.pipeline.inference import top_k_count
+
+    add_upstream_to_path(built.upstream_dir)
+    from utils import cal_anomaly_maps, get_gaussian_kernel
+
+    post = MAP_POSTPROCESSING
+    grid = int(post["grid"])
+    ks = {name: top_k_count(grid * grid, f) for name, f in AGGREGATION_RULES.items()}
+    k_max = max(ks.values())
+    model = built.model
+    model.zero_grad(set_to_none=True)
+    model.eval()
+    torch.cuda.empty_cache()
+    torch.cuda.synchronize(device)
+    torch.cuda.reset_peak_memory_stats(device)
+    kernel = get_gaussian_kernel(
+        kernel_size=post["gaussian_kernel"], sigma=post["gaussian_sigma"]
+    ).to(device)
+    mean = torch.tensor(IMAGENET_MEAN, device=device).view(1, 3, 1, 1)
+    std = torch.tensor(IMAGENET_STD, device=device).view(1, 3, 1, 1)
+    tiles = [(y, x) for y in origins for x in origins]
+
+    maps = np.empty((len(indices), grid, grid), dtype=np.float32)
+    group_maps = None
+    scores, seconds = [], []
+    min_cover = None
+    for row, i in enumerate(indices):
+        item = dataset.get_arrays(i)
+        full = torch.from_numpy(item["image"]).unsqueeze(0).to(device)
+        native = int(full.shape[-1])
+        torch.cuda.synchronize(device)
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            batch = torch.cat([full[..., y : y + crop, x : x + crop] for y, x in tiles])
+            en, de = model((batch - mean) / std)
+            fused, _ = cal_anomaly_maps(en, de, crop)
+            total = torch.zeros((1, 1, native, native), device=device)
+            count = torch.zeros((1, 1, native, native), device=device)
+            for t, (y, x) in enumerate(tiles):
+                total[..., y : y + crop, x : x + crop] += fused[t : t + 1]
+                count[..., y : y + crop, x : x + crop] += 1
+            cover = int(count.min())
+            stitched = torch.where(count > 0, total / count.clamp(min=1), torch.zeros_like(total))
+            amap = F.interpolate(
+                stitched, size=grid, mode=post["resize_mode"], align_corners=post["align_corners"]
+            )
+            amap = kernel(amap)
+            top = torch.topk(amap.flatten(1), k_max, dim=1, sorted=True).values[0]
+            values = torch.stack([top[:k].mean() for k in ks.values()]).cpu()
+            side = int(en[0].shape[-1])
+            combined, per_group = cal_anomaly_maps(en, de, side)
+            if len(per_group) != 2:
+                raise RuntimeError(f"expected 2 layer groups, got {len(per_group)}")
+            stack = torch.cat([per_group[0], per_group[1], combined], dim=1).cpu().numpy()
+        seconds.append(time.perf_counter() - t0)
+        min_cover = cover if min_cover is None else min(min_cover, cover)
+        if group_maps is None:
+            group_maps = np.empty((len(indices), len(tiles), 3, side, side), dtype=np.float32)
+        group_maps[row] = stack
+        maps[row] = amap[0, 0].cpu().numpy()
+        scores.append(dict(zip(ks, values.tolist(), strict=True)))
+    return {
+        "n_images": len(indices),
+        "token_grid": int(group_maps.shape[-1]),
+        "group_channels": ["S1", "S2", "combined"],
+        "tiles": [list(t) for t in tiles],
+        "crop": crop,
+        "min_tiles_covering_a_pixel": min_cover,
         "outputs_all_finite": bool(np.isfinite(maps).all() and np.isfinite(group_maps).all()),
         "group_maps": group_maps,
         "maps": maps,
