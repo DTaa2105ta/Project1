@@ -139,3 +139,32 @@ is scored.
 ## Results
 
 (empty until the sweep is run)
+
+## Amendment 1 (2026-11-28, before any phase B result is read)
+
+Written and committed before the phase B re-inference or any sweep number exists. Nothing else
+in this file changes: the sweep (section 2), the freeze rule, the arms other than (a) below, the
+selection rule (section 4) and the denominator rule stay as registered.
+
+- **(a) No arm uses DISthresh.** A2 samples its training crops **uniformly for all three
+  classes**. This replaces the 80% DISthresh-centred / 20% uniform rule of section 3. Reason
+  (phase A, item 3): DISthresh is a soft saliency prior (bright faces, holes, marker strokes),
+  not a part mask. It exists for train images only, and class3 has masks for just 95 of 341
+  train images. No arm uses DISthresh for sampling, ROI or anything else.
+- **(b) Reference row "K1 default post-processing".** This row uses the **exact upstream
+  kernel**, `get_gaussian_kernel(kernel_size=5, sigma=4)` with zero padding
+  (`padding=kernel_size // 2`) on the 256 grid after mean fusion, so that it reproduces K1's
+  stored maps and scores. The 48 sweep cells keep the rule of section 2 (sigma in patch units,
+  kernel size `2 * ceil(3 * sigma_grid) + 1`, reflect padding). The reference row is reported
+  beside the sweep. It is not one of the 16 (fusion, sigma) candidates of the freeze rule.
+- **(c) Region recall by region type.** Besides recall by size and by width bucket, region
+  recall is reported for three disjoint types defined by the phase A geometry table (native
+  masks, `project1.analysis.defect_geometry`):
+  - stamped discs: 11 x 11 bounding box and area 97 px (255 regions);
+  - scratch-like: elongation >= 4 and width < 11.13 px (117 regions);
+  - all other regions.
+
+  The types are assigned per native region and mapped to the 256-grid regions used by the
+  metrics. A grid region takes the type of the native region(s) it overlaps. A merged region
+  with mixed types is listed as "other" [A]. The native region lost at 256 has no grid region,
+  and it is reported in the region count.
