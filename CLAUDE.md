@@ -77,6 +77,7 @@ uv run p1 evaluate report reports/score_cell reports/score_cell/report.md
 uv run p1 compare --run-a <A> --run-b <B> --workers 6   # reports/compare/<A>__vs__<B>.{md,json}
 uv run p1 leaderboard [--trace]                 # reports/leaderboard.{md,json}; --trace prints the source of every number
 uv run p1 demo --run-id <run-id> --attempt 1 [--metrics-csv <csv> ...] [--hit/--miss/--good <id part>]   # demo_out/, never committed
+uv run p1 dev-viz --run-id <run-id> --attempt <n> [--parity-attempt <m>]   # demo_out/dev_viz/, every dev image
 uv run p1 mlflow-ui [--store mlruns/runs] [--print-only]   # MLflow UI on 127.0.0.1:5000 (MLFLOW_ALLOW_FILE_STORE=true)
 ```
 

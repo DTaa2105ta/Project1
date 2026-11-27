@@ -13,7 +13,7 @@ reader refuses an id that `split.json` puts in the holdout.
 | `project1.model` | `dinomaly2_adapter`: the thin adapter around the pinned upstream submodule (`third_party/Dinomaly2`, never edited) |
 | `project1.pipeline` | `inference` (map post-processing and image scores), `score_cell` (metrics with CIs), `compare` (paired differences), `leaderboard`, `monitor` (deployment drift) |
 | `project1.ops` | `tracking` (MLflow file store), `experiment_env` and `experiment` (run overrides, experiment files), `cost` (prices, caps, file hash), `git`, `submodule` (Dinomaly2 pin check), `run_checks` |
-| `project1.analysis` | data studies and their report generators (data statistics, duplicates, mask loss, count discrepancies); live code (core, model, pipeline, ops, `cli`, `demo`, the two jobs) must not import it (`tests/unit/test_legacy_boundary.py`) |
+| `project1.analysis` | data studies and their report generators (data statistics, duplicates, mask loss, count discrepancies); live code (core, model, pipeline, ops, `cli`, `demo`, `dev_viz`, the two jobs) must not import it (`tests/unit/test_legacy_boundary.py`) |
 | `project1.cli` | the `p1` command; each subcommand calls one of the functions above |
 | `modal_jobs/` | `train.py`, `infer.py` (GPU jobs on Modal). The finished smoke and check jobs and their report generators were removed; they are kept at tag `archive/pre-cleanup-2026-11-27`, their reports under `reports/archive/` |
 
@@ -29,6 +29,7 @@ reader refuses an id that `split.json` puts in the holdout.
 | 6 | compare | local CPU (`p1 compare --run-a A --run-b B`) | as stage 5, for two runs on the same dev images | `reports/compare/<A>__vs__<B>.{md,json}` |
 | 7 | leaderboard | local CPU (`p1 leaderboard`) | metric tables, compare JSON, inference and training records | `reports/leaderboard.{md,json}` |
 | 8 | demo | local CPU (`p1 demo ...`) | scores, maps, InferenceMetadata, dev images and masks | `demo_out/` (gitignored: contains dataset pixels) |
+| 8b | dev-viz | local CPU (`p1 dev-viz ...`) | as stage 8, every dev image; frozen pixel-FPR thresholds from the dev good maps (in-sample) | `demo_out/dev_viz/<run-id>/` per-image folders, `manifest.json`, `summary.csv`, `index.html` (gitignored) |
 | 9 | monitor | deployment (not deployed) | dev good image scores (reference), deployed image scores | PSI per window (`project1.pipeline.monitor.score_drift`), see [Monitoring](#monitoring) |
 
 ```mermaid
