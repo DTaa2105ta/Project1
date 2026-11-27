@@ -230,11 +230,11 @@ def coprimary_diffs(maps_x, maps_a0, inputs, config, workers: int) -> tuple[list
     for s, d in co.items():
         rows.append({"metric": s.name, "aggregation": s.aggregation, **_pair(d)})
         diff = {"estimate": d.diff.estimate, "lower": d.diff.lower, "upper": d.diff.upper}
-        if s.kind == "au_pro":
-            rule[f"AU-PRO@{s.threshold:.2f}"] = diff
-        elif s.kind == "i_auroc":
+        if s.kind == cmp.KIND_AU_PRO:
+            rule[s.name] = diff  # "AU-PRO@0.05", "AU-PRO@0.30"
+        elif s.kind == cmp.KIND_I_AUROC:
             rule[f"I-AUROC/{s.aggregation}"] = diff
-        elif s.kind == "fnr":
+        elif s.kind == cmp.KIND_FNR:
             rule[f"FNR/{s.aggregation}"] = diff
     return rows, rule
 
@@ -251,6 +251,17 @@ def pap_diff(maps_x, maps_a0, inputs) -> dict:
         seed=sc.BOOTSTRAP_SEED,
     )
     return {"n_replicates": P_AP_REPLICATES, **_pair(d)}
+
+
+def compare_to_a0(maps_x, maps_a0, inputs, config, regions, keys, workers: int) -> dict:
+    """Every paired CI of X - A0 (co-primary, P-AP, region recall) and the selection verdict."""
+    rows, rule = coprimary_diffs(maps_x, maps_a0, inputs, config, workers)
+    entry = {"coprimary": rows, "p_ap": pap_diff(maps_x, maps_a0, inputs), "recall": {}}
+    for t in config.recall_by_size.pixel_fpr_targets:
+        rc = recall_ci(maps_x, maps_a0, inputs, regions, t, keys)
+        entry["recall"][f"{t:g}"] = {k: _pair(v) for k, v in rc.items()}
+    entry["selection"] = selection_verdict(rule, config.aggregations)
+    return entry
 
 
 def recall_keys() -> list[str]:
@@ -383,14 +394,12 @@ def run(args) -> tuple[dict, dict]:
     result["recall_ci_groups"] = keys
     verdicts = {}
     for name in [] if getattr(args, "skip_ci", False) else [*arms, ROW_REF]:
-        rows, rule = coprimary_diffs(maps[name], maps[ROW_A0], a0_inputs, config, args.workers)
-        entry = {"coprimary": rows, "p_ap": pap_diff(maps[name], maps[ROW_A0], a0_inputs)}
-        entry["recall"] = {}
-        for t in config.recall_by_size.pixel_fpr_targets:
-            rc = recall_ci(maps[name], maps[ROW_A0], a0_inputs, regions, t, keys)
-            entry["recall"][f"{t:g}"] = {k: _pair(v) for k, v in rc.items()}
-        if name != ROW_REF:
-            entry["selection"] = selection_verdict(rule, config.aggregations)
+        entry = compare_to_a0(
+            maps[name], maps[ROW_A0], a0_inputs, config, regions, keys, args.workers
+        )
+        if name == ROW_REF:
+            entry.pop("selection")
+        else:
             verdicts[name] = entry["selection"]
         result["vs_A0"][name] = entry
         print(f"{name} vs A0 done ({time.time() - t0:.0f} s)")

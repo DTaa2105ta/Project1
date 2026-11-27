@@ -67,3 +67,49 @@ def test_present_keys_skips_empty_groups_only():
     keys = present_keys(regions, 3)
     assert "all" in keys and "size:<1" in keys and "type:stamped disc" in keys
     assert "size:>=4" not in keys and "type:scratch-like" not in keys
+
+
+def test_compare_to_a0_and_csv_end_to_end_on_tiny_data():
+    """The full chain (paired CIs -> selection -> CSV) on 12 synthetic 32 x 32 maps."""
+    import types
+
+    import numpy as np
+
+    from project1.analysis import k2b_phase_c as pc
+    from project1.analysis.k2b_sweep import TYPE_OTHER, GridRegion
+    from project1.core.config import load_config
+
+    config = load_config("configs/round0.yaml")
+    rng = np.random.default_rng(0)
+    n = 12
+    labels = np.array([0] * 6 + [1] * 6)
+    masks = np.zeros((n, 32, 32), np.uint8)
+    for i in range(6, n):
+        masks[i, 4:7, 4:7] = 1
+    a0 = rng.random((n, 32, 32)).astype(np.float32)
+    x = a0.copy()
+    x[masks.astype(bool)] += 0.8  # X lights the defects up
+    inputs = types.SimpleNamespace(
+        labels=labels,
+        masks=masks,
+        image_ids=[f"i{i}" for i in range(n)],
+        classes=np.array(["Casting_class1"] * n),
+    )
+    regions = [GridRegion(i, 1, TYPE_OTHER, 20.0, 1, "<1") for i in range(6, n)]
+    keys = pc.present_keys(regions, n)
+    entry = pc.compare_to_a0(x, a0, inputs, config, regions, keys, workers=1)
+    v = entry["selection"]
+    assert v["aupro_005_diff"]["estimate"] > 0
+    assert set(v) >= {"evidence_of_improvement", "material_regressions"}
+    names = {c["metric"] for c in entry["coprimary"]}
+    assert {"AU-PRO@0.05", "AU-PRO@0.30", "I-AUROC", "FNR@FPR@0.05"} <= names
+    group = {"all": [6, 6], "size:<1": [6, 6]}
+    point = {"pixel": {"0.05": {"groups": group}, "0.01": {"groups": group}}}
+    result = {
+        "vs_A0": {"A2m": entry},
+        "points": {"A0": point, "A2m": point},
+        "per_class": {},
+    }
+    rows = pc.csv_rows(result)
+    assert any(r["row"] == "A2m - A0" and r["metric"] == "AU-PRO@0.05" for r in rows)
+    assert any(r["row"] == "A0" and r["metric"] == "P-AP" for r in rows)

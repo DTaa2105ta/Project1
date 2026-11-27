@@ -1,0 +1,15 @@
+{
+  "tag": "phase_c",
+  "arms": [
+    "A2m=k2ba2m518-20261127T190623Z-l40s-base:1"
+  ],
+  "ok": false,
+  "error": "KeyError: 'AU-PRO@0.05'",
+  "wall_seconds": 1595.0,
+  "cost_usd_upper": 0.22381039999999996,
+  "price_usd_per_second": 0.00014031999999999998,
+  "cpu_cores": 8.0,
+  "memory_gib": 16,
+  "container_seconds": null,
+  "holdout_log_exists": null
+}
