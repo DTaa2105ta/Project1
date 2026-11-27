@@ -489,3 +489,96 @@ def infer_images(
     if maps is not None:
         out["maps"] = maps
     return out
+
+
+def infer_group_maps(
+    built: BuiltModel,
+    dataset: object,
+    indices: list[int],
+    device: str,
+    *,
+    resolution: int,
+) -> dict:
+    """Per-group maps at the token grid plus the default post-processed map (k2b phase B).
+
+    The same forward pass as :func:`infer_images` (``built.model`` on the normalised image, batch
+    1, eval mode), then the upstream ``cal_anomaly_maps`` twice:
+
+    * at ``resolution`` -> ``MAP_POSTPROCESSING`` (bilinear to ``MAP_GRID``, 5 x 5 sigma-4 blur),
+      exactly the lines of :func:`infer_images`; this is the default map whose scores must match
+      the earlier attempts of the run;
+    * at the token grid side ``s`` (``en[0].shape[-1]``, 46 at 644 px). Bilinear resizing with
+      ``align_corners=True`` to the same size is the identity, so this returns the raw
+      ``1 - cosine`` map of each fused layer group: S1 = group ``[0, 1, 2, 3]`` (shallow),
+      S2 = group ``[4, 5, 6, 7]`` (deep), and their mean (upstream fusion) as the combined map.
+
+    Returns plain types plus ``group_maps`` float32 ``(n, 3, s, s)`` (channels S1, S2, combined)
+    and ``maps`` float32 ``(n, MAP_GRID, MAP_GRID)`` (default map), ``scores`` (float32 GPU
+    values per ``AGGREGATION_RULES``), ``seconds`` per image and peak memory. No metric, no label.
+    """
+    import numpy as np
+    import torch
+    import torch.nn.functional as F
+
+    from project1.pipeline.inference import top_k_count
+
+    add_upstream_to_path(built.upstream_dir)
+    from utils import cal_anomaly_maps, get_gaussian_kernel
+
+    post = MAP_POSTPROCESSING
+    grid = int(post["grid"])
+    ks = {name: top_k_count(grid * grid, f) for name, f in AGGREGATION_RULES.items()}
+    k_max = max(ks.values())
+    model = built.model
+    model.zero_grad(set_to_none=True)
+    model.eval()
+    torch.cuda.empty_cache()
+    torch.cuda.synchronize(device)
+    torch.cuda.reset_peak_memory_stats(device)
+    kernel = get_gaussian_kernel(
+        kernel_size=post["gaussian_kernel"], sigma=post["gaussian_sigma"]
+    ).to(device)
+    mean = torch.tensor(IMAGENET_MEAN, device=device).view(1, 3, 1, 1)
+    std = torch.tensor(IMAGENET_STD, device=device).view(1, 3, 1, 1)
+
+    maps = np.empty((len(indices), grid, grid), dtype=np.float32)
+    group_maps = None
+    scores, seconds = [], []
+    for row, i in enumerate(indices):
+        item = dataset.get_arrays(i)
+        x = torch.from_numpy(item["image"]).unsqueeze(0).to(device)
+        torch.cuda.synchronize(device)
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            en, de = model((x - mean) / std)
+            amap, _ = cal_anomaly_maps(en, de, resolution)
+            amap = F.interpolate(
+                amap, size=grid, mode=post["resize_mode"], align_corners=post["align_corners"]
+            )
+            amap = kernel(amap)
+            top = torch.topk(amap.flatten(1), k_max, dim=1, sorted=True).values[0]
+            values = torch.stack([top[:k].mean() for k in ks.values()]).cpu()
+            side = int(en[0].shape[-1])
+            combined, per_group = cal_anomaly_maps(en, de, side)
+            if len(per_group) != 2:
+                raise RuntimeError(f"expected 2 layer groups, got {len(per_group)}")
+            stack = torch.cat([per_group[0], per_group[1], combined], dim=1)[0].cpu().numpy()
+        seconds.append(time.perf_counter() - t0)
+        if group_maps is None:
+            group_maps = np.empty((len(indices), 3, side, side), dtype=np.float32)
+        group_maps[row] = stack
+        maps[row] = amap[0, 0].cpu().numpy()
+        scores.append(dict(zip(ks, values.tolist(), strict=True)))
+    return {
+        "n_images": len(indices),
+        "token_grid": int(group_maps.shape[-1]),
+        "group_channels": ["S1", "S2", "combined"],
+        "outputs_all_finite": bool(np.isfinite(maps).all() and np.isfinite(group_maps).all()),
+        "group_maps": group_maps,
+        "maps": maps,
+        "scores": scores,
+        "seconds": seconds,
+        "seconds_per_image": summarize_seconds(seconds),
+        "peak_alloc_mib": _mib(torch.cuda.max_memory_allocated(device)),
+        "peak_reserved_mib": _mib(torch.cuda.max_memory_reserved(device)),
+    }
