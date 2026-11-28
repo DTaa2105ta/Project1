@@ -43,10 +43,15 @@ or re-pulling it. Run **name** = the project run-id (`baseline392-...`, `r0s644-
 ## Open the UI
 
 ```bash
-mkdir -p mlruns && uv run modal volume get project1-mlflow runs mlruns     # --force to refresh
+mkdir -p mlruns && uv run modal volume get project1-mlflow runs mlruns     # first pull only; never --force (below)
 uv run python -m project1.ops.tracking rebase mlruns/runs                  # fix artifact paths
 uv run p1 mlflow-ui --store mlruns/runs                                    # http://127.0.0.1:5000
 ```
+
+**Refresh warning [M]:** `modal volume get ... --force` replaces the local experiment folder and
+deletes the local-only `metrics` runs (seen 2026-11-28; restored from the backup). To refresh,
+zip `mlruns/` first, pull into a side folder (`modal volume get project1-mlflow runs mlruns/_vol`; gitignored),
+copy into `mlruns/runs/<experiment id>/` only the run folders that are missing there, then rebase.
 
 `p1 mlflow-ui` runs this command (also usable directly; PowerShell: set the variable with
 `$env:MLFLOW_ALLOW_FILE_STORE = "true"` first). Never bind it to anything but 127.0.0.1:
@@ -55,26 +60,30 @@ uv run p1 mlflow-ui --store mlruns/runs                                    # htt
 MLFLOW_ALLOW_FILE_STORE=true uvx --from mlflow==3.18.0 mlflow ui --backend-store-uri mlruns/runs --host 127.0.0.1 --port 5000
 ```
 
-Then open the experiment `project1`. Columns menu: add the tags `run_kind`, `aggregation`,
-`attempt`, `complete`, the params `resolution`, `gpu_type`, `seed`, `config_hash`, and the metrics
+Then open the experiment `project1` (switch the sidebar to "Model training"). Columns menu: add
+the tags `run_kind`, `step`, `aggregation`, `attempt`, `complete`, the params `resolution`, `gpu_type`, `seed`, `config_hash`, and the metrics
 below. Metric keys: `pooled/I-AUROC`, `pooled/AU-PRO_at_0.30`; a CI is `..._ci_lower` and
 `..._ci_upper`. The store also holds `AU-PRO_at_0.05` and `FNR_at_FPR_...` (the frozen protocol
 computes them); leave those columns out, the README does not report them.
 
 ## The six screenshots (evidence of the work)
 
-Take them in this order; each shows one property the project relies on. Save as PNG into the media
-repository (or `assets/` here: they contain no dataset pixels) and caption each with the date and
-the git commit.
+Take them in this order; each shows one property the project relies on. They contain no dataset
+pixels, so they live here in `docs/img/` (taken 2026-11-28 at commit `0f038b4`, MLflow 3.18.0,
+store pulled from the Volume plus the local `metrics` runs).
 
-| # | view | search box | what it proves |
-|---|---|---|---|
-| 1 | Runs table, all runs, grouped or sorted by start time | `attributes.status = "FINISHED"` | the whole history: train, inference, metrics runs of five steps, with GPU and cost columns |
-| 2 | Runs table, the metrics runs at the first aggregation | `tags.run_kind = "metrics" and tags.aggregation = "top_1pct" and tags.complete = "true"` | the five steps side by side: I-AUROC, AU-PRO@0.30 with their CI columns |
-| 3 | Compare view of the runs of screenshot 2: parallel-coordinates or bar chart on `pooled/AU-PRO_at_0.30` | select them, "Compare" | the localization gain from R0-392 to K2 A2m in one chart |
-| 4 | One `train` run page (K1 or A2m): Parameters and Tags | `attributes.run_name = "k1b644-20261126T141828Z-h100-base" and tags.run_kind = "train"` | provenance: config hash, split hash, git commit, submodule commit, seed, GPU, cost |
-| 5 | Same run, Artifacts tab, `config.json` opened | (same run) | the frozen config travels with every run |
-| 6 | Runs table of one checkpoint | `attributes.run_name = "k1b644-20261126T141828Z-h100-base"` with columns `run_kind`, `attempt`, `complete` | the train -> inference (attempts 1, 2, ...) -> metrics chain, reruns that never overwrite |
+The `metrics` runs carry a tag `step` (`R0-392`, `R0-644`, `K1`, `K2-A0`, `K2-A2m`), added on
+2026-11-28 with `MlflowClient.set_tag`. Without it, K1 and K2 A0 are two runs with the same name
+(the K1 checkpoint), and the charts label runs by name.
+
+| # | view | search box | what it proves | file |
+|---|---|---|---|---|
+| 1 | Runs table, all runs, sorted by start time | `attributes.status = "FINISHED"` | the whole history: train, inference, metrics runs of five steps, with GPU and cost columns (37 runs; the one FAILED run is the L40S A1m OOM smoke) | [png](img/mlflow_1_all_runs.png) |
+| 2 | Runs table, the metrics runs at the first aggregation | `tags.run_kind = "metrics" and tags.aggregation = "top_1pct" and tags.complete = "true"` | the five steps side by side: I-AUROC, AU-PRO@0.30 with their CI columns | [png](img/mlflow_2_metrics_top1pct.png) |
+| 3 | Same runs, Chart view, "Group by" tag `step`, chart search `pooled/AU-PRO_at_0.30` | (as 2) | the localization gain from R0-392 to K2 A2m in one bar chart, with the CI bounds beside it | [png](img/mlflow_3_compare_aupro030.png) |
+| 4 | One `train` run page (K1): Parameters and Tags | `attributes.run_name = "k1b644-20261126T141828Z-h100-base" and tags.run_kind = "train"` | provenance: config hash, split hash, git commit, submodule commit, seed, GPU, cost | [png](img/mlflow_4_k1_train_provenance.png) |
+| 5 | Same run, Artifacts tab, `config.json` opened | (same run) | the frozen config travels with every run | [png](img/mlflow_5_k1_config_artifact.png) |
+| 6 | Runs table of one checkpoint | `attributes.run_name = "k1b644-20261126T141828Z-h100-base"` with columns `run_kind`, `attempt`, `complete`, `step` | the train -> inference (attempts 1-4) -> metrics chain (K1 attempt 1, K2 A0 attempt 2), reruns that never overwrite | [png](img/mlflow_6_k1_chain.png) |
 
 Optional seventh: `tags.experiment = "k2b"` to show the K2 arms and seeds (`k2ba2ms10518-...`,
 `k2ba2ms11518-...`).

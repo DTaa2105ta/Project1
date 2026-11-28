@@ -76,9 +76,14 @@ and an MLflow `inference` run. A second launch is a run-to-run check (attempt 2)
 
 ```bash
 MSYS_NO_PATHCONV=1 uv run modal volume get project1-runs outputs/<run-id>/attempt-1 runs/outputs/<run-id>
-mkdir -p mlruns && uv run modal volume get project1-mlflow runs mlruns    # --force to refresh
+mkdir -p mlruns && uv run modal volume get project1-mlflow runs mlruns    # first pull only; never --force (below)
 uv run python -m project1.ops.tracking rebase mlruns/runs                 # fix artifact paths; idempotent
 ```
+
+**Refresh warning [M]:** `modal volume get ... --force` replaces the local experiment folder and
+deletes the local-only `metrics` runs (seen 2026-11-28; restored from the backup). To refresh,
+zip `mlruns/` first, pull into a side folder (`modal volume get project1-mlflow runs mlruns/_vol`; gitignored),
+copy into `mlruns/runs/<experiment id>/` only the run folders that are missing there, then rebase.
 
 ### 5. Evaluate: metrics with 95% bootstrap CIs (local CPU, needs `HSS-IAD/` for the dev masks)
 
