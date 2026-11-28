@@ -42,17 +42,29 @@ def test_no_ranking_words(written):
         assert not re.search(r"\b(best|better|worse|winner|rank \d)\b", text, re.I)
 
 
-def test_one_row_per_run_and_aggregation_and_1022_not_run(written):
+def test_one_row_per_step_in_run_order_and_1022_not_run(written):
     doc = written[0]
-    keys = [(r["run_id"], r["resolution"], r["aggregation"]) for r in doc["rows"]]
-    assert len(keys) == len(set(keys)) == 12
-    not_run = [r for r in doc["rows"] if r.get("status")]
-    assert [(r["resolution"], r["aggregation"]) for r in not_run] == [
-        (1022, "top_1pct"),
-        (1022, "top_0.1pct"),
-        (1022, "max"),
-    ]
-    assert all(r["status"] == "not run (owner decision 2026-11-27)" for r in not_run)
+    assert [r["stage"] for r in doc["rows"]] == ["R0-392", "R0-644", "K1", "K2 A0", "K2 A2m"]
+    assert doc["not_run_resolutions"] == [1022]
+    for r in doc["rows"]:
+        assert set(r["i_auroc"]) == {"top_1pct", "top_0.1pct", "max"}
+
+
+def test_removed_metrics_are_not_shown(written):
+    _, (md, js), _ = written
+    for text in (md.decode(), js.decode()):
+        assert "AU-PRO@0.05" not in text and "FNR" not in text
+
+
+def test_k2_flip_matches_the_compare_convention(written):
+    doc = written[0]
+    flip = next(
+        p for p in doc["paired"]
+        if p["a"] == "K2 A0" and p["metric"] == "AU-PRO@0.30"
+    )  # fmt: skip
+    k1 = next(r for r in doc["rows"] if r["stage"] == "K1")["AU-PRO@0.30"].sources[0][2]
+    a0 = next(r for r in doc["rows"] if r["stage"] == "K2 A0")["AU-PRO@0.30"].sources[0][2]
+    assert abs(flip["diff"].sources[0][2] - (a0 - k1)) < 1e-5
 
 
 def test_every_shown_number_matches_its_source_value(written):

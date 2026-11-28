@@ -558,18 +558,18 @@ def pinned_version():
 
 
 def test_guide_ui_command_uses_the_pinned_version_and_the_local_host():
-    guide = (ROOT / "docs" / "mlflow-guide.md").read_text(encoding="utf-8")
+    guide = (ROOT / "docs" / "mlflow.md").read_text(encoding="utf-8")
     versions = set(re.findall(r"uvx --from mlflow==(\S+)", guide))
     assert versions == {pinned_version()}
-    for kind in tracking.RUN_KINDS:
-        assert kind in guide
+    for kind in ("train", "inference", "metrics"):  # the kinds the project logs
+        assert f"`{kind}`" in guide
     assert tracking.UI_HOST in guide
     assert f"--host {tracking.UI_HOST}" in guide
     assert f"--port {tracking.UI_PORT}" in guide
     assert tracking.FILE_STORE_ENV in guide
     assert tracking.MLFLOW_VOLUME in guide
     assert "modal volume get" in guide
-    assert "python -m project1.tracking rebase" in guide
+    assert "python -m project1.ops.tracking rebase" in guide
 
 
 def test_kaizen_resolution_needs_the_explicit_opt_in(store, split_file):

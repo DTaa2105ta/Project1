@@ -2,7 +2,7 @@
 
 Inputs: ``group_maps.npy`` of one inference attempt (``modal_jobs/infer_groups.py``; float32
 ``(n, 3, s, s)``: S1, S2, combined at the token grid), the dev masks, and the phase A geometry
-table (``project1.analysis.defect_geometry``). Every metric comes from ``core.metrics`` (and the
+table (``project1.kaizen2.defect_geometry``). Every metric comes from ``core.metrics`` (and the
 image scores from ``pipeline.inference.scores_for``); nothing is re-implemented here except the
 map post-processing, which is the object of the sweep.
 

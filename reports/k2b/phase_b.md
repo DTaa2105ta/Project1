@@ -13,7 +13,7 @@ Commits on `k2b` in this phase:
 | `_docs/kaizen/k2b_frozen.md` (S1, sigma 0) | `9659b0725c17e393174b03c759adb229fd25e3fc` | 2026-11-28T01:13:19+07:00 |
 
 Reproduce: `uv run modal run modal_jobs/infer_groups.py --run-id k1b644-20261126T141828Z-h100-base`
-(GPU), then `uv run python -m project1.analysis.k2b_phase_b --attempt 3 --panels` (CPU, about
+(GPU), then `uv run python -m project1.kaizen2.phase_b --attempt 3 --panels` (CPU, about
 21 min; numbers in `reports/k2b/phase_b_results.json`).
 
 ## 1. Re-inference and parity
@@ -33,7 +33,7 @@ Reproduce: `uv run modal run modal_jobs/infer_groups.py --run-id k1b644-20261126
 | attempt-1 | 0.0 | 0.0 | 0.0 | yes |
 | attempt-2 | 0.0 | 0.0 | 0.0 | yes |
 
-- **Offline reproduction** (numpy, `project1.analysis.k2b_sweep`) of the stored default maps
+- **Offline reproduction** (numpy, `project1.kaizen2.sweep`) of the stored default maps
   from the token-grid maps (bilinear up to 644 with `align_corners=True`, mean, bilinear to 256
   with `align_corners=False`, upstream 5 x 5 sigma-4 kernel with zero padding): max |map diff|
   9.7e-8. Max |score diff| is 6.4e-9 / 1.6e-8 / 2.6e-8 (top 1% / top 0.1% / max), all within

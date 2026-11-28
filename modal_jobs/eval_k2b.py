@@ -1,4 +1,4 @@
-"""K2b phase C: run ``project1.analysis.k2b_phase_c`` in a Modal CPU container (no GPU).
+"""K2b phase C: run ``project1.kaizen2.phase_c`` in a Modal CPU container (no GPU).
 
     uv run modal run modal_jobs/eval_k2b.py --arm A2m=<run-id>:<attempt> [--panels] [--tag NAME]
 
@@ -61,8 +61,8 @@ def evaluate(arms: list[str], panels: bool, workers: int, skip_ci: bool = False)
     import os
     import tempfile
 
-    from project1.analysis import k2b_phase_c as pc
     from project1.core.config import load_config
+    from project1.kaizen2 import phase_c as pc
     from project1.pipeline import score_cell as sc
 
     t0 = time.monotonic()
@@ -130,7 +130,7 @@ def main(
     tag: str = "phase_c",
     skip_ci: bool = False,
 ) -> None:
-    from project1.analysis import k2b_phase_c as pc
+    from project1.kaizen2 import phase_c as pc
 
     arms = [a for a in arm.split(",") if a]
     record_path = RESULTS_DIR / f"eval-{tag}.json"

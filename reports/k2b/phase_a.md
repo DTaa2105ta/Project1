@@ -8,8 +8,8 @@ Pre-registration: `_docs/kaizen/k2b.md`, commit `c1ee7e42483364bc43f4632acd16257
 Reproduce (CPU, a few seconds each):
 
 ```bash
-uv run python -m project1.analysis.defect_geometry          # item 2, dev masks only
-uv run python -m project1.analysis.disthresh_audit --overlay-dir <scratch dir>   # item 3, train only
+uv run python -m project1.kaizen2.defect_geometry          # item 2, dev masks only
+# item 3 (DISthresh audit, train only): code removed 2026-11-28, in git history before that date
 ```
 
 ## 1. Preprocessing audit: pinned Dinomaly2 vs our adapter
@@ -54,7 +54,7 @@ Unexplained rows come first.
 ## 2. Defect geometry, dev GT masks only
 
 Source: the 54 defective dev images (`split.json` set `dev`), native 1024 x 1024 masks, binarised
-`> 127`, 8-connected regions (`core.metrics.regions`). Code: `project1.analysis.defect_geometry`
+`> 127`, 8-connected regions (`core.metrics.regions`). Code: `project1.kaizen2.defect_geometry`
 (unit tests in `tests/unit/test_defect_geometry.py`, including the rule of one row per region,
 none dropped). **625 native regions** [M]. The 256 evaluation grid has 623 (plan section 14,
 2026-11-25: one 38 px region, a 1 px wide curve in class1, vanishes, and [H] two merge). Width =
@@ -111,7 +111,7 @@ percentile length of 43 to 71 px. Most of the rest are compact blobs, 255 of the
 
 ## 3. DISthresh audit (train side only)
 
-Code: `project1.analysis.disthresh_audit`. Only `train/good` and `DISthresh/good` were opened.
+Code: `project1.analysis.disthresh_audit` (removed 2026-11-28; git history). Only `train/good` and `DISthresh/good` were opened.
 
 | class | train/good | DISthresh/good | train without mask | mask without train | size mismatch | values | median fg (> 127) | masks with fg < 1% (< 0.1%) | median soft-pixel share |
 |---|---|---|---|---|---|---|---|---|---|

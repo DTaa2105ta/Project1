@@ -1,8 +1,8 @@
-"""Unit tests of the k2b selection rule (``project1.analysis.k2b_phase_c``), hand-set CIs."""
+"""Unit tests of the k2b selection rule (``project1.kaizen2.phase_c``), hand-set CIs."""
 
 from __future__ import annotations
 
-from project1.analysis.k2b_phase_c import choose_arm, parse_arm, selection_verdict
+from project1.kaizen2.phase_c import choose_arm, parse_arm, selection_verdict
 
 AGGS = ("top_1pct", "top_0.1pct", "max")
 
@@ -57,8 +57,8 @@ def test_parse_arm():
 
 
 def test_present_keys_skips_empty_groups_only():
-    from project1.analysis.k2b_phase_c import present_keys
-    from project1.analysis.k2b_sweep import TYPE_DISC, GridRegion
+    from project1.kaizen2.phase_c import present_keys
+    from project1.kaizen2.sweep import TYPE_DISC, GridRegion
 
     regions = [
         GridRegion(0, 1, TYPE_DISC, 11.3, 1, "<1"),
@@ -75,9 +75,9 @@ def test_compare_to_a0_and_csv_end_to_end_on_tiny_data():
 
     import numpy as np
 
-    from project1.analysis import k2b_phase_c as pc
-    from project1.analysis.k2b_sweep import TYPE_OTHER, GridRegion
     from project1.core.config import load_config
+    from project1.kaizen2 import phase_c as pc
+    from project1.kaizen2.sweep import TYPE_OTHER, GridRegion
 
     config = load_config("configs/round0.yaml")
     rng = np.random.default_rng(0)

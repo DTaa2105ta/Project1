@@ -47,7 +47,6 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-from project1 import demo
 from project1.core.config import config_hash, load_config
 from project1.core.contracts import (
     MAP_GRID,
@@ -63,6 +62,7 @@ from project1.core.contracts.scores import SCORES_FILE
 from project1.core.data import PATCH, load_split, read_mask, resize_image, resize_mask
 from project1.core.metrics.regions import label_regions
 from project1.core.metrics.secondary import SIZE_BIN_EDGES, pixel_threshold_at_fpr
+from project1.viz import demo
 
 DEFAULT_OUT = Path("demo_out") / "dev_viz"
 LAUNCH_RECORDS = Path("reports") / "infer_dev" / "results"

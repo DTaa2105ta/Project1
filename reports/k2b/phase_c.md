@@ -11,7 +11,7 @@ Spec: `_docs/kaizen/k2b_phase_c.md`, `_docs/kaizen/k2b.md` (Amendments 1 and 2),
 selection verdict and the panel metadata), `reports/k2b/phase_c_metrics.csv` (the cells that README and the
 model card cite), `reports/k2b/phase_c_seeds.json` (seed spread). Reproduce the evaluation with
 `uv run modal run modal_jobs/eval_k2b.py --arm A2m=k2ba2m518-20261127T190623Z-l40s-base:1 --panels`
-(Modal CPU) or `uv run python -m project1.analysis.k2b_phase_c --arm ...` (local, needs about
+(Modal CPU) or `uv run python -m project1.kaizen2.phase_c --arm ...` (local, needs about
 2 GiB of free RAM).
 
 | step | commit | time (UTC+7) |

@@ -1,6 +1,6 @@
 """K2b phase B runner: parity, the post-processing sweep, the freeze rule, CIs and panels (CPU).
 
-    uv run python -m project1.analysis.k2b_phase_b --attempt 3 [--workers 6]
+    uv run python -m project1.kaizen2.phase_b --attempt 3 [--workers 6]
 
 Reads one inference attempt of the K1 run written by ``modal_jobs/infer_groups.py`` (synced to
 ``runs/``), the earlier K1 attempts' ``scores.json`` (parity), the dev masks and the phase A
@@ -19,8 +19,6 @@ from pathlib import Path
 
 import numpy as np
 
-from project1.analysis import k2b_sweep as ks
-from project1.analysis.defect_geometry import dev_region_table
 from project1.core.config import load_config
 from project1.core.contracts import assert_dev_only, read_scores
 from project1.core.contracts.scores import SCORES_FILE
@@ -36,6 +34,8 @@ from project1.core.metrics import (
 )
 from project1.core.metrics.secondary import SIZE_BIN_EDGES
 from project1.core.stats import CONFIDENCE_LEVEL, paired_bootstrap_diff
+from project1.kaizen2 import sweep as ks
+from project1.kaizen2.defect_geometry import dev_region_table
 from project1.pipeline.inference import RUN_TOLERANCE, scores_for
 
 RUN_ID = "k1b644-20261126T141828Z-h100-base"

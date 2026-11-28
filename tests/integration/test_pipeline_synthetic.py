@@ -199,22 +199,19 @@ def test_evaluate_compare_leaderboard(tmp_path, monkeypatch):
         workers=1,
     )
     kw = dict(tables_dir=tables, infer_dir=w["infer"], train_dirs=[w["train"]],
-              compare_dir=compare_dir)  # fmt: skip
+              compare_dir=compare_dir, k2_csv=None)  # fmt: skip
     doc = lb.build(CONFIG, w["doc"]["sha256"], **kw)  # leaderboard
     md = lb.render_md(doc)
     assert md == lb.render_md(lb.build(CONFIG, w["doc"]["sha256"], **kw))  # deterministic
 
-    run_rows = [r for r in doc["rows"] if r["run_id"]]
-    assert [(r["run_id"], r["aggregation"]) for r in run_rows] == [
-        (run, agg) for run in RUNS for agg in CONFIG.aggregations
-    ]
-    assert sum(1 for r in doc["rows"] if r.get("status") == lb.NOT_RUN) == len(CONFIG.aggregations)
-    for r in run_rows:  # every metric cell comes from the metric table written by evaluate
-        table = json.loads((tables / r["run_id"] / f"{r['aggregation']}.json").read_text())
-        estimate = next(x["estimate"] for x in table["rows"] if x["metric"] == "I-AUROC"
-                        and x["scope"] == "pooled")  # fmt: skip
-        assert r["metrics"]["I-AUROC"].sources[0][2] == estimate
-    assert r["latency_ms"].text == "30.0" and r["train_cost_upper_usd"].text == "2.00"
-    assert doc["paired"] and all(p["run_a"] == RUNS[1] for p in doc["paired"])
+    assert [r["run_id"] for r in doc["rows"]] == list(RUNS)
+    for r in doc["rows"]:  # every I-AUROC cell comes from the metric table written by evaluate
+        for agg in CONFIG.aggregations:
+            table = json.loads((tables / r["run_id"] / f"{agg}.json").read_text())
+            estimate = next(x["estimate"] for x in table["rows"] if x["metric"] == "I-AUROC"
+                            and x["scope"] == "pooled")  # fmt: skip
+            assert r["i_auroc"][agg].sources[0][2] == estimate
+    assert r["latency_ms"].text == "30.0 (L4)" and r["train_cost_upper_usd"].text == "2.00"
+    assert doc["paired"]
     assert all(p["interval"] in ("excludes 0", "includes 0") for p in doc["paired"])
     assert "best" not in md.lower() and "better" not in md.lower()

@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from project1.core.aggregation import aggregate, top_k_count
 from project1.core.config import load_config
 from project1.core.contracts import (
     MAP_GRID,
@@ -34,14 +35,12 @@ from project1.ops import cost
 from project1.pipeline.inference import (
     RUN_TOLERANCE,
     InferenceError,
-    aggregate,
     check_finite,
     check_rules,
     compare_attempts,
     image_scores,
     read_back,
     scores_for,
-    top_k_count,
     write_attempt,
 )
 

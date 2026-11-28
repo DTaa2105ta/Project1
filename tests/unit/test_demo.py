@@ -7,7 +7,6 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from project1 import demo
 from project1.core.config import config_hash, load_config
 from project1.core.contracts import (
     ContractError,
@@ -21,6 +20,7 @@ from project1.core.contracts import (
 )
 from project1.core.contracts.paths import INFERENCE_METADATA_FILE
 from project1.core.split import document_hash
+from project1.viz import demo
 
 CONFIG = Path(__file__).resolve().parents[2] / "configs" / "round0.yaml"
 SIZE = (600, 600)

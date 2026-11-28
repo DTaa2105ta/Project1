@@ -1,34 +1,34 @@
-"""Leaderboard of the dev results: ``reports/leaderboard.{md,json}`` (Refs #24).
+"""Leaderboard of the dev results: ``reports/leaderboard.{md,json}``.
 
-One row per run x aggregation with the four co-primary metrics side by side (``estimate [95% CI]``),
-inference latency and peak VRAM, and training cost; the 1022 px cells of round 0 are listed as
-not run (owner decision 2026-11-27, plan section 14). A second table lists the paired differences
-of ``reports/compare`` with "interval excludes 0" / "interval includes 0".
+One table for the whole project, one row per model step, in the order the steps were run:
 
-Rows are ordered by resolution, then by run-id, then by the config's aggregation order. **Nothing
-is ranked or selected here**: the selection rule of plan 7.6 is not applied in round 0 (plan
-section 14, 2026-11-27).
+    R0-392 -> R0-644 -> K1 (ViT-B) -> K2 A0 (K1 + new map post-processing) -> K2 A2m (native tiles)
 
-Inputs, read through the contract readers where a contract exists:
+Reported metrics (owner decision 2026-11-28): **I-AUROC** (image level, per aggregation),
+**AU-PRO@0.30** (pixel level) and **recall of the ground-truth regions under one 392 px patch at a
+pixel-level FPR of 5%** (the small-defect question of the project). AU-PRO@0.05 and FNR@FPR are
+still computed by the metric code and stay in the raw metric tables, the K2 CSV and MLflow; they
+are not shown here.
 
-* metric tables ``reports/score_cell/<run-id>/<aggregation>.{json,csv}``
-  (:func:`project1.pipeline.score_cell.read_tables`: ``read_metric_table`` and
-  ``read_metric_table_csv``, JSON == CSV, both hashes checked);
-* inference records ``reports/infer_dev/results/<run-id>.launch-<k>.json``: their
-  ``read_back.inference_metadata`` and ``train_metadata`` blocks are validated against the
-  ``InferenceMetadata`` / ``TrainMetadata`` contracts and their hashes;
-* training records ``reports/baseline_392/results/<run-id>.json`` and
-  ``reports/experiments/*/results/<run-id>.json`` (job results, no contract: plain JSON);
-* paired comparisons ``reports/compare/*.json`` (written by ``project1.pipeline.compare``, no
-  contract: plain JSON).
+A second table gives the paired differences of each step against the step before it (same dev
+images, same bootstrap resamples): "interval excludes 0" / "includes 0". **Nothing is ranked.**
 
-Every number of the output is traced to its source file and field (:func:`trace_lines`). Output is
-UTF-8 with LF line endings, has no absolute path and no time stamp, and is byte-identical across
-runs.
+Inputs (all committed, CPU only):
+
+* round 0 and K1: metric tables ``reports/score_cell/<run-id>/<aggregation>.{json,csv}``
+  (contract readers), inference records ``reports/infer_dev/results/<run-id>.launch-<k>.json``,
+  training records, paired comparisons ``reports/compare/*.json``;
+* K2: ``reports/k2b/phase_c_metrics.csv`` (written by ``project1.kaizen2.phase_c``), its group-map
+  inference records ``reports/k2b/results/<run-id>.groups-launch-<k>.json`` and the A2m training
+  record.
+
+Every shown number is traced to its source file and field (:func:`trace_lines`). Output is UTF-8,
+LF, no absolute path, no time stamp, byte-identical across runs.
 """
 
 from __future__ import annotations
 
+import csv
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -39,17 +39,28 @@ from project1.core.contracts import InferenceMetadata, TrainMetadata
 from project1.core.contracts.provenance import ContractError, check_hashes, validate_model
 from project1.core.data import load_split
 
-NOT_RUN = "not run (owner decision 2026-11-27)"
-NOT_RUN_RESOLUTIONS = (1022,)  # plan section 14, 2026-11-27 (row a)
-# Role of a run, by run-id prefix (plan section 14: round 0 = #20 and R0-644; K1 = kaizen 1).
-ROUND0 = "round 0"
-ROLES = {"baseline": ROUND0, "r0s": ROUND0, "k1b": "kaizen 1 (K1)"}
+NOT_RUN_RESOLUTIONS = (1022,)  # plan section 14, 2026-11-27: not run (cost and time)
+STAGES = {"baseline": "R0-392", "r0s": "R0-644", "k1b": "K1"}
+I_AUROC = "I-AUROC"
+AUPRO = "AU-PRO@0.30"
+RECALL_TABLE = "recall@pixel-FPR0.05/size0-1"  # name in the score-cell metric tables
+RECALL_K2 = "recall[size:<1]@pixelFPR0.05"  # same quantity, name in the K2 CSV
+REPORTED = (AUPRO, "recall<1 patch @ pixel-FPR 5%")
+
+# K2 (kaizen round 2, "k2b" in file names). Rows of reports/k2b/phase_c_metrics.csv.
+K2_A0, K2_ARM, K2_REF = "A0", "A2m", "K1 default"
+K2_A0_RUN = "k1b644-20261126T141828Z-h100-base"  # A0 reuses the K1 checkpoint
+K2_ARM_RUN = "k2ba2m518-20261127T190623Z-l40s-base"  # seed 9, the arm kept by the K2 rule
+MAPS_DEFAULT = "upstream: all layers, blur"
+MAPS_S1 = "S1 shallow layers, no blur"
+
 DEFAULT_TABLES = Path("reports/score_cell")
 DEFAULT_INFER = Path("reports/infer_dev/results")
 DEFAULT_TRAIN_DIRS = (Path("reports/baseline_392/results"), Path("reports/experiments"))
 DEFAULT_COMPARE = Path("reports/compare")
+DEFAULT_K2_CSV = Path("reports/k2b/phase_c_metrics.csv")
+DEFAULT_K2_RECORDS = Path("reports/k2b/results")
 DEFAULT_OUT = Path("reports")
-FNR_PREFIX = "FNR@FPR"
 
 
 @dataclass
@@ -60,25 +71,23 @@ class Traced:
     sources: list[tuple[str, str, object]] = field(default_factory=list)
 
 
-def co_primary_metrics(config: Config) -> list[str]:
-    """Metric names of the tables for ``selection.metrics`` (``FNR@FPR`` -> one per FPR target)."""
-    out: list[str] = []
-    for name in config.selection.metrics:
-        if name == FNR_PREFIX:
-            out += [f"{FNR_PREFIX}@{t!r}" for t in config.fpr_targets]
-        else:
-            out.append(name)
-    return out
-
-
 def _posix(path: Path) -> str:
     return Path(path).as_posix()
 
 
-def _ci(path: str, row, metric: str) -> Traced:
+def _ci_text(est: float, lo: float, hi: float) -> str:
+    return f"{est:.4f} [{lo:.4f}, {hi:.4f}]"
+
+
+def _table_cell(path: str, table, metric: str) -> Traced | None:
+    """``estimate [CI]`` of a pooled metric-table row, ``None`` when the table has no such row."""
+    try:
+        row = table.row(metric)
+    except ContractError:
+        return None
     base = f"rows[{metric}/pooled]"
     return Traced(
-        f"{row.estimate:.4f} [{row.ci_lower:.4f}, {row.ci_upper:.4f}]",
+        _ci_text(row.estimate, row.ci_lower, row.ci_upper),
         [
             (path, f"{base}.estimate", row.estimate),
             (path, f"{base}.ci_lower", row.ci_lower),
@@ -87,12 +96,12 @@ def _ci(path: str, row, metric: str) -> Traced:
     )
 
 
-def role_of(run_id: str) -> str:
-    return ROLES.get(run_id.split("-", 1)[0].rstrip("0123456789"), "other")
+def stage_of(run_id: str) -> str:
+    return STAGES.get(run_id.split("-", 1)[0].rstrip("0123456789"), "other")
 
 
 def read_infer_record(infer_dir: Path, run_id: str, chash: str, shash: str):
-    """``(path, record, InferenceMetadata, TrainMetadata)``: first ok launch with attempt 1."""
+    """``(path, InferenceMetadata, TrainMetadata)``: first ok launch with attempt 1."""
     for path in sorted(Path(infer_dir).glob(f"{run_id}.launch-*.json")):
         record = json.loads(path.read_text(encoding="utf-8"))
         if not record.get("ok") or record.get("attempt") != 1:
@@ -103,7 +112,7 @@ def read_infer_record(infer_dir: Path, run_id: str, chash: str, shash: str):
             check_hashes(path, m, config_hash=chash, split_hash=shash)
             if m.run_id != run_id:
                 raise ContractError(f"{path}: run_id {m.run_id} differs from {run_id}")
-        return _posix(path), record, inf, trn
+        return _posix(path), inf, trn
     raise ContractError(f"{infer_dir}: no ok inference record with attempt 1 for {run_id}")
 
 
@@ -117,6 +126,180 @@ def read_train_record(train_dirs: Sequence[Path], run_id: str) -> tuple[str, dic
     raise ContractError(f"no training record for {run_id} under {[str(p) for p in train_dirs]}")
 
 
+def _latency(path: str, value: float, gpu: str, field_name: str) -> Traced:
+    return Traced(f"{value * 1000:.1f} ({gpu})", [(path, field_name, value)])
+
+
+def _cost(path: str, value: float) -> Traced:
+    return Traced(f"{value:.2f}", [(path, "cost_usd_upper", value)])
+
+
+def round0_k1_rows(config: Config, split_hash: str, tables_dir, infer_dir, train_dirs):
+    """Rows of the runs scored by ``pipeline.score_cell`` (round 0 and K1)."""
+    from project1.pipeline.score_cell import read_tables
+
+    chash = config_hash(config)
+    tables = read_tables(Path(tables_dir), config, split_hash)
+    rows, counts = [], set()
+    for run_id in sorted(tables, key=lambda r: (stage_of(r) == "K1", tables[r][0].resolution, r)):
+        ipath, inf, trn = read_infer_record(infer_dir, run_id, chash, split_hash)
+        tpath, trec = read_train_record(train_dirs, run_id)
+        by_agg = {t.aggregation: t for t in tables[run_id]}
+        first = by_agg[config.aggregations[0]]  # pixel metrics do not depend on the aggregation
+        fpath = _posix(Path(tables_dir) / run_id / f"{first.aggregation}.json")
+        counts.add((first.row(I_AUROC).n_good, first.row(I_AUROC).n_defective))
+        rows.append(
+            {
+                "stage": stage_of(run_id),
+                "run_id": run_id,
+                "resolution": first.resolution,
+                "backbone": trn.backbone,
+                "maps": MAPS_DEFAULT,
+                "i_auroc": {
+                    agg: _table_cell(
+                        _posix(Path(tables_dir) / run_id / f"{agg}.json"), by_agg[agg], I_AUROC
+                    )
+                    for agg in config.aggregations
+                },
+                REPORTED[0]: _table_cell(fpath, first, AUPRO),
+                REPORTED[1]: _table_cell(fpath, first, RECALL_TABLE),
+                "latency_ms": _latency(
+                    ipath,
+                    inf.latency_median_seconds,
+                    inf.gpu_type,
+                    "read_back.inference_metadata.latency_median_seconds",
+                ),
+                "train_cost_upper_usd": _cost(tpath, trec["cost_usd_upper"]),
+            }
+        )
+    return rows, counts
+
+
+def read_k2_csv(path: Path) -> dict[tuple[str, str, str], tuple[int, dict]]:
+    """``(row, metric, aggregation) -> (line index, csv row)`` for the pooled scope."""
+    with Path(path).open(encoding="utf-8", newline="") as f:
+        out = {}
+        for i, r in enumerate(csv.DictReader(f)):
+            if r["scope"] == "pooled":
+                out[(r["row"], r["metric"], r["aggregation"])] = (i, r)
+    return out
+
+
+def _k2_cell(cells: dict, path: str, row: str, metric: str, agg: str, sign: int = 1) -> Traced:
+    """``estimate [CI]`` from the K2 CSV; ``sign=-1`` turns ``X - Y`` into ``Y - X``.
+
+    Flipping a paired percentile CI: ``[lo, hi]`` of ``X - Y`` is ``[-hi, -lo]`` of ``Y - X``.
+    """
+    i, r = cells[(row, metric, agg)]
+    raw = {k: float(r[k]) for k in ("estimate", "ci_lower", "ci_upper")}
+    base = f"line {i + 2}"
+    if sign > 0:
+        shown = [("estimate", raw["estimate"]), ("ci_lower", raw["ci_lower"]),
+                 ("ci_upper", raw["ci_upper"])]  # fmt: skip
+    else:
+        shown = [("-estimate", -raw["estimate"]), ("-ci_upper", -raw["ci_upper"]),
+                 ("-ci_lower", -raw["ci_lower"])]  # fmt: skip
+    return Traced(_ci_text(*(v for _, v in shown)), [(path, f"{base}.{k}", v) for k, v in shown])
+
+
+def _groups_record(records_dir: Path, run_id: str, crop: int | None) -> tuple[str, dict]:
+    """The first ok group-map inference record of ``run_id`` with that ``crop`` flag."""
+    for path in sorted(Path(records_dir).glob(f"{run_id}.groups-launch-*.json")):
+        rec = json.loads(path.read_text(encoding="utf-8"))
+        if rec.get("ok") and (rec.get("k2b_flags") or {}).get("crop") == crop:
+            return _posix(path), rec
+    raise ContractError(f"{records_dir}: no ok group-map record of {run_id} with crop={crop}")
+
+
+def k2_rows(config: Config, k2_csv: Path, records_dir: Path, train_dirs, k1_row: dict | None):
+    """The two K2 rows (A0, A2m) from the K2 CSV and their records."""
+    cells = read_k2_csv(k2_csv)
+    path = _posix(k2_csv)
+    rows = []
+    for name, run_id, crop in ((K2_A0, K2_A0_RUN, None), (K2_ARM, K2_ARM_RUN, 518)):
+        rpath, rec = _groups_record(records_dir, run_id, crop)
+        im = rec["read_back"]["inference_metadata"]
+        if name == K2_A0:
+            cost = Traced("0 (K1 ckpt)", [])
+            backbone = k1_row["backbone"] if k1_row else rec["backbone"]
+            res = 644
+        else:
+            tpath, trec = read_train_record(train_dirs, run_id)
+            cost = _cost(tpath, trec["cost_usd_upper"])
+            backbone, res = rec["backbone"], "518 x 9 tiles"
+        rows.append(
+            {
+                "stage": f"K2 {name}",
+                "run_id": run_id,
+                "resolution": res,
+                "backbone": backbone,
+                "maps": MAPS_S1,
+                "i_auroc": {
+                    agg: _k2_cell(cells, path, name, I_AUROC, agg) for agg in config.aggregations
+                },
+                REPORTED[0]: _k2_cell(cells, path, name, AUPRO, "pixel"),
+                REPORTED[1]: _k2_cell(cells, path, name, RECALL_K2, "pixel"),
+                "latency_ms": _latency(
+                    rpath,
+                    im["latency_median_seconds"],
+                    im["gpu_type"],
+                    "read_back.inference_metadata.latency_median_seconds",
+                ),
+                "train_cost_upper_usd": cost,
+            }
+        )
+    paired = []
+    for metric, agg, label in [
+        *((I_AUROC, a, I_AUROC) for a in config.aggregations),
+        (AUPRO, "pixel", AUPRO),
+        (RECALL_K2, "pixel", REPORTED[1]),
+    ]:
+        shown_agg = None if agg == "pixel" else agg
+        for a, b, row, sign in (
+            ("K2 A0", "K1", f"{K2_REF} - {K2_A0}", -1),
+            ("K2 A2m", "K2 A0", f"{K2_ARM} - {K2_A0}", 1),
+        ):
+            cell = _k2_cell(cells, path, row, metric, agg, sign)
+            paired.append(_paired(a, b, label, shown_agg, cell))
+    return rows, paired
+
+
+def _paired(a: str, b: str, metric: str, agg: str | None, diff: Traced) -> dict:
+    lo, hi = (float(x) for x in diff.text.split("[")[1].rstrip("]").split(","))
+    return {
+        "a": a,
+        "b": b,
+        "metric": metric,
+        "aggregation": agg,
+        "diff": diff,
+        "interval": "excludes 0" if lo > 0 or hi < 0 else "includes 0",
+    }
+
+
+def compare_rows(compare_dir: Path, chash: str, shash: str) -> list[dict]:
+    """Paired differences of ``reports/compare/*.json`` for the reported metrics only."""
+    out = []
+    for path in sorted(Path(compare_dir).glob("*.json")):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if doc.get("config_hash") != chash or doc.get("split_hash") != shash:
+            raise ContractError(f"{path}: config_hash or split_hash differs")
+        for i, r in enumerate(doc["rows"]):
+            if r["metric"] not in (I_AUROC, AUPRO):
+                continue
+            d = r["diff"]
+            diff = Traced(
+                _ci_text(d["estimate"], d["lower"], d["upper"]),
+                [
+                    (_posix(path), f"rows[{i}].diff.estimate", d["estimate"]),
+                    (_posix(path), f"rows[{i}].diff.lower", d["lower"]),
+                    (_posix(path), f"rows[{i}].diff.upper", d["upper"]),
+                ],
+            )
+            a, b = stage_of(doc["run_a"]), stage_of(doc["run_b"])
+            out.append(_paired(a, b, r["metric"], r["aggregation"], diff))
+    return out
+
+
 def build(
     config: Config,
     split_hash: str,
@@ -125,107 +308,30 @@ def build(
     infer_dir: Path = DEFAULT_INFER,
     train_dirs: Sequence[Path] = DEFAULT_TRAIN_DIRS,
     compare_dir: Path = DEFAULT_COMPARE,
+    k2_csv: Path | None = DEFAULT_K2_CSV,
+    k2_records: Path = DEFAULT_K2_RECORDS,
 ) -> dict:
     """The leaderboard document: rows, paired differences and the trace of every number."""
-    from project1.pipeline.score_cell import read_tables
-
     chash = config_hash(config)
-    metrics = co_primary_metrics(config)
-    tables = read_tables(Path(tables_dir), config, split_hash)
-    # round-0 runs first, then the others (kaizen); by resolution and run-id. Not a ranking.
-    runs = sorted(tables, key=lambda r: (role_of(r) != ROUND0, tables[r][0].resolution, r))
-    rows: list[dict] = []
-    n_counts: set[tuple[int, int]] = set()
-    for run_id in runs:
-        ipath, irec, inf, trn = read_infer_record(infer_dir, run_id, chash, split_hash)
-        tpath, trec = read_train_record(train_dirs, run_id)
-        common = {
-            "latency_ms": Traced(
-                f"{inf.latency_median_seconds * 1000:.1f}",
-                [
-                    (
-                        ipath,
-                        "read_back.inference_metadata.latency_median_seconds",
-                        inf.latency_median_seconds,
-                    )
-                ],
-            ),
-            "peak_vram_gib": Traced(
-                f"{inf.peak_vram_gib:.3f}",
-                [(ipath, "read_back.inference_metadata.peak_vram_gib", inf.peak_vram_gib)],
-            ),
-            "train_cost_usd": Traced(
-                f"{trn.cost_usd:.2f}", [(ipath, "train_metadata.cost_usd", trn.cost_usd)]
-            ),
-            "train_cost_upper_usd": Traced(
-                f"{trec['cost_usd_upper']:.2f}",
-                [(tpath, "cost_usd_upper", trec["cost_usd_upper"])],
-            ),
-        }
-        for table in tables[run_id]:
-            json_path = _posix(Path(tables_dir) / run_id / f"{table.aggregation}.json")
-            cells = {}
-            for metric in metrics:
-                row = table.row(metric)
-                n_counts.add((row.n_good, row.n_defective))
-                cells[metric] = _ci(json_path, row, metric)
-            rows.append(
-                {
-                    "role": role_of(run_id),
-                    "run_id": run_id,
-                    "resolution": table.resolution,
-                    "backbone": trn.backbone,
-                    "train_gpu": trn.gpu_type,
-                    "infer_gpu": inf.gpu_type,
-                    "aggregation": table.aggregation,
-                    "metrics": cells,
-                    **common,
-                }
-            )
-    at = sum(1 for r in rows if r["role"] == ROUND0)  # after the round-0 rows, before kaizen
-    for resolution in NOT_RUN_RESOLUTIONS:
-        if resolution not in config.resolutions:
-            raise ContractError(f"{resolution} is not a frozen resolution")
-        for aggregation in config.aggregations:
-            row = {
-                "role": ROUND0,
-                "run_id": None,
-                "resolution": resolution,
-                "aggregation": aggregation,
-                "status": NOT_RUN,
-            }
-            rows.insert(at, row)
-            at += 1
-    paired = []
-    for path in sorted(Path(compare_dir).glob("*.json")):
-        doc = json.loads(path.read_text(encoding="utf-8"))
-        if doc.get("config_hash") != chash or doc.get("split_hash") != split_hash:
-            raise ContractError(f"{path}: config_hash or split_hash differs")
-        for i, r in enumerate(doc["rows"]):
-            d = r["diff"]
-            excludes = d["lower"] > 0 or d["upper"] < 0
-            paired.append(
-                {
-                    "run_a": doc["run_a"],
-                    "run_b": doc["run_b"],
-                    "metric": r["metric"],
-                    "aggregation": r["aggregation"],
-                    "diff": Traced(
-                        f"{d['estimate']:.4f} [{d['lower']:.4f}, {d['upper']:.4f}]",
-                        [
-                            (_posix(path), f"rows[{i}].diff.estimate", d["estimate"]),
-                            (_posix(path), f"rows[{i}].diff.lower", d["lower"]),
-                            (_posix(path), f"rows[{i}].diff.upper", d["upper"]),
-                        ],
-                    ),
-                    "interval": "excludes 0" if excludes else "includes 0",
-                }
-            )
+    for res in NOT_RUN_RESOLUTIONS:
+        if res not in config.resolutions:
+            raise ContractError(f"{res} is not a frozen resolution")
+    rows, counts = round0_k1_rows(config, split_hash, tables_dir, infer_dir, train_dirs)
+    paired = compare_rows(compare_dir, chash, split_hash)
+    if k2_csv is not None and Path(k2_csv).exists():
+        k1 = next((r for r in rows if r["stage"] == "K1"), None)
+        more, more_paired = k2_rows(config, Path(k2_csv), Path(k2_records), train_dirs, k1)
+        rows += more
+        paired += more_paired
+    order = [r["stage"] for r in rows]
+    paired.sort(key=lambda p: (order.index(p["a"]) if p["a"] in order else 99, p["metric"]))
     return {
         "config_hash": chash,
         "split_hash": split_hash,
-        "metrics": metrics,
-        "n_good_defective": sorted(n_counts),
+        "aggregations": list(config.aggregations),
+        "reported": [I_AUROC, *REPORTED],
+        "not_run_resolutions": list(NOT_RUN_RESOLUTIONS),
+        "n_good_defective": sorted(counts),
         "rows": rows,
         "paired": paired,
     }
@@ -249,68 +355,69 @@ def render_json(doc: dict) -> str:
     return json.dumps(_plain(doc), indent=2, sort_keys=True) + "\n"
 
 
+def _t(cell: Traced | None) -> str:
+    return cell.text if cell is not None else "-"
+
+
 def render_md(doc: dict) -> str:
-    metrics = doc["metrics"]
+    aggs = doc["aggregations"]
     counts = ", ".join(f"{g} good / {d} defective" for g, d in doc["n_good_defective"])
+    not_run = ", ".join(f"{r} px" for r in doc["not_run_resolutions"])
     lines = [
         "# Leaderboard (dev only)",
         "",
         "<!-- Generated by `uv run p1 leaderboard`; do not edit by hand. -->",
         "",
         f"Every number is [M], on the **dev split only** ({counts}, pooled over the three "
-        "classes), one training seed (9) per run. Metric cells are `estimate [95% CI]` (percentile "
-        "bootstrap, see `reports/score_cell/report.md`); FNR is at an image-level FPR target of "
-        "5% (lower FNR is fewer missed defective images). Latency is the median per image, "
-        "batch 1, warm, post-processing included, on the inference GPU; peak VRAM is that of the "
-        "inference. Train cost: `cost_usd` of the training metadata (in container) and "
-        "`cost_usd_upper` of the training record (wall clock, the budget bound), in USD.",
-        "",
-        "Round-0 rows come first (by resolution, then the config's aggregation order), then the "
-        "kaizen run. **They are not "
-        "ranked**: the selection rule of plan 7.6 is not applied in round 0 because the 1022 px "
-        "cells were not run (plan section 14, 2026-11-27). K1 is a kaizen round; it does not "
-        "replace a round-0 cell. Config `"
+        "classes), training seed 9. Cells are `estimate [95% CI]` (stratified percentile "
+        "bootstrap). Rows are the model steps in the order they were run; **they are not "
+        "ranked**. K2 was chosen on the same dev images (post-hoc), so its rows are optimistic. "
+        f"Round 0 at {not_run} was not run (cost and time, plan section 14, 2026-11-27). "
+        "Latency: median per image, batch 1, warm, on the inference GPU. Train USD: the "
+        "wall-clock upper bound of the training record. Config `"
         + doc["config_hash"][:12]
         + "...`, split `"
         + doc["split_hash"][:12]
         + "...`.",
         "",
-        "| role | run | res | backbone | train GPU | aggregation | "
-        + " | ".join(metrics)
-        + " | latency ms (GPU) | peak VRAM GiB | train USD | train USD upper |",
-        "|---|---|---|---|---|---|" + "---|" * len(metrics) + "---|---|---|---|",
+        "## Main table",
+        "",
+        f"| step | run | input px | backbone | anomaly map | I-AUROC ({aggs[0]}) | "
+        + " | ".join(REPORTED)
+        + " | latency ms | train USD |",
+        "|---|---|---|---|---|---|" + "---|" * len(REPORTED) + "---|---|",
     ]
     for r in doc["rows"]:
-        if r.get("status"):
-            lines.append(
-                f"| {r['role']} | {r['status']} | {r['resolution']} | - | - | {r['aggregation']} | "
-                + " | ".join("not run" for _ in metrics)
-                + " | - | - | - | - |"
-            )
-            continue
         lines.append(
-            f"| {r['role']} | `{r['run_id']}` | {r['resolution']} | {r['backbone']} | "
-            f"{r['train_gpu']} | {r['aggregation']} | "
-            + " | ".join(r["metrics"][m].text for m in metrics)
-            + f" | {r['latency_ms'].text} ({r['infer_gpu']}) | {r['peak_vram_gib'].text} | "
-            f"{r['train_cost_usd'].text} | {r['train_cost_upper_usd'].text} |"
+            f"| {r['stage']} | `{r['run_id']}` | {r['resolution']} | {r['backbone']} | "
+            f"{r['maps']} | {_t(r['i_auroc'][aggs[0]])} | "
+            + " | ".join(_t(r[m]) for m in REPORTED)
+            + f" | {r['latency_ms'].text} | {r['train_cost_upper_usd'].text} |"
         )
     lines += [
         "",
-        "## Paired differences (A - B, same dev images)",
+        "## I-AUROC by image-score aggregation",
         "",
-        "From `reports/compare/*.json` (`python -m project1.compare`). An interval that excludes 0 "
-        "is evidence of a difference on dev for that metric only; no multiple-comparison "
-        "correction is applied; whether a difference counts for a kaizen round is decided by "
-        "that round's registration in plan section 14. AU-PRO does not depend on the "
-        "aggregation (`-`).",
+        "| step | " + " | ".join(aggs) + " |",
+        "|---|" + "---|" * len(aggs),
+    ]
+    for r in doc["rows"]:
+        lines.append(f"| {r['stage']} | " + " | ".join(_t(r["i_auroc"][a]) for a in aggs) + " |")
+    lines += [
+        "",
+        "## Paired differences, each step minus the step before (same dev images)",
+        "",
+        "An interval that excludes 0 is evidence of a difference on dev for that metric only; no "
+        "multiple-comparison correction. Round 0 and K1: `reports/compare/*.json`. K2: "
+        "`reports/k2b/phase_c_metrics.csv` (K2 A0 - K1 is its row `K1 default - A0` with the "
+        "sign flipped).",
         "",
         "| A | B | metric | aggregation | A - B [95% CI] | interval |",
         "|---|---|---|---|---|---|",
     ]
     for p in doc["paired"]:
         lines.append(
-            f"| `{p['run_a']}` | `{p['run_b']}` | {p['metric']} | {p['aggregation'] or '-'} | "
+            f"| {p['a']} | {p['b']} | {p['metric']} | {p['aggregation'] or '-'} | "
             f"{p['diff'].text} | {p['interval']} |"
         )
     return "\n".join(lines) + "\n"

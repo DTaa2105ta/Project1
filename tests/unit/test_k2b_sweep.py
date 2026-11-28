@@ -1,4 +1,4 @@
-"""Unit tests of ``project1.analysis.k2b_sweep`` (k2b phase B), hand-computed values."""
+"""Unit tests of ``project1.kaizen2.sweep`` (k2b phase B), hand-computed values."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import math
 import numpy as np
 import pytest
 
-from project1.analysis.k2b_sweep import (
+from project1.kaizen2.sweep import (
     TYPE_DISC,
     TYPE_OTHER,
     TYPE_SCRATCH,
@@ -165,7 +165,7 @@ def test_recall_denominator_never_shrinks():
 
 def test_stitch_mean_over_covering_tiles():
     """Two 4-px tiles on a 6-px frame overlapping in columns 2-3: the overlap is their mean."""
-    from project1.analysis.k2b_sweep import stitch_mean
+    from project1.kaizen2.sweep import stitch_mean
 
     tiles = np.stack([np.full((4, 4), 1.0), np.full((4, 4), 3.0)])
     out = stitch_mean(tiles, [(0, 0), (0, 2)], crop=4, native=6)
@@ -175,7 +175,7 @@ def test_stitch_mean_over_covering_tiles():
 
 def test_region_outside_every_tile_is_a_miss_and_stays_counted():
     """A GT region in pixels covered by no tile keeps score 0: a miss, still in the denominator."""
-    from project1.analysis.k2b_sweep import UNCOVERED_SCORE, stitch_mean
+    from project1.kaizen2.sweep import UNCOVERED_SCORE, stitch_mean
 
     tiles = np.stack([np.full((4, 4), 0.9)])
     m = stitch_mean(tiles, [(0, 0)], crop=4, native=8)
@@ -192,8 +192,8 @@ def test_region_outside_every_tile_is_a_miss_and_stays_counted():
 
 def test_tiled_grid_maps_constant_and_full_cover():
     """Constant per-tile S1 maps stitch to the same constant on the 256 grid (mean of equals)."""
-    from project1.analysis.k2b_sweep import tiled_grid_maps
     from project1.core.data import tile_origins
+    from project1.kaizen2.sweep import tiled_grid_maps
 
     origins = tile_origins(1024, 518, 259)
     tiles = [(y, x) for y in origins for x in origins]
@@ -205,7 +205,7 @@ def test_tiled_grid_maps_constant_and_full_cover():
 
 
 def test_size_bin_label_and_size_groups():
-    from project1.analysis.k2b_sweep import size_bin_label
+    from project1.kaizen2.sweep import size_bin_label
 
     assert size_bin_label(3.0, 2.0, (1, 2, 4)) == "<1"  # 0.75 patch
     assert size_bin_label(4.0, 2.0, (1, 2, 4)) == "1-2"  # exactly 1: lower edge inclusive

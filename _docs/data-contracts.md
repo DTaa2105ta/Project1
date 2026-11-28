@@ -7,7 +7,7 @@ issue; the plan wins over all three. Hashes in the examples are shortened to `aa
 characters in a real file).
 
 Contents: 1 Shared conventions, 2 Provenance and versioning, 3 Anomaly maps, 4 Score file,
-5 Run metadata, 6 Thresholds file and index, 7 Storage, 8 Conflicts, 9 Metric table.
+5 Run metadata, 6 Index of other contracts, 7 Storage, 8 Conflicts, 9 Metric table.
 
 ## 1. Shared conventions
 
@@ -44,7 +44,7 @@ Contents: 1 Shared conventions, 2 Provenance and versioning, 3 Anomaly maps, 4 S
 | `schema_version` | integer, starts at 1 | every file |
 | `run_id` | string, `^[A-Za-z0-9][A-Za-z0-9._-]*$` | every file |
 | `resolution` | positive integer (px) | every file |
-| `aggregation` | string, an entry of the config's `aggregations` | only where it applies: thresholds file (and the metric table #22 and exports #29); **omitted**, never `"none"`, elsewhere |
+| `aggregation` | string, an entry of the config's `aggregations` | only where it applies: the metric table #22 and exports #29; **omitted**, never `"none"`, elsewhere |
 | `config_hash` | 64 lowercase hex, `project1.config.config_hash` | every file |
 | `split_hash` | 64 lowercase hex, the `sha256` key of `split.json` | every file |
 
@@ -188,33 +188,10 @@ Example `inference_metadata.json` (every field; the same `run_id`, a first attem
 }
 ```
 
-## 6. Thresholds file and index
+## 6. Index of contracts owned elsewhere
 
-**Thresholds file** (`thresholds.json`; content and schema owned by #27; readers #28, #30, #31,
-#33, #37, #45). This issue fixes the header: the provenance block **including** `aggregation`, and
-the two fields `t_review`, `t_ng` with `t_review <= t_ng` (equal = empty REVIEW band; OK below
-`t_review`, REVIEW from `t_review` up to but not including `t_ng`, NG from `t_ng`).
-**+infinity in JSON:** the string `"+inf"` (no image falls in that state). Only `t_review` and
-`t_ng` may carry it; `-inf`, NaN, `"inf"` and a bare `null` are errors. Readers convert it with
-`decode_threshold`; writers use `encode_threshold`. Extra fields of #27 are carried through and must
-be finite.
-
-Example `thresholds.json` with an empty NG state (the REVIEW band is not empty):
-
-```json
-{"aggregation": "agg_a", "config_hash": "aaaa...", "resolution": 392,
- "run_id": "baseline392-20260101T000000Z-l4-small", "schema_version": 1,
- "split_hash": "bbbb...", "t_ng": "+inf", "t_review": 2.0}
-```
-
-Example `thresholds.json` with an empty REVIEW band (both thresholds `+inf`: every image is OK;
-`"t_review": 2.0, "t_ng": 2.0` is the finite form of the same rule, REVIEW empty, NG from 2.0):
-
-```json
-{"aggregation": "agg_a", "config_hash": "aaaa...", "resolution": 392,
- "run_id": "baseline392-20260101T000000Z-l4-small", "schema_version": 1,
- "split_hash": "bbbb...", "t_ng": "+inf", "t_review": "+inf"}
-```
+The thresholds file (OK / REVIEW / NG) was removed on 2026-11-28 with the three-state decision
+(owner decision, plan section 14); it is in the git history before that date.
 
 **Index of contracts owned elsewhere** (a pointer, not a copy):
 
@@ -247,7 +224,7 @@ outputs/<run-id>/attempt-<n>/inference_metadata.json (#21)
 
 | Artifact | In git? |
 |---|---|
-| `_docs/data-contracts.md`, small tables, `thresholds.json` | allowed |
+| `_docs/data-contracts.md`, small tables | allowed |
 | `maps.npy`, dataset images, `model.pt`, anything under `runs/` | never (`/runs/` is in `.gitignore`) |
 
 ## 8. Conflicts
