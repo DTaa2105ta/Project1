@@ -114,3 +114,21 @@ holds the actual bill. Prices: `project1.ops.cost` (modal.com/pricing, read 2026
 Not in this total: the smoke and check jobs (their records are under `reports/archive/`), and
 three train records that are not committed (a failed R0-644 launch, an invalid K1 launch and the
 S1 timing smoke; about 0.535 USD upper together). Project cap: 50 USD (`CLAUDE.md`, GPU spend).
+
+**K2b** (records under `reports/k2b/results/` and `reports/experiments/k2b*/results/`; the column
+is the upper bound). Phase B: the K1 group-map inference `k1b644-...groups-launch-1.json`, L4,
+**0.245**. Phase C (owner cap $15, Amendment 2), one line per kind; every launch is listed in
+`reports/k2b/phase_c.md` section 1:
+
+| kind | records | USD upper |
+|---|---|---:|
+| 100-step timing smokes A2m / A1m on H100 and L40S (2 failed: MLflow refused 518; 1 OOM) | `k2bs1h`, `k2bs1l`, `k2bs2h`, `k2bs2l`, `k2bt2h`, `k2bt2l` | 0.610 |
+| A2m training, seed 9 (L40S, 10,000 steps) | `k2ba2m518-20261127T190623Z-l40s-base.json` | 4.141 |
+| A2m extra seeds 10, 11 (L40S) | `k2ba2ms10518-...`, `k2ba2ms11518-...` | 7.586 |
+| dev inference (L4): smoke test, A2m seeds 9/10/11, K1 parity re-run | `*.groups-launch-*.json` | 0.574 |
+| evaluation on Modal CPU (3 failed attempts included) | `eval-*.json` | 0.927 |
+| **phase C total** | | **13.838** |
+
+New failure mode [M]: on a machine with under 1 GiB of free RAM, numpy/OpenBLAS cannot allocate,
+even in the Modal client. Set `OPENBLAS_NUM_THREADS=1` for `modal run`, and run the k2b evaluation
+with `modal_jobs/eval_k2b.py` (CPU container) instead of locally.

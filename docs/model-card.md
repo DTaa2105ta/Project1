@@ -1,4 +1,4 @@
-# Model card: Dinomaly2 on HSS-IAD Casting 1-3 (baseline 392 px, R0-644, K1)
+# Model card: Dinomaly2 on HSS-IAD Casting 1-3 (baseline 392 px, R0-644, K1, K2b A2m)
 
 Labels: [P] published by the Dinomaly2 / HSS-IAD authors, [M] our measurement, [H] hypothesis or
 judgement, [A] assumption. Every metric below is [M], on the **dev** split, from **one training
@@ -175,6 +175,46 @@ was assessed on dev, so the dev result is optimistic; one training seed; the hol
 until #37. K1 does not replace the round-0 table. Source:
 `reports/compare/k1b644-20261126T141828Z-h100-base__vs__r0s644-20261126T135424Z-l40s-small.json`
 (2000 paired replicates, seed 0).
+
+## Kaizen 2 (K2b): A2m, native 518 px crops [M], post-hoc on dev
+
+**Post-hoc on dev.** The round was registered after the K1 dev results were seen
+(`_docs/kaizen/k2b.md`, section 0). Its map post-processing, **S1 only (encoder layers 2-5 group),
+sigma 0, was chosen on the same 95 dev images that score every row** (phase B,
+`_docs/kaizen/k2b_frozen.md`). Owner Amendment 2 (2026-11-28) made the arms multi-class, set A0 =
+K1, and capped phase C at $15. Source of every number: `reports/k2b/phase_c_metrics.csv`. Each
+value is printed next to the CSV cell (`estimate, ci_lower, ci_upper`). Report:
+`reports/k2b/phase_c.md`.
+
+| item | A0 (reference arm) | A2m (kept arm) |
+|---|---|---|
+| run-id | `k1b644-20261126T141828Z-h100-base` (K1) | `k2ba2m518-20261127T190623Z-l40s-base` |
+| training input | whole image resized to 644 px (46 x 46 tokens) | native 518 x 518 crops, no resize (37 x 37 tokens), origins uniform |
+| training GPU / cost (container, upper) | H100 (container: H200) / $6.71, $6.74 | L40S (the only deviation from K1's recipe) / $3.821, $4.141 |
+| inference | one 644 px pass | 9 tiles of 518 px, stride 259, mean over covering tiles; 0.711 s per image on L4, 2.74 GiB (A0: 0.125 s, 1.07 GiB) |
+| map post-processing | S1 only, sigma 0 (frozen) | same |
+| code flag | none (default path; K1 parity re-run max abs score diff 0.0) | `P1_CROP=518` (default off) |
+| checkpoint sha256 (not published) | `601658f2...` | `dae255ee8bd3c5e7dcbbbd6ec110f8ae41dfed49ba9e822f129bb27feb6d0704` |
+
+| metric (pooled dev) | A0 | A2m | A2m - A0 (paired) |
+|---|---|---|---|
+| AU-PRO@0.05 | 0.3422 [0.2858, 0.4080] (CSV 0.342229, 0.285820, 0.407967) | 0.4278 [0.3584, 0.5089] (CSV 0.427754, 0.358414, 0.508920) | +0.0855 [0.0372, 0.1395] (CSV 0.085525, 0.037219, 0.139513) |
+| AU-PRO@0.30 | 0.7121 [0.6593, 0.7674] (CSV 0.712094, 0.659305, 0.767412) | 0.7978 [0.7490, 0.8441] (CSV 0.797764, 0.748992, 0.844085) | +0.0857 [0.0559, 0.1159] (CSV 0.085670, 0.055885, 0.115926) |
+| I-AUROC top_1pct | 0.6549 [0.5329, 0.7742] (CSV 0.654923, 0.532949, 0.774176) | 0.6649 [0.5524, 0.7823] (CSV 0.664860, 0.552383, 0.782328) | +0.0099 [-0.0795, 0.1012] (CSV 0.009937, -0.079494, 0.101197) |
+| I-AUROC max | 0.7579 [0.6459, 0.8663] (CSV 0.757904, 0.645879, 0.866317) | 0.6969 [0.5880, 0.8062] (CSV 0.696929, 0.588031, 0.806244) | -0.0610 [-0.1635, 0.0330] (CSV -0.060976, -0.163528, 0.032972) |
+| FNR@FPR@0.05 top_1pct | 0.9815 [0.7963, 1.0000] (CSV 0.981481, 0.796296, 1.000000) | 0.9630 [0.7778, 1.0000] (CSV 0.962963, 0.777778, 1.000000) | -0.0185 [-0.1671, 0.0741] (CSV -0.018519, -0.167130, 0.074074) |
+| P-AP (200 replicates) | 0.0579 [0.0369, 0.0996] (CSV 0.057936, 0.036885, 0.099578) | 0.0641 [0.0463, 0.0914] (CSV 0.064135, 0.046309, 0.091396) | +0.0062 [-0.0137, 0.0242] (CSV 0.006199, -0.013672, 0.024202) |
+| region recall, <1 patch, pixel FPR 5% (611 regions) | 0.7038 (CSV 0.703764) | 0.8625 (CSV 0.862520) | +0.1588 [0.0876, 0.2285] (CSV 0.158756, 0.087610, 0.228478) |
+
+**Selection rule (k2b.md section 4, applied verbatim): A2m is kept.** The AU-PRO@0.05 paired CI
+excludes 0 on the positive side, and no material regression shows in I-AUROC, AU-PRO@0.30 or
+FNR at any of the three poolings. No multiplicity correction, as registered. The other poolings
+and the recall groups (size, width, region type) are in `reports/k2b/phase_c.md`. The other two
+seeds of A2m (10, 11) give AU-PRO@0.05 0.4572 and 0.4059 (three-seed mean 0.4303, sd 0.0257;
+`reports/k2b/phase_c_seeds.json`); A0 has one seed. Per class (descriptive), A2m AU-PRO@0.05 is
+class1 0.3759, class2 0.4891, class3 0.3550. Image-level detection stays weak: FNR@FPR5% is
+0.91-1.00, so A2m is still not an inspection model. A1m (1022 px, SDPA attention) was not trained:
+projected $17.80 on H100 against the $15 cap, and CUDA OOM at batch 16 on L40S.
 
 ## Limitations
 
