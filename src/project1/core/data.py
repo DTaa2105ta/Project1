@@ -335,3 +335,120 @@ class CastingDataset(_DatasetBase):
         item["image"] = torch.from_numpy(item["image"])
         item["mask"] = torch.from_numpy(item["mask"])
         return item
+
+
+# --------------------------------------------------------------------------------------------------
+# K2b arm A2m: native-scale crops (``_docs/kaizen/k2b.md`` section 3, Amendments 1 (a) and 2)
+# --------------------------------------------------------------------------------------------------
+
+CROP_MODES = ("uniform", "center", "full")
+
+
+def crop_origin_range(native: int, crop: int) -> int:
+    """Valid crop origins per axis (``native - crop + 1``); raises if the crop is larger."""
+    if crop > native:
+        raise ValueError(f"crop {crop} is larger than the native side {native}")
+    return native - crop + 1
+
+
+def tile_origins(native: int, crop: int, stride: int) -> list[int]:
+    """Tile origins per axis: ``0, stride, 2*stride, ...`` and a last tile moved inside the image.
+
+    ``tile_origins(1024, 518, 259) == [0, 259, 506]`` (k2b.md section 3). Every pixel is covered.
+    """
+    crop_origin_range(native, crop)
+    out = list(range(0, native - crop + 1, stride))
+    if out[-1] != native - crop:
+        out.append(native - crop)
+    return out
+
+
+def to_float_image(image: Image.Image) -> np.ndarray:
+    """RGB image -> float32 ``(3, H, W)`` in [0, 1], no resize."""
+    return np.asarray(image.convert("RGB"), dtype=np.float32).transpose(2, 0, 1) / 255.0
+
+
+class NativeCropDataset(CastingDataset):
+    """Casting images at their **native** size (no resize), for k2b arm A2m.
+
+    * ``mode="uniform"`` (training): every ``__getitem__`` draws a crop origin uniformly over the
+      ``native - crop + 1`` valid positions per axis with ``torch.randint`` (the DataLoader seeds
+      each worker from its generator, so a run is reproducible from its seed). No DISthresh, no
+      other prior (Amendment 1 (a)).
+    * ``mode="center"``: the centred crop (deterministic; the fixed batch of the load-back check).
+    * ``mode="full"`` (inference): the whole native image; the caller tiles it.
+
+    Holdout discipline, sorting and split verification are those of :class:`CastingDataset`
+    (``crop`` is passed as its ``resolution``, a multiple of 14). Native images must be square.
+    """
+
+    def __init__(
+        self,
+        root: str | Path,
+        split_file: str | Path,
+        subset: str,
+        crop: int,
+        mode: str = "uniform",
+        **kwargs,
+    ) -> None:
+        if mode not in CROP_MODES:
+            raise ValueError(f"mode must be one of {CROP_MODES}, got {mode!r}")
+        super().__init__(root, split_file, subset, crop, **kwargs)
+        self.crop = self.resolution
+        self.mode = mode
+
+    def _native(self, index: int) -> tuple[np.ndarray, np.ndarray, Sample]:
+        s = self.samples[index]
+        with Image.open(s.path) as im:
+            image = to_float_image(im)
+        h, w = image.shape[1:]
+        if h != w:
+            raise ValueError(f"{s.id}: native image is {w} x {h}, not square")
+        if s.mask_path is None:
+            mask = np.zeros((h, w), dtype=np.uint8)
+        else:
+            mask = read_mask(s.mask_path).astype(np.uint8)
+        return image, mask, s
+
+    def get_arrays(self, index: int, origin: tuple[int, int] | None = None) -> dict:
+        """Item at native scale. ``origin`` = (y, x) of the crop; default per ``mode``
+        (``uniform`` needs an explicit origin here: ``__getitem__`` draws it)."""
+        image, mask, s = self._native(index)
+        native = image.shape[1]
+        if self.mode == "full":
+            y = x = None
+        else:
+            if origin is None:
+                if self.mode == "uniform":
+                    raise ValueError("uniform mode: pass an origin (drawn in __getitem__)")
+                c = (native - self.crop) // 2
+                origin = (c, c)
+            y, x = origin
+            n = crop_origin_range(native, self.crop)
+            if not (0 <= y < n and 0 <= x < n):
+                raise ValueError(f"crop origin {origin} outside [0, {n})")
+            image = image[:, y : y + self.crop, x : x + self.crop]
+            mask = mask[y : y + self.crop, x : x + self.crop]
+        return {
+            "image": np.ascontiguousarray(image),
+            "mask": np.ascontiguousarray(mask)[None],
+            "label": s.label,
+            "id": s.id,
+            "class_name": s.class_name,
+            "origin": (-1, -1) if y is None else (int(y), int(x)),
+        }
+
+    def __getitem__(self, index: int) -> dict:
+        import torch
+
+        origin = None
+        if self.mode == "uniform":
+            with Image.open(self.samples[index].path) as im:
+                native = im.size[0]
+            n = crop_origin_range(native, self.crop)
+            origin = tuple(int(v) for v in torch.randint(0, n, (2,)))
+        item = self.get_arrays(index, origin)
+        item["image"] = torch.from_numpy(item["image"])
+        item["mask"] = torch.from_numpy(item["mask"])
+        item["origin"] = torch.tensor(item["origin"])
+        return item

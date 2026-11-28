@@ -1,0 +1,14 @@
+# K2b arm A2m, extra seed 10 (Amendment 2 (f): A2m passed the selection rule; two extra seeds fit
+# the remaining cap). Same as k2b_a2m.yaml except the seed and the cap, which is set so that the
+# worst case of both seeds plus their inference and evaluation stays under the $15 phase cap.
+name: k2ba2ms10
+resolution: 518
+crop: 518
+backbone: dinov2reg_vit_base_14
+steps: 10000
+seed: 10
+gpu: L40S
+cap_usd: 4.26
+allow_no_estimate: true
+arm: "k2b:A2m"
+registration: "_docs/kaizen/k2b.md section 3, Amendment 1 (bc770c6), Amendment 2 (086e202) (f)"

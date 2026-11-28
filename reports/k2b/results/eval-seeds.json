@@ -1,0 +1,16 @@
+{
+  "tag": "seeds",
+  "arms": [
+    "A2ms10=k2ba2ms10518-20261127T223138Z-l40s-base:1",
+    "A2ms11=k2ba2ms11518-20261127T223137Z-l40s-base:1"
+  ],
+  "ok": true,
+  "error": null,
+  "wall_seconds": 49.31199999999808,
+  "cost_usd_upper": 0.00691945983999973,
+  "price_usd_per_second": 0.00014031999999999998,
+  "cpu_cores": 8.0,
+  "memory_gib": 16,
+  "container_seconds": 40.705676933,
+  "holdout_log_exists": false
+}

@@ -1,0 +1,15 @@
+{
+  "tag": "smoke",
+  "arms": [
+    "A2msmoke=k2bt2l518-20261127T190402Z-l40s-base:1"
+  ],
+  "ok": false,
+  "error": "KeyError: 'size:2-4'",
+  "wall_seconds": 1286.4840000000004,
+  "cost_usd_upper": 0.18051943488000002,
+  "price_usd_per_second": 0.00014031999999999998,
+  "cpu_cores": 8.0,
+  "memory_gib": 16,
+  "container_seconds": null,
+  "holdout_log_exists": null
+}

@@ -69,6 +69,36 @@ per run. Cells are `estimate [95% CI]`; FNR is at an image-level FPR target of 5
 - The selection rule of plan 7.6 is not applied in round 0: the 1022 px cells were not run
   (owner decision on cost and time, plan section 14, 2026-11-27).
 
+### Kaizen 2 (K2b): post-hoc on dev [M]
+
+**The whole round is post-hoc on dev.** The K1 dev results were seen before it was registered
+(`_docs/kaizen/k2b.md`), and its post-processing, **S1 only (shallow layer group), no blur,
+was chosen on the same 95 dev images** that score it (phase B, `_docs/kaizen/k2b_frozen.md`).
+These numbers are optimistic. Arms are multi-class (Amendment 2). A0 = K1 with S1 sigma 0. A2m
+= ViT-B/14 trained on native 518 px crops and scored with 9 overlapping tiles (stride 259), on an
+L40S. A1m (1022 px) was not run: projected $17.80 against a $15 phase cap. Pooled,
+`estimate [95% CI]`. Each cell shows the value of `reports/k2b/phase_c_metrics.csv` (columns
+`row,scope,metric,aggregation,estimate,ci_lower,ci_upper`) in parentheses. Full report:
+`reports/k2b/phase_c.md`.
+
+| row | AU-PRO@0.05 | AU-PRO@0.30 | I-AUROC top_1pct | FNR@FPR@0.05 top_1pct |
+|---|---|---|---|---|
+| A0 = K1, S1 sigma 0 | 0.3422 [0.2858, 0.4080] (CSV `A0,pooled,AU-PRO@0.05,pixel,0.342229,0.285820,0.407967`) | 0.7121 [0.6593, 0.7674] (CSV 0.712094, 0.659305, 0.767412) | 0.6549 [0.5329, 0.7742] (CSV 0.654923, 0.532949, 0.774176) | 0.9815 [0.7963, 1.0000] (CSV 0.981481, 0.796296, 1.000000) |
+| A2m, native 518 tiles | 0.4278 [0.3584, 0.5089] (CSV `A2m,pooled,AU-PRO@0.05,pixel,0.427754,0.358414,0.508920`) | 0.7978 [0.7490, 0.8441] (CSV 0.797764, 0.748992, 0.844085) | 0.6649 [0.5524, 0.7823] (CSV 0.664860, 0.552383, 0.782328) | 0.9630 [0.7778, 1.0000] (CSV 0.962963, 0.777778, 1.000000) |
+| A2m - A0 (paired) | +0.0855 [0.0372, 0.1395] (CSV `A2m - A0,...,0.085525,0.037219,0.139513`) | +0.0857 [0.0559, 0.1159] (CSV 0.085670, 0.055885, 0.115926) | +0.0099 [-0.0795, 0.1012] (CSV 0.009937, -0.079494, 0.101197) | -0.0185 [-0.1671, 0.0741] (CSV -0.018519, -0.167130, 0.074074) |
+| K1 default (reference, not an arm) | 0.2484 [0.1627, 0.3430] (CSV 0.248382, 0.162687, 0.343035) | 0.6186 [0.5445, 0.6941] (CSV 0.618569, 0.544463, 0.694103) | 0.6396 [0.5253, 0.7611] (CSV 0.639566, 0.525282, 0.761077) | 1.0000 [0.8704, 1.0000] (CSV 1.000000, 0.870370, 1.000000) |
+
+- Region recall at pixel FPR 5%, regions under 1 patch (611 of 623): A0 0.7038 (CSV
+  `A0,pooled,recall[size:<1]@pixelFPR0.05,pixel,0.703764,...`), A2m 0.8625 (CSV 0.862520), paired
+  +0.1588 [0.0876, 0.2285] (CSV 0.158756, 0.087610, 0.228478).
+- **Selection rule (k2b.md section 4): A2m kept.** The AU-PRO@0.05 CI excludes 0, and no
+  co-primary metric regresses at any pooling. The other two poolings and every recall group are
+  in `reports/k2b/phase_c.md`.
+- Three training seeds of A2m give AU-PRO@0.05 0.4278 / 0.4572 / 0.4059 (mean 0.4303, sd 0.0257;
+  `reports/k2b/phase_c_seeds.json`). A0 has one seed.
+- Cost: inference needs 9 tiles per image, 0.711 s per image on L4 against 0.125 s for K1.
+  Image-level detection stays weak: FNR@FPR5% is 0.91-1.00 in every row.
+
 ### Short error analysis
 
 - [M] `scores.json`, first aggregation (`top_1pct`): **3 of the 41 good dev images score above the

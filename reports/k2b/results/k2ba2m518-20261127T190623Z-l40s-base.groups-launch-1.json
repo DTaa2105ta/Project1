@@ -1,0 +1,136 @@
+{
+  "attempt": 1,
+  "backbone": "dinov2reg_vit_base_14",
+  "checkpoint_sha256": "dae255ee8bd3c5e7dcbbbd6ec110f8ae41dfed49ba9e822f129bb27feb6d0704",
+  "comparisons": {},
+  "cost_usd_upper": 0.0853925675199997,
+  "gpu": "L4",
+  "gpu_hours_upper": 0.07653638888888863,
+  "gpu_name": "NVIDIA L4",
+  "holdout_opens": 0,
+  "inference": {
+    "crop": 518,
+    "group_channels": [
+      "S1",
+      "S2",
+      "combined"
+    ],
+    "min_tiles_covering_a_pixel": 1,
+    "n_images": 95,
+    "native": 1024,
+    "outputs_all_finite": true,
+    "peak_alloc_mib": 2810.48388671875,
+    "peak_reserved_mib": 3326.0,
+    "seconds_per_image": {
+      "max": 1.3837742840000011,
+      "mean": 0.716597120810526,
+      "median": 0.710607539999998,
+      "min": 0.681148082,
+      "n": 95,
+      "p90": 0.7200434200000103
+    },
+    "tiles": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        259
+      ],
+      [
+        0,
+        506
+      ],
+      [
+        259,
+        0
+      ],
+      [
+        259,
+        259
+      ],
+      [
+        259,
+        506
+      ],
+      [
+        506,
+        0
+      ],
+      [
+        506,
+        259
+      ],
+      [
+        506,
+        506
+      ]
+    ],
+    "token_grid": 37
+  },
+  "k2b_flags": {
+    "attn_impl": "eager",
+    "crop": 518
+  },
+  "launch": 1,
+  "n_dev": 95,
+  "ok": true,
+  "output_dir": "outputs/k2ba2m518-20261127T190623Z-l40s-base/attempt-1",
+  "params": {
+    "cap_usd": 0.6,
+    "config_hash": "fe2b1e76505ff71b118fee246040cb3b6ff95cb4870cd5d3b43e1b5eed994529",
+    "git_commit": "3b42393a88cdcd94ad8b5841dfe2249e772c1a0c",
+    "git_dirty": false,
+    "run_id": "k2ba2m518-20261127T190623Z-l40s-base",
+    "split_file_sha256": "e9105f21fb51254199f2514a9a0fc9f5da8add642f2308f0d7048a4cf9eaea1f",
+    "split_hash": "f3047971aa9a1e478bc2c75253d079a7fa61dd47952604728c95a880187c3caf",
+    "submodule_commit": "d03187ac76e167e81d4711dc0c4ae3bb0c8f5c17",
+    "tags": {
+      "arm": "A2m",
+      "backbone": "dinov2reg_vit_base_14",
+      "experiment": "k2b"
+    }
+  },
+  "problems": [],
+  "projected_usd": 0.3127170426465028,
+  "read_back": {
+    "aggregations": [
+      "top_1pct",
+      "top_0.1pct",
+      "max"
+    ],
+    "dev_only": true,
+    "inference_metadata": {
+      "attempt": 1,
+      "config_hash": "fe2b1e76505ff71b118fee246040cb3b6ff95cb4870cd5d3b43e1b5eed994529",
+      "cost_usd": 0.028457515896657116,
+      "cuda_alloc_conf": "expandable_segments:True",
+      "git_commit": "3b42393a88cdcd94ad8b5841dfe2249e772c1a0c",
+      "git_dirty": false,
+      "gpu_hours": 0.025506148447499998,
+      "gpu_type": "L4",
+      "latency_median_seconds": 0.710607539999998,
+      "n_images": 95,
+      "peak_vram_gib": 2.7446131706237793,
+      "price_usd_per_second": 0.00030992,
+      "resolution": 518,
+      "run_id": "k2ba2m518-20261127T190623Z-l40s-base",
+      "schema_version": 1,
+      "split_hash": "f3047971aa9a1e478bc2c75253d079a7fa61dd47952604728c95a880187c3caf",
+      "wall_seconds": 91.822134411
+    },
+    "maps_dtype": "float32",
+    "maps_shape": [
+      95,
+      256,
+      256
+    ],
+    "score_rows": 95
+  },
+  "resolution": 518,
+  "run_id": "k2ba2m518-20261127T190623Z-l40s-base",
+  "seconds": 94.354318893,
+  "timeout_seconds": 967,
+  "wall_seconds": 275.53099999999904
+}

@@ -570,3 +570,15 @@ def test_guide_ui_command_uses_the_pinned_version_and_the_local_host():
     assert tracking.MLFLOW_VOLUME in guide
     assert "modal volume get" in guide
     assert "python -m project1.tracking rebase" in guide
+
+
+def test_kaizen_resolution_needs_the_explicit_opt_in(store, split_file):
+    """k2b A2m: 518 is refused by default, accepted (and tagged) only with the opt-in."""
+    with pytest.raises(tracking.IncompleteRunError, match="resolution"):
+        log_one(store, split_file, resolution=518)
+    run_id = log_one(store, split_file, resolution=518, allow_kaizen_resolution=True)
+    _, run = read(store, run_id)
+    assert run.data.tags["kaizen_resolution"] == "true"
+    assert run.data.params["resolution"] == "518"
+    with pytest.raises(tracking.IncompleteRunError, match="multiple of 14"):
+        log_one(store, split_file, resolution=500, allow_kaizen_resolution=True)
