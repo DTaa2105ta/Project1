@@ -7,7 +7,6 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from project1 import demo, dev_viz
 from project1.core.config import config_hash, load_config
 from project1.core.contracts import (
     ContractError,
@@ -21,6 +20,7 @@ from project1.core.contracts import (
 )
 from project1.core.contracts.paths import INFERENCE_METADATA_FILE
 from project1.core.split import document_hash
+from project1.viz import demo, dev_viz
 
 CONFIG = Path(__file__).resolve().parents[2] / "configs" / "round0.yaml"
 SIZE = (256, 256)  # native image size: 1 native pixel per map cell keeps the boxes exact

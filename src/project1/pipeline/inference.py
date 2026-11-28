@@ -33,6 +33,7 @@ from typing import Any
 
 import numpy as np
 
+from project1.core.aggregation import AGGREGATION_RULES, aggregate
 from project1.core.contracts import (
     MAP_DTYPE,
     MAPS_FILE,
@@ -54,31 +55,12 @@ from project1.core.contracts import (
 )
 from project1.core.contracts.paths import INFERENCE_METADATA_FILE
 from project1.core.contracts.scores import SPLIT_LABELS
-from project1.model.dinomaly2_adapter import AGGREGATION_RULES
 
 RUN_TOLERANCE = 1e-5  # [A] owner-approved 2026-11-25 (block P4a): max |score difference| per image
 
 
 class InferenceError(RuntimeError):
     """A check of the inference outputs failed; no contract file was written."""
-
-
-def top_k_count(n_pixels: int, fraction: float | None) -> int:
-    """``k`` of the rule: ``floor(n_pixels * fraction)``, ``1`` for ``None`` (the maximum).
-
-    Raises ``ValueError`` when ``k`` would be 0 or more than ``n_pixels``.
-    """
-    k = 1 if fraction is None else math.floor(n_pixels * fraction)
-    if not 1 <= k <= n_pixels:
-        raise ValueError(f"fraction {fraction!r} of {n_pixels} pixels gives k = {k}")
-    return k
-
-
-def aggregate(amap: np.ndarray, fraction: float | None) -> float:
-    """Mean of the top ``top_k_count(amap.size, fraction)`` pixels of ``amap`` (float64)."""
-    flat = np.asarray(amap).ravel()
-    k = top_k_count(flat.size, fraction)
-    return float(np.mean(np.partition(flat, flat.size - k)[flat.size - k :], dtype=np.float64))
 
 
 def check_rules(aggregations: Sequence[str], rules: Mapping[str, Any] = AGGREGATION_RULES) -> None:

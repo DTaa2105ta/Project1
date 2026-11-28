@@ -1,17 +1,17 @@
-"""Unit tests of ``project1.analysis.defect_geometry`` (k2b phase A), hand-computed values."""
+"""Unit tests of ``project1.kaizen2.defect_geometry`` (k2b phase A), hand-computed values."""
 
 from __future__ import annotations
 
 import numpy as np
 import pytest
 
-from project1.analysis.defect_geometry import (
+from project1.core.metrics.regions import label_regions
+from project1.kaizen2.defect_geometry import (
     bucket_label,
     patch_native_px,
     region_geometry,
     zhang_suen,
 )
-from project1.core.metrics.regions import label_regions
 
 
 def test_single_pixel_is_its_own_skeleton():

@@ -1,6 +1,6 @@
 """K2b phase C runner: A0 vs the trained arms with the frozen S1 sigma-0 maps (CPU).
 
-    uv run python -m project1.analysis.k2b_phase_c --arm A2m=<run-id>:<attempt> [--arm ...]
+    uv run python -m project1.kaizen2.phase_c --arm A2m=<run-id>:<attempt> [--arm ...]
 
 Rows (``_docs/kaizen/k2b.md`` Amendment 2, ``_docs/kaizen/k2b_frozen.md``):
 
@@ -32,8 +32,14 @@ from pathlib import Path
 
 import numpy as np
 
-from project1.analysis import k2b_sweep as ks
-from project1.analysis.k2b_phase_b import (
+from project1.core.config import load_config
+from project1.core.contracts import assert_dev_only
+from project1.core.data import _split_samples, load_split, read_mask
+from project1.core.metrics import au_pro, fnr_at_fpr, i_auroc, label_regions, p_ap
+from project1.core.metrics.secondary import SIZE_BIN_EDGES
+from project1.core.stats import CONFIDENCE_LEVEL, paired_bootstrap_diff
+from project1.kaizen2 import sweep as ks
+from project1.kaizen2.phase_b import (
     GROUP_INDEX_FILE,
     GROUP_MAPS_FILE,
     N_DEFECTIVE_EXPECTED,
@@ -46,12 +52,6 @@ from project1.analysis.k2b_phase_b import (
     recall_ci,
     region_table,
 )
-from project1.core.config import load_config
-from project1.core.contracts import assert_dev_only
-from project1.core.data import _split_samples, load_split, read_mask
-from project1.core.metrics import au_pro, fnr_at_fpr, i_auroc, label_regions, p_ap
-from project1.core.metrics.secondary import SIZE_BIN_EDGES
-from project1.core.stats import CONFIDENCE_LEVEL, paired_bootstrap_diff
 from project1.pipeline.inference import scores_for
 
 A0_RUN_ID = "k1b644-20261126T141828Z-h100-base"
@@ -578,7 +578,7 @@ def panels(result: dict, maps: dict, a0_inputs_ids, labels, classes, args, best:
     """Input | GT outline | A0 S1 | best-arm S1 (one fixed colour scale per row type)."""
     from PIL import Image, ImageDraw
 
-    from project1.analysis.defect_geometry import dev_region_table
+    from project1.kaizen2.defect_geometry import dev_region_table
 
     rows = dev_region_table(args.data, args.split)
     scratches = sorted(

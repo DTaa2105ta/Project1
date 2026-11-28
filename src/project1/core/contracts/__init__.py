@@ -56,18 +56,8 @@ from project1.core.contracts.scores import (
     sort_rows,
     write_scores,
 )
-from project1.core.contracts.thresholds import (
-    INF_TOKEN,
-    THRESHOLDS_FILE,
-    ThresholdsHeader,
-    decode_threshold,
-    encode_threshold,
-    read_thresholds_header,
-    write_thresholds_header,
-)
 
 __all__ = [
-    "INF_TOKEN",
     "INFERENCE_METADATA_FIELDS",
     "LOCAL_ROOT",
     "MAPS_FILE",
@@ -78,7 +68,6 @@ __all__ = [
     "RUNS_VOLUME",
     "SCHEMA_VERSION",
     "SCORES_FILE",
-    "THRESHOLDS_FILE",
     "TRAIN_METADATA_FIELDS",
     "ContractError",
     "InferenceMetadata",
@@ -90,14 +79,11 @@ __all__ = [
     "ProvenanceBase",
     "ScoreRow",
     "ScoresFile",
-    "ThresholdsHeader",
     "TrainMetadata",
     "assert_dev_only",
     "checkpoint_dir",
     "checkpoint_relpath",
-    "decode_threshold",
     "dev_count",
-    "encode_threshold",
     "expected_map_bytes",
     "metric_table_paths",
     "next_attempt",
@@ -107,7 +93,6 @@ __all__ = [
     "read_metric_table",
     "read_metric_table_csv",
     "read_scores",
-    "read_thresholds_header",
     "read_train_metadata",
     "sort_rows",
     "split_index",
@@ -115,6 +100,5 @@ __all__ = [
     "write_maps",
     "write_metric_table",
     "write_scores",
-    "write_thresholds_header",
     "write_train_metadata",
 ]

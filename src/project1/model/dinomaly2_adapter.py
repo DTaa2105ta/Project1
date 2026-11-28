@@ -25,6 +25,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from project1.core.aggregation import AGGREGATION_RULES
 from project1.core.contracts import MAP_GRID
 from project1.ops.run_checks import summarize_seconds
 
@@ -53,11 +54,6 @@ MAP_POSTPROCESSING: dict[str, object] = {
     "gaussian_kernel": GAUSSIAN_KERNEL,
     "gaussian_sigma": GAUSSIAN_SIGMA,
 }
-# Aggregation name -> fraction of the map's pixels averaged (top k, k = floor(n * fraction); None =
-# the single maximum pixel). Plan 7.1, 7.6; upstream int(n * ratio) [P]; floor [A]. The keys must
-# equal the config's `aggregations` (the inference job stops otherwise); the rule itself is in
-# project1.inference.
-AGGREGATION_RULES: dict[str, float | None] = {"top_1pct": 0.01, "top_0.1pct": 0.001, "max": None}
 INFER_WARMUP_CALLS = 1  # [A]: un-timed calls on the first image before the timed ones
 
 # backbone name -> (embed_dim, num_heads, target_layers), dinomaly_2D.py lines 135-146.
@@ -494,7 +490,7 @@ def infer_images(
     import torch
     import torch.nn.functional as F
 
-    from project1.pipeline.inference import top_k_count
+    from project1.core.aggregation import top_k_count
 
     add_upstream_to_path(built.upstream_dir)
     from utils import cal_anomaly_maps, get_gaussian_kernel
@@ -594,7 +590,7 @@ def infer_group_maps(
     import torch
     import torch.nn.functional as F
 
-    from project1.pipeline.inference import top_k_count
+    from project1.core.aggregation import top_k_count
 
     add_upstream_to_path(built.upstream_dir)
     from utils import cal_anomaly_maps, get_gaussian_kernel
@@ -676,14 +672,14 @@ def infer_tiled_group_maps(
     mean-fused map, which is stitched into the native frame by the **mean over the covering
     tiles**; that native map then takes the default path (bilinear to ``MAP_GRID``, 5 x 5 sigma-4
     blur) and is returned as ``maps``. Frozen S1 maps are built offline from ``group_maps``
-    (``project1.analysis.k2b_sweep``). Pixels covered by no tile would keep 0, the lowest score;
+    (``project1.kaizen2.sweep``). Pixels covered by no tile would keep 0, the lowest score;
     the tiles here cover every pixel (the minimum cover count is returned).
     """
     import numpy as np
     import torch
     import torch.nn.functional as F
 
-    from project1.pipeline.inference import top_k_count
+    from project1.core.aggregation import top_k_count
 
     add_upstream_to_path(built.upstream_dir)
     from utils import cal_anomaly_maps, get_gaussian_kernel

@@ -15,7 +15,6 @@ import pytest
 
 import project1.ops.tracking as tracking
 from project1.core.contracts import (
-    INF_TOKEN,
     MAP_DTYPE,
     MAP_GRID,
     MAPS_FILE,
@@ -23,7 +22,6 @@ from project1.core.contracts import (
     PROVENANCE_FIELDS,
     SCHEMA_VERSION,
     SCORES_FILE,
-    THRESHOLDS_FILE,
     ContractError,
     InferenceMetadata,
     MetricRow,
@@ -32,7 +30,6 @@ from project1.core.contracts import (
     ProvenanceBase,
     ScoreRow,
     ScoresFile,
-    ThresholdsHeader,
     TrainMetadata,
     assert_dev_only,
     checkpoint_relpath,
@@ -49,14 +46,12 @@ from project1.core.contracts import (
     read_metric_table,
     read_metric_table_csv,
     read_scores,
-    read_thresholds_header,
     read_train_metadata,
     scores,
     write_inference_metadata,
     write_maps,
     write_metric_table,
     write_scores,
-    write_thresholds_header,
     write_train_metadata,
 )
 from project1.core.split import CLASSES, FORMAT_VERSION
@@ -153,10 +148,6 @@ def inference_meta() -> InferenceMetadata:
     )
 
 
-def thresholds(t_review=1.5, t_ng=2.5, **extra) -> ThresholdsHeader:
-    return ThresholdsHeader(**prov(), aggregation=AGGS[0], t_review=t_review, t_ng=t_ng, **extra)
-
-
 def mutate_json(path: Path, **changes) -> None:
     data = json.loads(path.read_text(encoding="utf-8"))
     for key, value in changes.items():
@@ -232,37 +223,6 @@ def test_metadata_round_trips(tmp_path: Path):
     )
     assert t == train_meta() and i == inference_meta()
     assert t.seed == 9 and t.checkpoint == f"checkpoints/{RUN_ID}/model.pt"
-
-
-def test_thresholds_header_round_trip_and_extra_fields(tmp_path: Path):
-    header = thresholds(achieved={"miss_rate": 0.0})
-    write_thresholds_header(tmp_path / THRESHOLDS_FILE, header)
-    back = read_thresholds_header(
-        tmp_path / THRESHOLDS_FILE, config_hash=CONFIG_HASH, split_hash=SPLIT_HASH
-    )
-    assert back == header and back.model_extra == {"achieved": {"miss_rate": 0.0}}
-
-
-def test_same_content_gives_byte_identical_files(tmp_path: Path):
-    a, b = tmp_path / "a", tmp_path / "b"
-    for d in (a, b):
-        write_scores(d / SCORES_FILE, make_scores(list(reversed(DEV_IDS))), split=make_split())
-        write_maps(d, ProvenanceBase(**prov()), DEV_IDS, make_maps(), split=make_split())
-        write_train_metadata(d / "run_metadata.json", train_meta())
-        write_inference_metadata(d / "inference_metadata.json", inference_meta())
-        write_thresholds_header(d / THRESHOLDS_FILE, thresholds(t_ng=math.inf))
-    names = sorted(p.name for p in a.iterdir())
-    assert names == sorted(p.name for p in b.iterdir()) and len(names) == 6
-    for name in names:
-        assert (a / name).read_bytes() == (b / name).read_bytes()
-    for name in names:
-        raw = (a / name).read_bytes()
-        assert str(tmp_path).encode() not in raw
-        if name.endswith(".json"):
-            assert b"\r" not in raw
-    text = (a / SCORES_FILE).read_text(encoding="utf-8")
-    keys = list(json.loads(text))
-    assert keys == sorted(keys)
 
 
 def test_writer_never_overwrites(tmp_path: Path, scores_path: Path):
@@ -440,15 +400,12 @@ def test_config_hash_and_split_hash_mismatch_say_which(scores_path: Path):
         read_s(scores_path, split=split)
 
 
-def test_hash_mismatch_in_metadata_and_thresholds(tmp_path: Path):
+def test_hash_mismatch_in_metadata(tmp_path: Path):
     write_train_metadata(tmp_path / "m.json", train_meta())
     with pytest.raises(ContractError, match="'config_hash'"):
         read_train_metadata(tmp_path / "m.json", config_hash=OTHER_HASH, split_hash=SPLIT_HASH)
-    write_thresholds_header(tmp_path / THRESHOLDS_FILE, thresholds())
     with pytest.raises(ContractError, match="'split_hash'"):
-        read_thresholds_header(
-            tmp_path / THRESHOLDS_FILE, config_hash=CONFIG_HASH, split_hash=OTHER_HASH
-        )
+        read_train_metadata(tmp_path / "m.json", config_hash=CONFIG_HASH, split_hash=OTHER_HASH)
 
 
 def test_bad_hash_format_and_run_id_are_refused():
@@ -519,38 +476,6 @@ def test_assert_dev_only_reads_a_path_and_checks_format_version(tmp_path: Path):
 
 
 # ---- +infinity ----
-def test_infinity_encoding_with_an_empty_review_band(tmp_path: Path):
-    header = thresholds(t_review=math.inf, t_ng=math.inf)  # no image in REVIEW or NG
-    path = tmp_path / THRESHOLDS_FILE
-    write_thresholds_header(path, header)
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    assert raw["t_review"] == INF_TOKEN and raw["t_ng"] == INF_TOKEN
-    assert "Infinity" not in path.read_text(encoding="utf-8")
-    back = read_thresholds_header(path, config_hash=CONFIG_HASH, split_hash=SPLIT_HASH)
-    assert back.t_review == math.inf and back.t_ng == math.inf and back == header
-    equal = thresholds(t_review=2.0, t_ng=2.0)  # empty REVIEW band, finite values
-    write_thresholds_header(tmp_path / "eq.json", equal)
-    assert (
-        read_thresholds_header(tmp_path / "eq.json", config_hash=CONFIG_HASH, split_hash=SPLIT_HASH)
-        == equal
-    )
-
-
-@pytest.mark.parametrize("bad", [None, "-inf", "inf", "NaN", float("nan"), -math.inf, True])
-def test_bad_threshold_values_are_errors(tmp_path: Path, bad):
-    path = tmp_path / THRESHOLDS_FILE
-    write_thresholds_header(path, thresholds())
-    mutate_json(path, t_ng=bad)
-    with pytest.raises(ContractError) as err:
-        read_thresholds_header(path, config_hash=CONFIG_HASH, split_hash=SPLIT_HASH)
-    assert THRESHOLDS_FILE in str(err.value) and "'t_ng'" in str(err.value)
-
-
-def test_threshold_order_and_extra_field_must_be_finite(tmp_path: Path):
-    with pytest.raises(ValueError, match="t_review"):
-        thresholds(t_review=3.0, t_ng=2.0)
-    with pytest.raises(ContractError, match="cannot serialize"):
-        write_thresholds_header(tmp_path / THRESHOLDS_FILE, thresholds(rate=math.inf))
 
 
 # ---- a score file feeds the metric functions without conversion ----
@@ -654,8 +579,6 @@ def test_document_examples_are_valid_against_the_readers(tmp_path: Path):
         "scores.json",
         "run_metadata.json",
         "inference_metadata.json",
-        "thresholds.json",
-        "thresholds.json#2",
         "agg_a.json",
     }
     kw = {"config_hash": CONFIG_HASH, "split_hash": SPLIT_HASH}
@@ -671,10 +594,6 @@ def test_document_examples_are_valid_against_the_readers(tmp_path: Path):
         ("inference_metadata.json", provenance_fields_of(InferenceMetadata)),
     ):
         assert set(json.loads(examples[name])) == set(fields)
-    ng_empty = read_thresholds_header(tmp_path / "thresholds.json", **kw)
-    assert ng_empty.t_review == 2.0 and ng_empty.t_ng == math.inf
-    review_empty = read_thresholds_header(tmp_path / "thresholds.json_2", **kw)
-    assert review_empty.t_review == math.inf and review_empty.t_ng == math.inf
     split = make_split()
     got = read_scores(tmp_path / "scores.json", split=split, config_hash=CONFIG_HASH)
     assert got.aggregations == AGGS
@@ -785,3 +704,24 @@ def test_metric_table_refuses_bad_content(tmp_path: Path):
 
 def test_metric_table_pooled_scope_has_not_drifted_from_tracking():
     assert metric_table.POOLED_SCOPE == tracking.POOLED_SCOPE
+
+
+def test_same_content_gives_byte_identical_files(tmp_path: Path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    for d in (a, b):
+        write_scores(d / SCORES_FILE, make_scores(list(reversed(DEV_IDS))), split=make_split())
+        write_maps(d, ProvenanceBase(**prov()), DEV_IDS, make_maps(), split=make_split())
+        write_train_metadata(d / "run_metadata.json", train_meta())
+        write_inference_metadata(d / "inference_metadata.json", inference_meta())
+    names = sorted(p.name for p in a.iterdir())
+    assert names == sorted(p.name for p in b.iterdir()) and len(names) == 5
+    for name in names:
+        assert (a / name).read_bytes() == (b / name).read_bytes()
+    for name in names:
+        raw = (a / name).read_bytes()
+        assert str(tmp_path).encode() not in raw
+        if name.endswith(".json"):
+            assert b"\r" not in raw
+    text = (a / SCORES_FILE).read_text(encoding="utf-8")
+    keys = list(json.loads(text))
+    assert keys == sorted(keys)

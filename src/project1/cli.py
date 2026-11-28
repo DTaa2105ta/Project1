@@ -9,8 +9,8 @@ jobs' own local checks (``--dry-run``) or print the ``modal run`` command to lau
 * ``evaluate``: ``project1.pipeline.score_cell.main`` (``score`` / ``report``, same arguments).
 * ``compare``: ``project1.pipeline.compare.main`` (same arguments).
 * ``leaderboard``: ``project1.pipeline.leaderboard.write`` (+ ``trace_lines`` with ``--trace``).
-* ``demo``: ``project1.demo.main`` (same arguments).
-* ``dev-viz``: ``project1.dev_viz.main`` (same arguments).
+* ``demo``: ``project1.viz.demo.main`` (same arguments).
+* ``dev-viz``: ``project1.viz.dev_viz.main`` (same arguments).
 * ``mlflow-ui``: the documented ``uvx --from mlflow==3.18.0 mlflow ui`` command, on 127.0.0.1.
 """
 
@@ -98,13 +98,13 @@ def _compare(args: argparse.Namespace) -> int:
 
 
 def _demo(args: argparse.Namespace) -> int:
-    from project1 import demo
+    from project1.viz import demo
 
     return int(demo.main(args.rest) or 0)
 
 
 def _dev_viz(args: argparse.Namespace) -> int:
-    from project1 import dev_viz
+    from project1.viz import dev_viz
 
     return int(dev_viz.main(args.rest) or 0)
 
@@ -147,10 +147,10 @@ def build_parser() -> argparse.ArgumentParser:
     inf.set_defaults(func=_infer)
 
     for name, func, target in (
-        ("evaluate", _evaluate, "python -m project1.score_cell"),
-        ("compare", _compare, "python -m project1.compare"),
-        ("demo", _demo, "python -m project1.demo"),
-        ("dev-viz", _dev_viz, "python -m project1.dev_viz"),
+        ("evaluate", _evaluate, "python -m project1.pipeline.score_cell"),
+        ("compare", _compare, "python -m project1.pipeline.compare"),
+        ("demo", _demo, "python -m project1.viz.demo"),
+        ("dev-viz", _dev_viz, "python -m project1.viz.dev_viz"),
     ):
         p = sub.add_parser(name, help=f"same arguments as `{target}`", add_help=False)
         p.add_argument("rest", nargs=argparse.REMAINDER)

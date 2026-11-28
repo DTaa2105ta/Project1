@@ -159,7 +159,7 @@ selection rule (section 4) and the denominator rule stay as registered.
   beside the sweep. It is not one of the 16 (fusion, sigma) candidates of the freeze rule.
 - **(c) Region recall by region type.** Besides recall by size and by width bucket, region
   recall is reported for three disjoint types defined by the phase A geometry table (native
-  masks, `project1.analysis.defect_geometry`):
+  masks, `project1.kaizen2.defect_geometry`):
   - stamped discs: 11 x 11 bounding box and area 97 px (255 regions);
   - scratch-like: elongation >= 4 and width < 11.13 px (117 regions);
   - all other regions.

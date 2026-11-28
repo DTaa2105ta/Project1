@@ -4,7 +4,7 @@ Guidance for coding agents working in this repo. Keep this file short; details l
 
 ## What this project is
 
-Research-to-engineering MVP: detect and localize **very small surface defects** on cast parts (HSS-IAD, `Casting_class1..3`) using **Dinomaly2** as baseline, with disciplined measurement (confidence intervals, frozen protocol, pre-registered improvement rounds), a 3-state decision (OK / REVIEW / NG), error analysis, and a public demo.
+Research-to-engineering MVP: detect and localize **very small surface defects** on cast parts (HSS-IAD, `Casting_class1..3`) using **Dinomaly2** as baseline, with disciplined measurement (confidence intervals, frozen protocol, pre-registered improvement rounds), error analysis, and a demo. The 3-state decision (OK / REVIEW / NG) was dropped from the MVP (plan §14, 2026-11-28).
 
 Negative results are valid deliverables if measured correctly and explained.
 
@@ -22,6 +22,7 @@ If code, tasks and plan disagree, **the plan wins**. Never silently resolve a co
 - **Split:** `split.json` carries its sha256. Near-duplicate image groups must sit on the same side of the split.
 - **One evaluation module** (`src/project1/core/metrics/`, same metric code) for every model. No ad-hoc metric re-implementations in notebooks or scripts.
 - **Co-primary metrics (equal rank):** I-AUROC, AU-PRO@0.05, AU-PRO@0.30, FNR@FPR. Secondary (report only, never used to select): P-AP, recall by defect size, latency/VRAM/cost.
+- **Reported metrics (plan §14, 2026-11-28):** README, leaderboard and model card show I-AUROC, AU-PRO@0.30 and recall of regions < 1 patch at pixel-FPR 5% only. AU-PRO@0.05 and FNR@FPR stay computed (frozen config unchanged) and stay in the raw tables and MLflow; do not add them back to the shown tables.
 - **Always report all 9 round-0 combinations** (3 resolutions × 3 aggregations), not just the winner. Only 3 trainings are needed since aggregation is post-inference.
 - **Statistics:** report 95% bootstrap CIs; compare configurations **paired** on the same images. "Evidence of improvement" = paired-difference CI excludes 0 on the metric(s) the round pre-registered, with no clear degradation elsewhere. Pooled 3-class numbers are the meaningful ones; per-class numbers are descriptive only (very few images).
 - **Kaizen rounds (max 4):** register hypothesis, success criteria (target metric, multiple-comparison handling), evaluation method, and leakage risks **before running**. Never change criteria after seeing results.
@@ -54,8 +55,8 @@ If code, tasks and plan disagree, **the plan wins**. Never silently resolve a co
 
 ## Commands
 
-Only commands that exist are listed. Code layout: `src/project1/{core,model,pipeline,ops,analysis}`
-(`docs/architecture.md`). Setup, the GPU launch commands, known failures and the spend table:
+Only commands that exist are listed. Code layout: `src/project1/{core,ops,model,pipeline,viz,kaizen2,analysis}`, layers checked by
+`tests/unit/test_architecture.py` (`docs/architecture.md`). End-to-end flow: `docs/runbook.md`. Setup, the GPU launch commands, known failures and the spend table:
 `docs/operations.md`. Windows: `PYTHONUTF8=1` for any modal command.
 
 ```bash
@@ -100,6 +101,6 @@ Do not add PyTorch or other DL libraries to the default dependencies or to CI; t
 
 - `_docs/plan.md` - the plan (Vietnamese): protocol, metrics, roadmap, decision log
 - GitHub issues - the task backlog (bodies of the issues open before the 2026-11-27 cleanup: `_docs/archive/issues-v1.md`, local only)
-- `docs/architecture.md`, `docs/operations.md`, `docs/model-card.md` - architecture and monitoring watch list; setup, commands, failures and spend; model card
+- `docs/architecture.md`, `docs/runbook.md`, `docs/mlflow.md`, `docs/operations.md`, `docs/model-card.md` - layers and stages; end-to-end flow; why MLflow and the screenshots; setup, failures and spend; model card
 - `_docs/data-contracts.md` - the data contracts (file layouts, provenance, shared conventions); code in `src/project1/core/contracts/`
 - `_docs/process.md`, `_docs/task-template.md`, `_docs/team/` - flow, issue template, and the PM / engineer / ML / QA / architect role files with their session prompts (local only, gitignored)
