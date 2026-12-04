@@ -1,4 +1,4 @@
-# project1: small-defect anomaly detection on cast parts (HSS-IAD x Dinomaly2)
+# small-defect anomaly detection on cast parts (HSS-IAD x Dinomaly2)
 
 An unsupervised anomaly detector, **Dinomaly2** (frozen DINOv2 encoder + reconstruction decoder),
 trained on **good images only**, finds and localizes very small surface defects on cast parts
@@ -101,9 +101,8 @@ overwrite. Why MLflow, and the screenshots that show the R0 -> K1 -> K2 history:
 ## Limitations
 
 - Dev split only (95 images); wide intervals; per-class numbers are descriptive only. One training
-  seed per step (A2m has three: `reports/k2b/phase_c_seeds.json`).
-- Not an inspection system: no OK / REVIEW / NG threshold (dropped from the MVP, plan section 14,
-  2026-11-28); image-level detection is weak.
+  seed per step.
+- Not an inspection system: no OK / REVIEW / NG threshold
 - 1022 px was not trained in round 0 (cost and time). Latency is from one GPU type (L4, batch 1).
 - Upstream Dinomaly2 is a preview release; every deviation is listed in the
   [model card](docs/model-card.md). Checkpoints are not published.
