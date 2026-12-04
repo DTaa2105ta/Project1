@@ -1,4 +1,5 @@
 HSS-IAD/
+/_docs/plan.md
 /_docs/team/
 /_docs/process.md
 /_docs/task-template.md
@@ -20,13 +21,13 @@ mlruns/
 tmp/
 .mypy_cache/
 
-# Task 6: pair montages contain dataset images
+
 reports/duplicates/pairs/
 
-# Retired architecture docs, archived locally
+
 /_docs/archive/
 
-# Task 47: local mirror of the project1-runs Volume (maps, checkpoints)
+
 /runs/
 
 # Offline demo output: contains dataset images
